@@ -14,8 +14,8 @@ const STACKED_MODEL_URL = '/models/shapr3d-export-feb-23-2026.glb';
 
 const FALLBACK_MODEL_URL = '/models/basketball-final-1.glb';
 
-const DEFAULT_MODEL_ROTATION: [number, number, number] = [0.18, -0.55, 0.0];
-const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 0.1, 4.6];
+const DEFAULT_MODEL_ROTATION: [number, number, number] = [0.0, -0.3, 0.0];
+const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 0.05, 4.4];
 
 function ConfiguratorModel({ url }: { url: string }) {
   const { scene } = useGLTF(url);
