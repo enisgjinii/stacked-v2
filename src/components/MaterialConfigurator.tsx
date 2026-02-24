@@ -25,6 +25,8 @@ import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded';
 import type { Charm, SlotCharm } from '../types/database';
 import { useCharms } from '../hooks/useCharms';
 import { useCart } from '../hooks/useCart';
+import { Scene3D } from './Scene3D';
+import { RenderErrorBoundary } from './RenderErrorBoundary';
 
 const SLOT_COUNT = 6;
 
@@ -133,50 +135,28 @@ export function MaterialConfigurator() {
 
             <Box
               sx={{
-                height: 360,
+                height: 420,
                 borderRadius: 3,
                 bgcolor: '#f7f7f7',
                 border: '1px solid #e3e3e3',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
+                overflow: 'hidden',
               }}
             >
-              <Box sx={{ position: 'relative', width: 260, height: 260 }}>
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    inset: 15,
-                    borderRadius: '50%',
-                    border: '16px solid #d9d9d9',
-                  }}
+              <RenderErrorBoundary
+                fallback={
+                  <Box sx={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', p: 2 }}>
+                    <Typography variant="body2" color="text.secondary" align="center">
+                      3D preview unavailable in this browser. You can still configure your set below.
+                    </Typography>
+                  </Box>
+                }
+              >
+                <Scene3D
+                  slots={slots}
+                  selectedSlot={selectedSlot}
+                  onSlotClick={position => setSelectedSlot(position)}
                 />
-                {slots.map(slot => {
-                  const angle = (slot.position / slots.length) * Math.PI * 2 - Math.PI / 2;
-                  const x = 50 + Math.cos(angle) * 34;
-                  const y = 50 + Math.sin(angle) * 34;
-                  const active = slot.position === selectedSlot;
-
-                  return (
-                    <Tooltip title={`Slot ${slot.position + 1}`} key={slot.position}>
-                      <IconButton
-                        onClick={() => setSelectedSlot(slot.position)}
-                        size="small"
-                        sx={{
-                          position: 'absolute',
-                          left: `${x}%`,
-                          top: `${y}%`,
-                          transform: 'translate(-50%, -50%)',
-                          width: 30,
-                          height: 30,
-                          bgcolor: active ? '#333333' : slot.charm ? '#8b8b8b' : '#efefef',
-                          border: active ? '2px solid #111111' : '1px solid #d0d0d0',
-                        }}
-                      />
-                    </Tooltip>
-                  );
-                })}
-              </Box>
+              </RenderErrorBoundary>
             </Box>
 
             <Stack direction="row" spacing={1.5} sx={{ mt: 2 }}>

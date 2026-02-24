@@ -1,3 +1,7 @@
+import { Suspense, useMemo } from 'react';
+import { Canvas } from '@react-three/fiber';
+import { ContactShadows, Environment, OrbitControls, useGLTF } from '@react-three/drei';
+import { Box3, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Vector3 } from 'three';
 import type { SlotCharm } from '../types/database';
 
 interface Scene3DProps {
@@ -6,38 +10,127 @@ interface Scene3DProps {
   selectedSlot: number | null;
 }
 
-export function Scene3D({ slots, onSlotClick, selectedSlot }: Scene3DProps) {
+const STACKED_MODEL_URL = '/models/shapr3d-export-feb-23-2026.glb';
+
+const FALLBACK_MODEL_URL = '/models/basketball-final-1.glb';
+
+function ConfiguratorModel({ url }: { url: string }) {
+  const { scene } = useGLTF(url);
+  const model = useMemo(() => {
+    const cloned = scene.clone(true);
+
+    cloned.traverse((object) => {
+      const mesh = object as Mesh;
+      if (!mesh.isMesh) {
+        return;
+      }
+
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+
+      const material = mesh.material;
+      if (Array.isArray(material)) {
+        material.forEach((entry) => {
+          if (entry instanceof MeshStandardMaterial || entry instanceof MeshPhysicalMaterial) {
+            entry.envMapIntensity = 1.4;
+            entry.roughness = Math.max(0.18, entry.roughness * 0.9);
+            entry.metalness = Math.min(0.95, entry.metalness + 0.08);
+            entry.needsUpdate = true;
+          }
+        });
+        return;
+      }
+
+      if (material instanceof MeshStandardMaterial || material instanceof MeshPhysicalMaterial) {
+        material.envMapIntensity = 1.4;
+        material.roughness = Math.max(0.18, material.roughness * 0.9);
+        material.metalness = Math.min(0.95, material.metalness + 0.08);
+        material.needsUpdate = true;
+      }
+    });
+
+    return cloned;
+  }, [scene]);
+  const { scale, centeredPosition } = useMemo(() => {
+    const box = new Box3().setFromObject(model);
+    const size = box.getSize(new Vector3());
+    const center = box.getCenter(new Vector3());
+    const maxDimension = Math.max(size.x, size.y, size.z) || 1;
+    const targetSize = 2.6;
+    const fitScale = targetSize / maxDimension;
+
+    return {
+      scale: fitScale,
+      centeredPosition: [-center.x * fitScale, -center.y * fitScale, -center.z * fitScale] as [number, number, number],
+    };
+  }, [model]);
+
   return (
-    <div className="w-full h-full bg-gradient-to-br from-gray-900 to-gray-800 flex items-center justify-center">
-      <div className="relative w-[320px] h-[320px] sm:w-[420px] sm:h-[420px]">
-        <div className="absolute inset-8 rounded-full border-[22px] border-gray-700" />
+    <group scale={scale} position={centeredPosition}>
+      <primitive object={model} dispose={null} />
+    </group>
+  );
+}
 
-        {slots.map((slot) => {
-          const angle = (slot.position / slots.length) * Math.PI * 2 - Math.PI / 2;
-          const radius = 42;
-          const x = 50 + Math.cos(angle) * radius;
-          const y = 50 + Math.sin(angle) * radius;
-          const isSelected = selectedSlot === slot.position;
+useGLTF.preload(STACKED_MODEL_URL);
+useGLTF.preload(FALLBACK_MODEL_URL);
 
-          return (
-            <button
-              key={slot.position}
-              onClick={() => onSlotClick(slot.position)}
-              style={{ left: `${x}%`, top: `${y}%` }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full border-2 transition-all ${
-                isSelected
-                  ? 'bg-blue-500 border-blue-300 scale-110'
-                  : slot.charm
-                  ? 'bg-green-500 border-green-300'
-                  : 'bg-gray-500 border-gray-300'
-              }`}
-              title={`Slot ${slot.position + 1}`}
-            >
-              <span className="text-xs font-bold text-white">{slot.position + 1}</span>
-            </button>
-          );
-        })}
-      </div>
+export function Scene3D({ slots, onSlotClick, selectedSlot }: Scene3DProps) {
+  void onSlotClick;
+  void selectedSlot;
+  const modelUrl = slots.some(slot => slot.charm !== null) ? STACKED_MODEL_URL : FALLBACK_MODEL_URL;
+
+  return (
+    <div className="relative w-full h-full bg-[#f7f7f7]">
+      <Canvas
+        dpr={[1, 2]}
+        shadows
+        gl={{ antialias: true }}
+        camera={{ position: [0, 0.25, 4], fov: 42 }}
+        onCreated={({ gl }) => {
+          gl.physicallyCorrectLights = true;
+          gl.toneMappingExposure = 1.08;
+        }}
+      >
+        <color attach="background" args={['#f7f7f7']} />
+        <ambientLight intensity={0.22} />
+        <hemisphereLight args={['#ffffff', '#cfcfcf', 0.42]} />
+        <spotLight
+          position={[4.8, 8.5, 5.5]}
+          angle={0.42}
+          penumbra={0.7}
+          intensity={52}
+          castShadow
+          shadow-mapSize-width={2048}
+          shadow-mapSize-height={2048}
+          shadow-bias={-0.0001}
+        />
+        <directionalLight intensity={1.2} position={[-3.5, 3.8, -4]} />
+        <Environment preset="studio" intensity={0.9} />
+
+        <Suspense fallback={null}>
+          <ConfiguratorModel url={modelUrl} />
+          <ContactShadows
+            opacity={0.3}
+            blur={2.3}
+            far={5.4}
+            resolution={1024}
+            scale={8}
+            color="#000000"
+            position={[0, -1.2, 0]}
+          />
+        </Suspense>
+
+        <OrbitControls
+          enablePan={false}
+          enableZoom={false}
+          enableDamping
+          dampingFactor={0.08}
+          minPolarAngle={0.7}
+          maxPolarAngle={2.2}
+        />
+      </Canvas>
+
     </div>
   );
 }
