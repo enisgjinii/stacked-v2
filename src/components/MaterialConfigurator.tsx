@@ -423,46 +423,48 @@ export function MaterialConfigurator() {
                                 position: 'relative',
                                 bgcolor: '#ffffff',
                                 boxShadow: 'none',
-                                overflow: 'visible',
+                                overflow: 'hidden',
                               }}
                             >
-                              <motion.div
-                                style={{ position: 'absolute', top: -12, right: -12, zIndex: 2 }}
-                                whileHover={{ scale: 1.18 }}
-                                whileTap={{ scale: 0.9 }}
-                              >
-                                <IconButton
-                                  onClick={() => assignCharmToSlot(charm)}
-                                  size="small"
-                                  aria-label={`Add ${charm.name}`}
-                                  sx={{
-                                    width: 28,
-                                    height: 28,
-                                    bgcolor: '#333333',
-                                    color: '#ffffff',
-                                    borderRadius: '50%',
-                                    '&:hover': { bgcolor: '#111111' },
-                                    boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
-                                  }}
-                                >
-                                  <AddRoundedIcon sx={{ fontSize: 16 }} />
-                                </IconButton>
-                              </motion.div>
-
                               <CardContent sx={{ p: 1.2, pb: '10px !important' }}>
-                                <Box
-                                  component="img"
-                                  src={charm.thumbnail_url}
-                                  alt={charm.name}
-                                  sx={{
-                                    width: '100%',
-                                    height: { xs: 100, sm: 90 },
-                                    objectFit: 'contain',
-                                    mb: 0.8,
-                                    bgcolor: '#f5f5f5',
-                                    borderRadius: '4px',
-                                  }}
-                                />
+                                <Box sx={{ position: 'relative' }}>
+                                  <Box
+                                    component="img"
+                                    src={charm.thumbnail_url}
+                                    alt={charm.name}
+                                    sx={{
+                                      width: '100%',
+                                      height: { xs: 100, sm: 90 },
+                                      objectFit: 'contain',
+                                      display: 'block',
+                                      bgcolor: '#f5f5f5',
+                                      borderRadius: '4px',
+                                      mb: 0.8,
+                                    }}
+                                  />
+                                  <motion.div
+                                    style={{ position: 'absolute', top: 6, right: 6, zIndex: 2 }}
+                                    whileHover={{ scale: 1.18 }}
+                                    whileTap={{ scale: 0.9 }}
+                                  >
+                                    <IconButton
+                                      onClick={() => assignCharmToSlot(charm)}
+                                      size="small"
+                                      aria-label={`Add ${charm.name}`}
+                                      sx={{
+                                        width: 26,
+                                        height: 26,
+                                        bgcolor: '#333333',
+                                        color: '#ffffff',
+                                        borderRadius: '50%',
+                                        '&:hover': { bgcolor: '#111111' },
+                                        boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
+                                      }}
+                                    >
+                                      <AddRoundedIcon sx={{ fontSize: 14 }} />
+                                    </IconButton>
+                                  </motion.div>
+                                </Box>
                                 <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontWeight: 400, lineHeight: 1.3, fontSize: '0.7rem', color: '#333333', mb: 0.25 }}>
                                   {charm.name}
                                 </Typography>
