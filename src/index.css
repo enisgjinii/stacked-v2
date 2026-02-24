@@ -2,8 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+	font-family: 'Title';
+	src: url('https://cdn.shopify.com/s/files/1/0977/3734/3350/files/PPPangramSans-Medium.woff2?v=1771190990') format('woff2');
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Text';
+	src: url('https://cdn.shopify.com/s/files/1/0977/3734/3350/files/PPPangramSans-Medium.woff2?v=1771190990') format('woff2');
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'SpaceMono';
+	src: url('https://cdn.shopify.com/s/files/1/0977/3734/3350/files/SpaceMono-Regular_1.woff2?v=1771275966') format('woff2');
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+}
+
 :root {
-	--stacked-font: "Courier New", Courier, monospace;
+	--font-h1--family: 'Title', sans-serif;
+	--font-h2--family: 'Text', sans-serif;
+	--font-h3--family: 'SpaceMono', monospace;
+	--font-h4--family: 'SpaceMono', monospace;
+	--font-h5--family: 'SpaceMono', monospace;
+	--font-h6--family: 'SpaceMono', monospace;
+	--font-paragraph--family: 'SpaceMono', monospace;
+	--font-span--family: 'SpaceMono', monospace;
+	--stacked-font: var(--font-paragraph--family);
 	--stacked-bg: #ffffff;
 	--stacked-panel: #ffffff;
 	--stacked-panel-soft: #f7f7f7;
@@ -36,6 +68,32 @@ input,
 select,
 textarea {
 	font-family: inherit;
+}
+
+h1,
+.h1 {
+	font-family: var(--font-h1--family);
+	font-weight: 400;
+}
+
+h2,
+.h2 {
+	font-family: var(--font-h2--family);
+	font-weight: 400;
+}
+
+h3,
+h4,
+h5,
+h6,
+.h3,
+.h4,
+.h5,
+.h6,
+p,
+span {
+	font-family: var(--font-paragraph--family);
+	font-weight: 400;
 }
 
 .shopify-section {

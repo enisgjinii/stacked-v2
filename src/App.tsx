@@ -17,7 +17,39 @@ const theme = createTheme({
     },
   },
   typography: {
-    fontFamily: '"Courier New", Courier, monospace',
+    fontFamily: '"SpaceMono", monospace',
+    h1: {
+      fontFamily: '"Title", sans-serif',
+      fontWeight: 400,
+    },
+    h2: {
+      fontFamily: '"Text", sans-serif',
+      fontWeight: 400,
+    },
+    h3: {
+      fontFamily: '"SpaceMono", monospace',
+      fontWeight: 400,
+    },
+    h4: {
+      fontFamily: '"SpaceMono", monospace',
+      fontWeight: 400,
+    },
+    h5: {
+      fontFamily: '"SpaceMono", monospace',
+      fontWeight: 400,
+    },
+    h6: {
+      fontFamily: '"SpaceMono", monospace',
+      fontWeight: 400,
+    },
+    body1: {
+      fontFamily: '"SpaceMono", monospace',
+      fontWeight: 400,
+    },
+    body2: {
+      fontFamily: '"SpaceMono", monospace',
+      fontWeight: 400,
+    },
     button: {
       textTransform: 'none',
       fontWeight: 700,
