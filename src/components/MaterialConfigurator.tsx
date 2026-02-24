@@ -294,45 +294,69 @@ export function MaterialConfigurator() {
               <Grid container spacing={1.5}>
                 {filteredCharms.map(charm => (
                   <Grid key={charm.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                    <Card sx={{ borderRadius: 2.5, position: 'relative', bgcolor: '#ffffff', border: '1px solid #e3e3e3' }}>
+                    <Card
+                      sx={{
+                        borderRadius: 3,
+                        position: 'relative',
+                        bgcolor: '#f5f5f5',
+                        border: '1px solid #e3e3e3',
+                        boxShadow: '0 2px 10px rgba(0,0,0,0.08)',
+                        overflow: 'visible',
+                      }}
+                    >
                       <IconButton
                         onClick={() => assignCharmToSlot(charm)}
-                        size="small"
+                        size="medium"
                         aria-label={`Add ${charm.name}`}
                         sx={{
                           position: 'absolute',
-                          top: 8,
-                          right: 8,
-                          width: 28,
-                          height: 28,
-                          bgcolor: '#333333',
+                          top: -16,
+                          right: -16,
+                          width: 34,
+                          height: 34,
+                          bgcolor: '#3e9cf3',
                           color: '#ffffff',
-                          '&:hover': { bgcolor: '#111111' },
-                          border: '1px solid #ffffff',
-                          boxShadow: '0 1px 3px rgba(0,0,0,0.18)',
+                          '&:hover': { bgcolor: '#3188d8' },
+                          boxShadow: '0 4px 10px rgba(62,156,243,0.4)',
                           zIndex: 2,
                         }}
                       >
-                        <AddRoundedIcon sx={{ fontSize: 16 }} />
+                        <AddRoundedIcon sx={{ fontSize: 20 }} />
                       </IconButton>
 
                       <CardContent sx={{ p: 1.2 }}>
                         <Stack direction="row" spacing={0.6} sx={{ mb: 0.8 }}>
-                          <Chip size="small" label="●" sx={{ fontSize: 10, height: 20 }} />
-                          <Chip size="small" label="◐" sx={{ fontSize: 10, height: 20 }} />
+                          <Box
+                            sx={{
+                              width: 18,
+                              height: 18,
+                              borderRadius: '50%',
+                              border: '1px solid #9d9d9d',
+                              bgcolor: '#efefef',
+                            }}
+                          />
+                          <Box
+                            sx={{
+                              width: 18,
+                              height: 18,
+                              borderRadius: '50%',
+                              border: '1px solid #9d9d9d',
+                              bgcolor: '#efefef',
+                            }}
+                          />
                         </Stack>
 
                         <Box
                           component="img"
                           src={charm.thumbnail_url}
                           alt={charm.name}
-                          sx={{ width: '100%', height: 78, objectFit: 'contain', mb: 0.8, bgcolor: '#f7f7f7', borderRadius: 1.5 }}
+                          sx={{ width: '100%', height: 110, objectFit: 'contain', mb: 1, bgcolor: '#ebebeb', borderRadius: 1.5 }}
                         />
 
-                        <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2, minHeight: 34 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.25, minHeight: 34 }}>
                           {charm.name}
                         </Typography>
-                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 800 }}>
                           €{charm.price.toFixed(0)}
                         </Typography>
                       </CardContent>
