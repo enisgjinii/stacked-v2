@@ -325,27 +325,6 @@ export function MaterialConfigurator() {
                       </IconButton>
 
                       <CardContent sx={{ p: 1.2 }}>
-                        <Stack direction="row" spacing={0.6} sx={{ mb: 0.8 }}>
-                          <Box
-                            sx={{
-                              width: 18,
-                              height: 18,
-                              borderRadius: '50%',
-                              border: '1px solid #9d9d9d',
-                              bgcolor: '#efefef',
-                            }}
-                          />
-                          <Box
-                            sx={{
-                              width: 18,
-                              height: 18,
-                              borderRadius: '50%',
-                              border: '1px solid #9d9d9d',
-                              bgcolor: '#efefef',
-                            }}
-                          />
-                        </Stack>
-
                         <Box
                           component="img"
                           src={charm.thumbnail_url}
