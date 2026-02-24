@@ -14,8 +14,8 @@ const STACKED_MODEL_URL = '/models/shapr3d-export-feb-23-2026.glb';
 
 const FALLBACK_MODEL_URL = '/models/basketball-final-1.glb';
 
-const DEFAULT_MODEL_ROTATION: [number, number, number] = [-0.16, -0.78, 0.06];
-const DEFAULT_CAMERA_POSITION: [number, number, number] = [0.35, 0.55, 4.2];
+const DEFAULT_MODEL_ROTATION: [number, number, number] = [0.18, -0.55, 0.0];
+const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 0.1, 4.6];
 
 function ConfiguratorModel({ url }: { url: string }) {
   const { scene } = useGLTF(url);
@@ -151,7 +151,7 @@ export function Scene3D({ slots, onSlotClick, selectedSlot }: Scene3DProps) {
           gl.toneMappingExposure = 1.08;
         }}
       >
-        <color attach="background" args={['#f7f7f7']} />
+        <color attach="background" args={['#f2f2f2']} />
         <ambientLight intensity={0.22} />
         <hemisphereLight args={['#ffffff', '#cfcfcf', 0.42]} />
         <spotLight
