@@ -6,19 +6,15 @@ import {
   CardContent,
   Chip,
   CssBaseline,
-  Divider,
   Grid,
   IconButton,
   Paper,
   Stack,
   TextField,
-  Tooltip,
   Typography,
 } from '@mui/material';
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
-import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
 import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded';
@@ -41,6 +37,7 @@ export function MaterialConfigurator() {
   const [search, setSearch] = useState('');
   const [metal, setMetal] = useState<'all' | 'gold' | 'silver'>('all');
   const [styleTag, setStyleTag] = useState<'all' | 'best' | 'new' | 'zodiac'>('all');
+  const [isFullView, setIsFullView] = useState(false);
 
   const selectedCount = useMemo(
     () => slots.filter(slot => slot.charm !== null).length,
@@ -101,44 +98,34 @@ export function MaterialConfigurator() {
   return (
     <>
       <CssBaseline />
-      <Box sx={{ px: '10px', py: 1.5, bgcolor: '#ffffff', minHeight: '100vh' }}>
+      <Box sx={{ px: { xs: 1, sm: 1.5 }, py: { xs: 1, sm: 1.5 }, bgcolor: '#ffffff', minHeight: '100vh' }}>
         <Paper
           elevation={0}
           sx={{
-            borderRadius: 4,
+            borderRadius: { xs: 2.5, sm: 4 },
             overflow: 'hidden',
-            border: '1px solid #e3e3e3',
             bgcolor: '#ffffff',
             maxWidth: '110rem',
             mx: 'auto',
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', lg: '48% 52%' },
-            minHeight: { xs: 'auto', lg: '92vh' },
+            gridTemplateColumns: { xs: '1fr', xl: isFullView ? '1fr' : '47% 53%' },
+            minHeight: { xs: 'auto', xl: '92vh' },
           }}
         >
-          <Box sx={{ p: 2.5, borderRight: { lg: '1px solid #e3e3e3' }, bgcolor: '#ffffff' }}>
-            <Stack direction="row" alignItems="center" justifyContent="space-between">
-              <IconButton size="small">
-                <ArrowBackRoundedIcon fontSize="small" />
-              </IconButton>
-              <Typography variant="h5" sx={{ fontWeight: 900, letterSpacing: -1 }}>
-                STACKED
-              </Typography>
-              <Button size="small" startIcon={<RestartAltRoundedIcon />} onClick={resetAll}>
-                Reset
-              </Button>
-            </Stack>
-
-            <Typography variant="h5" sx={{ mt: 2.5, mb: 2.5, fontWeight: 700 }}>
+          <Box sx={{ p: { xs: 1.25, sm: 2, lg: 2.5 }, bgcolor: '#ffffff' }}>
+            <Typography variant="h5" sx={{ mb: 2.5, fontWeight: 700 }}>
               Add up to 6 charms & pendants
             </Typography>
 
             <Box
               sx={{
-                height: 420,
+                height: {
+                  xs: isFullView ? 'calc(100vh - 220px)' : 290,
+                  sm: isFullView ? 'calc(100vh - 250px)' : 360,
+                  md: isFullView ? 'calc(100vh - 290px)' : 420,
+                },
                 borderRadius: 3,
                 bgcolor: '#f7f7f7',
-                border: '1px solid #e3e3e3',
                 overflow: 'hidden',
               }}
             >
@@ -159,34 +146,42 @@ export function MaterialConfigurator() {
               </RenderErrorBoundary>
             </Box>
 
-            <Stack direction="row" spacing={1.5} sx={{ mt: 2 }}>
-              <Button size="small" variant="outlined" startIcon={<UndoRoundedIcon />}>
+            <Stack direction="row" spacing={1.2} sx={{ mt: 2, flexWrap: 'wrap', rowGap: 1 }}>
+              <Button size="small" variant="text" onClick={resetAll}>
+                Reset
+              </Button>
+              <Button size="small" variant="text" startIcon={<UndoRoundedIcon />}>
                 Undo
               </Button>
-              <Button size="small" variant="outlined" startIcon={<RedoRoundedIcon />}>
+              <Button size="small" variant="text" startIcon={<RedoRoundedIcon />}>
                 Redo
               </Button>
               <Box sx={{ flexGrow: 1 }} />
-              <Button size="small" variant="outlined" endIcon={<OpenInFullRoundedIcon />}>
-                Full view
+              <Button
+                size="small"
+                variant="text"
+                endIcon={<OpenInFullRoundedIcon />}
+                onClick={() => setIsFullView(previous => !previous)}
+              >
+                {isFullView ? 'Exit full view' : 'Full view'}
               </Button>
             </Stack>
-
-            <Divider sx={{ my: 2.5 }} />
+            
+            <Box sx={{ my: 2.5 }} />
 
             <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.2 }}>
               Your Selection
             </Typography>
-            <Stack direction="row" spacing={1} sx={{ mb: 2.5 }}>
+            <Stack direction="row" spacing={1} sx={{ mb: 2.5, overflowX: 'auto', pb: 0.5 }}>
               {slots.map(slot => (
                 <Box
                   key={slot.position}
                   onClick={() => setSelectedSlot(slot.position)}
                   sx={{
+                    flex: '0 0 auto',
                     width: 52,
                     height: 44,
                     borderRadius: 1.5,
-                    border: slot.position === selectedSlot ? '2px solid #333333' : '1px solid #e3e3e3',
                     bgcolor: slot.charm ? '#ffffff' : '#f7f7f7',
                     display: 'flex',
                     alignItems: 'center',
@@ -233,24 +228,23 @@ export function MaterialConfigurator() {
             </Button>
           </Box>
 
-          <Box sx={{ p: 2, bgcolor: '#f7f7f7', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+          {!isFullView && (
+          <Box sx={{ p: { xs: 1.25, sm: 2 }, bgcolor: '#f7f7f7', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
               <Chip
                 label="Gold"
                 color={metal === 'gold' ? 'primary' : 'default'}
                 onClick={() => setMetal(metal === 'gold' ? 'all' : 'gold')}
                 size="small"
-                sx={{ border: '1px solid #e3e3e3' }}
               />
               <Chip
                 label="Silver"
                 color={metal === 'silver' ? 'primary' : 'default'}
                 onClick={() => setMetal(metal === 'silver' ? 'all' : 'silver')}
                 size="small"
-                sx={{ border: '1px solid #e3e3e3' }}
               />
-              <Chip label="Stoneset" size="small" sx={{ border: '1px solid #e3e3e3' }} />
-              <Box sx={{ flexGrow: 1 }} />
+              <Chip label="Stoneset" size="small" />
+              <Box sx={{ flexGrow: { xs: 0, sm: 1 } }} />
               <TextField
                 value={search}
                 onChange={event => setSearch(event.target.value)}
@@ -262,44 +256,42 @@ export function MaterialConfigurator() {
                   },
                 }}
                 sx={{
-                  width: 220,
+                  width: { xs: '100%', sm: 220 },
                   bgcolor: '#ffffff',
                   color: '#333333',
                   borderRadius: 2,
                   '& .MuiInputBase-input': { color: '#333333' },
-                  '& .MuiOutlinedInput-notchedOutline': { borderColor: '#d0d0d0' },
-                  '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#b6b6b6' },
-                  '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#333333' },
+                  '& .MuiOutlinedInput-notchedOutline': { borderColor: 'transparent' },
+                  '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'transparent' },
+                  '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: 'transparent' },
                 }}
               />
             </Stack>
 
-            <Stack direction="row" spacing={1} sx={{ mb: 1.8, flexWrap: 'wrap' }}>
+            <Stack direction="row" spacing={1} sx={{ mb: 1.8, flexWrap: 'wrap', rowGap: 1 }}>
               <Chip
                 label="Best Sellers"
                 onClick={() => setStyleTag(styleTag === 'best' ? 'all' : 'best')}
                 sx={{
                   bgcolor: styleTag === 'best' ? '#333333' : '#ffffff',
                   color: styleTag === 'best' ? '#ffffff' : '#333333',
-                  border: '1px solid #d0d0d0',
                 }}
               />
-              <Chip label="New Arrivals" onClick={() => setStyleTag(styleTag === 'new' ? 'all' : 'new')} sx={{ border: '1px solid #d0d0d0' }} />
-              <Chip label="Zodiac" onClick={() => setStyleTag(styleTag === 'zodiac' ? 'all' : 'zodiac')} sx={{ border: '1px solid #d0d0d0' }} />
-              <Chip label="Evil Eye" sx={{ border: '1px solid #d0d0d0' }} />
-              <Chip label="Connoisseur" sx={{ border: '1px solid #d0d0d0' }} />
+              <Chip label="New Arrivals" onClick={() => setStyleTag(styleTag === 'new' ? 'all' : 'new')} />
+              <Chip label="Zodiac" onClick={() => setStyleTag(styleTag === 'zodiac' ? 'all' : 'zodiac')} />
+              <Chip label="Evil Eye" />
+              <Chip label="Connoisseur" />
             </Stack>
 
-            <Box sx={{ overflowY: 'auto', overflowX: 'hidden', pr: 0.5 }}>
+            <Box sx={{ overflowY: 'auto', overflowX: 'hidden', pr: { xs: 0, sm: 0.5 } }}>
               <Grid container spacing={1.5} sx={{ width: '100%', m: 0 }}>
                 {filteredCharms.map(charm => (
-                  <Grid key={charm.id} size={{ xs: 12, sm: 6, md: 4 }}>
+                  <Grid key={charm.id} size={{ xs: 12, sm: 6, xl: 4 }}>
                     <Card
                       sx={{
                         borderRadius: 3,
                         position: 'relative',
                         bgcolor: '#f5f5f5',
-                        border: '1px solid #e3e3e3',
                         boxShadow: '0 2px 10px rgba(0,0,0,0.08)',
                         overflow: 'visible',
                       }}
@@ -329,7 +321,7 @@ export function MaterialConfigurator() {
                           component="img"
                           src={charm.thumbnail_url}
                           alt={charm.name}
-                          sx={{ width: '100%', height: 110, objectFit: 'contain', mb: 1, bgcolor: '#ebebeb', borderRadius: 1.5 }}
+                          sx={{ width: '100%', height: { xs: 130, sm: 110 }, objectFit: 'contain', mb: 1, bgcolor: '#ebebeb', borderRadius: 1.5 }}
                         />
 
                         <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.25, minHeight: 34 }}>
@@ -345,6 +337,7 @@ export function MaterialConfigurator() {
               </Grid>
             </Box>
           </Box>
+          )}
         </Paper>
       </Box>
     </>

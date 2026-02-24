@@ -14,33 +14,56 @@ const STACKED_MODEL_URL = '/models/shapr3d-export-feb-23-2026.glb';
 
 const FALLBACK_MODEL_URL = '/models/basketball-final-1.glb';
 
+const DEFAULT_MODEL_ROTATION: [number, number, number] = [-0.16, -0.78, 0.06];
+const DEFAULT_CAMERA_POSITION: [number, number, number] = [0.35, 0.55, 4.2];
+
 function ConfiguratorModel({ url }: { url: string }) {
   const { scene } = useGLTF(url);
   const model = useMemo(() => {
     const cloned = scene.clone(true);
-    const allowedMeshNames = new Set(['mesh_0', 'mesh_1', 'mesh_2']);
-    const meshes: Mesh[] = [];
+    const meshes: Array<{ mesh: Mesh; order: number; originalName: string }> = [];
+    let traversalOrder = 0;
 
     cloned.traverse((object) => {
       const mesh = object as Mesh;
       if (mesh.isMesh) {
-        meshes.push(mesh);
+        meshes.push({ mesh, order: traversalOrder, originalName: mesh.name || '' });
+        traversalOrder += 1;
       }
     });
 
-    const allowedMatches = meshes.filter(mesh => allowedMeshNames.has(mesh.name.toLowerCase())).length;
+    const sortedMeshes = [...meshes].sort((left, right) => {
+      const leftMatch = left.originalName.match(/^mesh_(\d+)$/i);
+      const rightMatch = right.originalName.match(/^mesh_(\d+)$/i);
+
+      if (leftMatch && rightMatch) {
+        return Number(leftMatch[1]) - Number(rightMatch[1]);
+      }
+
+      if (leftMatch) {
+        return -1;
+      }
+
+      if (rightMatch) {
+        return 1;
+      }
+
+      return left.order - right.order;
+    });
+
+    sortedMeshes.forEach((entry, index) => {
+      const isBandMesh = index < 3;
+      if (isBandMesh) {
+        entry.mesh.name = `whoop_band_${index}`;
+        entry.mesh.userData.partRole = 'whoop-band';
+      } else {
+        entry.mesh.userData.partRole = 'attachment';
+      }
+    });
 
     cloned.traverse((object) => {
       const mesh = object as Mesh;
       if (!mesh.isMesh) {
-        return;
-      }
-
-      if (allowedMatches > 0) {
-        mesh.visible = allowedMeshNames.has(mesh.name.toLowerCase());
-      }
-
-      if (!mesh.visible) {
         return;
       }
 
@@ -85,7 +108,7 @@ function ConfiguratorModel({ url }: { url: string }) {
   }, [model]);
 
   return (
-    <group scale={scale} position={centeredPosition}>
+    <group scale={scale} position={centeredPosition} rotation={DEFAULT_MODEL_ROTATION}>
       <primitive object={model} dispose={null} />
     </group>
   );
@@ -105,7 +128,7 @@ export function Scene3D({ slots, onSlotClick, selectedSlot }: Scene3DProps) {
         dpr={[1, 2]}
         shadows
         gl={{ antialias: true }}
-        camera={{ position: [0, 0.25, 4], fov: 42 }}
+        camera={{ position: DEFAULT_CAMERA_POSITION, fov: 42 }}
         onCreated={({ gl }) => {
           gl.physicallyCorrectLights = true;
           gl.toneMappingExposure = 1.08;
@@ -142,9 +165,13 @@ export function Scene3D({ slots, onSlotClick, selectedSlot }: Scene3DProps) {
 
         <OrbitControls
           enablePan={false}
-          enableZoom={false}
+          enableZoom
+          zoomSpeed={0.9}
+          minDistance={2.2}
+          maxDistance={7.5}
           enableDamping
           dampingFactor={0.08}
+          target={[0, 0, 0]}
           minPolarAngle={0.7}
           maxPolarAngle={2.2}
         />
