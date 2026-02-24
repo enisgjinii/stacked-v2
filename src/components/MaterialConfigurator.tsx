@@ -1,263 +1,345 @@
 import { useMemo, useState } from 'react';
 import {
-  AppBar,
-  Badge,
   Box,
   Button,
   Card,
   CardContent,
   Chip,
-  Container,
   CssBaseline,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Divider,
-  Drawer,
   Grid,
   IconButton,
-  List,
-  ListItem,
-  ListItemText,
+  Paper,
   Stack,
-  Toolbar,
+  TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
-import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
-import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import CloseIcon from '@mui/icons-material/Close';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
+import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
+import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
+import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
+import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded';
 import type { Charm, SlotCharm } from '../types/database';
 import { useCharms } from '../hooks/useCharms';
 import { useCart } from '../hooks/useCart';
 
+const SLOT_COUNT = 6;
+
 export function MaterialConfigurator() {
   const { charms } = useCharms();
-  const { cartItems, addToCart, removeFromCart, total, itemCount } = useCart();
+  const { addToCart } = useCart();
 
   const [slots, setSlots] = useState<SlotCharm[]>(
-    Array.from({ length: 6 }, (_, index) => ({ position: index, charm: null }))
+    Array.from({ length: SLOT_COUNT }, (_, index) => ({ position: index, charm: null }))
   );
-  const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [cartOpen, setCartOpen] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState(0);
+  const [search, setSearch] = useState('');
+  const [metal, setMetal] = useState<'all' | 'gold' | 'silver'>('all');
+  const [styleTag, setStyleTag] = useState<'all' | 'best' | 'new' | 'zodiac'>('all');
 
-  const selectedCount = useMemo(() => slots.filter(slot => slot.charm).length, [slots]);
+  const selectedCount = useMemo(
+    () => slots.filter(slot => slot.charm !== null).length,
+    [slots]
+  );
 
-  const openPicker = (position: number) => {
-    setSelectedSlot(position);
-    setPickerOpen(true);
-  };
+  const total = useMemo(
+    () => slots.reduce((sum, slot) => sum + (slot.charm?.price || 0), 0),
+    [slots]
+  );
 
-  const selectCharm = (charm: Charm) => {
-    if (selectedSlot === null) {
-      return;
+  const filteredCharms = useMemo(() => {
+    return charms.filter(charm => {
+      const matchesSearch =
+        charm.name.toLowerCase().includes(search.toLowerCase()) ||
+        charm.description.toLowerCase().includes(search.toLowerCase());
+
+      const isGold = charm.category.toLowerCase().includes('energy') || charm.price > 24;
+      const matchesMetal =
+        metal === 'all' || (metal === 'gold' ? isGold : !isGold);
+
+      const matchesStyle =
+        styleTag === 'all' ||
+        (styleTag === 'best' && charm.price >= 24) ||
+        (styleTag === 'new' && charm.name.toLowerCase().includes('wave')) ||
+        (styleTag === 'zodiac' && charm.category.toLowerCase().includes('celestial'));
+
+      return matchesSearch && matchesMetal && matchesStyle;
+    });
+  }, [charms, search, metal, styleTag]);
+
+  const assignCharmToSlot = (charm: Charm) => {
+    setSlots(previous =>
+      previous.map(slot =>
+        slot.position === selectedSlot ? { ...slot, charm } : slot
+      )
+    );
+
+    const nextEmpty = slots.find(slot => slot.charm === null && slot.position !== selectedSlot);
+    if (nextEmpty) {
+      setSelectedSlot(nextEmpty.position);
     }
-
-    setSlots(previous =>
-      previous.map(slot => (slot.position === selectedSlot ? { ...slot, charm } : slot))
-    );
-
-    setPickerOpen(false);
-    setSelectedSlot(null);
   };
 
-  const clearSlot = (position: number) => {
-    setSlots(previous =>
-      previous.map(slot => (slot.position === position ? { ...slot, charm: null } : slot))
-    );
+  const resetAll = () => {
+    setSlots(Array.from({ length: SLOT_COUNT }, (_, index) => ({ position: index, charm: null })));
+    setSelectedSlot(0);
   };
 
-  const addSelectedToCart = () => {
+  const addAllToCart = () => {
     slots.forEach(slot => {
       if (slot.charm) {
         addToCart(slot.charm);
       }
     });
-    setCartOpen(true);
   };
 
   return (
     <>
       <CssBaseline />
-      <AppBar position="sticky" color="default" elevation={1}>
-        <Toolbar>
-          <Typography variant="h6" sx={{ flexGrow: 1, fontWeight: 700 }}>
-            Material UI Band Configurator
-          </Typography>
-          <IconButton color="inherit" onClick={() => setCartOpen(true)}>
-            <Badge badgeContent={itemCount} color="primary">
-              <ShoppingCartIcon />
-            </Badge>
-          </IconButton>
-        </Toolbar>
-      </AppBar>
+      <Box sx={{ p: 1.5, bgcolor: '#f4f4f5', minHeight: '100vh' }}>
+        <Paper
+          elevation={0}
+          sx={{
+            borderRadius: 4,
+            overflow: 'hidden',
+            border: '1px solid #e5e7eb',
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', lg: '48% 52%' },
+            minHeight: { xs: 'auto', lg: '92vh' },
+          }}
+        >
+          <Box sx={{ p: 2.5, borderRight: { lg: '1px solid #e5e7eb' }, bgcolor: '#fafafa' }}>
+            <Stack direction="row" alignItems="center" justifyContent="space-between">
+              <IconButton size="small">
+                <ArrowBackRoundedIcon fontSize="small" />
+              </IconButton>
+              <Typography variant="h5" sx={{ fontWeight: 900, letterSpacing: -1 }}>
+                Poubel
+              </Typography>
+              <Button size="small" startIcon={<RestartAltRoundedIcon />} onClick={resetAll}>
+                Reset
+              </Button>
+            </Stack>
 
-      <Container maxWidth="lg" sx={{ py: 4 }}>
-        <Grid container spacing={3}>
-          <Grid size={{ xs: 12, md: 8 }}>
-            <Card variant="outlined" sx={{ mb: 2 }}>
-              <CardContent>
-                <Typography variant="h6" sx={{ mb: 1 }}>
-                  Band Slots
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                  Pick a charm for each slot.
-                </Typography>
+            <Typography variant="h5" sx={{ mt: 2.5, mb: 2.5, fontWeight: 700 }}>
+              Add up to 6 charms & pendants
+            </Typography>
 
-                <Grid container spacing={2}>
-                  {slots.map(slot => (
-                    <Grid key={slot.position} size={{ xs: 12, sm: 6, md: 4 }}>
-                      <Card
-                        variant="outlined"
+            <Box
+              sx={{
+                height: 360,
+                borderRadius: 3,
+                bgcolor: '#f8fafc',
+                border: '1px solid #e5e7eb',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Box sx={{ position: 'relative', width: 260, height: 260 }}>
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    inset: 15,
+                    borderRadius: '50%',
+                    border: '16px solid #d1d5db',
+                  }}
+                />
+                {slots.map(slot => {
+                  const angle = (slot.position / slots.length) * Math.PI * 2 - Math.PI / 2;
+                  const x = 50 + Math.cos(angle) * 34;
+                  const y = 50 + Math.sin(angle) * 34;
+                  const active = slot.position === selectedSlot;
+
+                  return (
+                    <Tooltip title={`Slot ${slot.position + 1}`} key={slot.position}>
+                      <IconButton
+                        onClick={() => setSelectedSlot(slot.position)}
+                        size="small"
                         sx={{
-                          borderColor: slot.charm ? 'success.main' : 'divider',
+                          position: 'absolute',
+                          left: `${x}%`,
+                          top: `${y}%`,
+                          transform: 'translate(-50%, -50%)',
+                          width: 30,
+                          height: 30,
+                          bgcolor: active ? '#60a5fa' : slot.charm ? '#9ca3af' : '#e5e7eb',
+                          border: active ? '2px solid #2563eb' : '1px solid #d1d5db',
+                        }}
+                      />
+                    </Tooltip>
+                  );
+                })}
+              </Box>
+            </Box>
+
+            <Stack direction="row" spacing={1.5} sx={{ mt: 2 }}>
+              <Button size="small" variant="outlined" startIcon={<UndoRoundedIcon />}>
+                Undo
+              </Button>
+              <Button size="small" variant="outlined" startIcon={<RedoRoundedIcon />}>
+                Redo
+              </Button>
+              <Box sx={{ flexGrow: 1 }} />
+              <Button size="small" variant="outlined" endIcon={<OpenInFullRoundedIcon />}>
+                Full view
+              </Button>
+            </Stack>
+
+            <Divider sx={{ my: 2.5 }} />
+
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.2 }}>
+              Your Selection
+            </Typography>
+            <Stack direction="row" spacing={1} sx={{ mb: 2.5 }}>
+              {slots.map(slot => (
+                <Box
+                  key={slot.position}
+                  onClick={() => setSelectedSlot(slot.position)}
+                  sx={{
+                    width: 52,
+                    height: 44,
+                    borderRadius: 1.5,
+                    border: slot.position === selectedSlot ? '2px solid #60a5fa' : '1px solid #e5e7eb',
+                    bgcolor: slot.charm ? '#fff' : '#f4f4f5',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {slot.charm ? (
+                    <Box
+                      component="img"
+                      src={slot.charm.thumbnail_url}
+                      alt={slot.charm.name}
+                      sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <Typography variant="caption" color="text.secondary">
+                      {slot.position + 1}
+                    </Typography>
+                  )}
+                </Box>
+              ))}
+            </Stack>
+
+            <Typography variant="h6" sx={{ fontWeight: 800, mb: 1.2 }}>
+              €{total.toFixed(2)}
+            </Typography>
+
+            <Button
+              fullWidth
+              variant="contained"
+              disabled={selectedCount === 0}
+              onClick={addAllToCart}
+              sx={{
+                bgcolor: '#6b7280',
+                '&:hover': { bgcolor: '#4b5563' },
+                borderRadius: 2,
+                py: 1.2,
+                fontWeight: 700,
+              }}
+            >
+              {selectedCount === 0 ? 'Add at least one product' : 'Add selection to cart'}
+            </Button>
+          </Box>
+
+          <Box sx={{ p: 2, bgcolor: '#f8fafc', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+              <Chip
+                label="Gold"
+                color={metal === 'gold' ? 'warning' : 'default'}
+                onClick={() => setMetal(metal === 'gold' ? 'all' : 'gold')}
+                size="small"
+              />
+              <Chip
+                label="Silver"
+                color={metal === 'silver' ? 'primary' : 'default'}
+                onClick={() => setMetal(metal === 'silver' ? 'all' : 'silver')}
+                size="small"
+              />
+              <Chip label="Stoneset" size="small" />
+              <Box sx={{ flexGrow: 1 }} />
+              <TextField
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+                placeholder="Search"
+                size="small"
+                slotProps={{
+                  input: {
+                    startAdornment: <SearchRoundedIcon fontSize="small" sx={{ mr: 0.8, color: 'text.secondary' }} />,
+                  },
+                }}
+                sx={{ width: 220, bgcolor: '#fff', borderRadius: 2 }}
+              />
+            </Stack>
+
+            <Stack direction="row" spacing={1} sx={{ mb: 1.8, flexWrap: 'wrap' }}>
+              <Chip
+                label="Best Sellers"
+                onClick={() => setStyleTag(styleTag === 'best' ? 'all' : 'best')}
+                sx={{ bgcolor: styleTag === 'best' ? '#111827' : '#fff', color: styleTag === 'best' ? '#fff' : '#111827' }}
+              />
+              <Chip label="New Arrivals" onClick={() => setStyleTag(styleTag === 'new' ? 'all' : 'new')} />
+              <Chip label="Zodiac" onClick={() => setStyleTag(styleTag === 'zodiac' ? 'all' : 'zodiac')} />
+              <Chip label="Evil Eye" />
+              <Chip label="Connoisseur" />
+            </Stack>
+
+            <Box sx={{ overflowY: 'auto', pr: 0.5 }}>
+              <Grid container spacing={1.5}>
+                {filteredCharms.map(charm => (
+                  <Grid key={charm.id} size={{ xs: 12, sm: 6, md: 4 }}>
+                    <Card sx={{ borderRadius: 2.5, position: 'relative' }}>
+                      <IconButton
+                        onClick={() => assignCharmToSlot(charm)}
+                        size="small"
+                        sx={{
+                          position: 'absolute',
+                          top: -10,
+                          right: -10,
+                          bgcolor: '#42a5f5',
+                          color: '#fff',
+                          '&:hover': { bgcolor: '#1e88e5' },
+                          zIndex: 2,
                         }}
                       >
-                        <CardContent>
-                          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                            <Typography variant="subtitle2">Slot {slot.position + 1}</Typography>
-                            {slot.charm ? (
-                              <Chip size="small" color="success" label="Selected" />
-                            ) : (
-                              <Chip size="small" label="Empty" />
-                            )}
-                          </Stack>
+                        <AddRoundedIcon fontSize="small" />
+                      </IconButton>
 
-                          <Typography variant="body2" sx={{ minHeight: 42 }}>
-                            {slot.charm ? slot.charm.name : 'No charm selected'}
-                          </Typography>
+                      <CardContent sx={{ p: 1.2 }}>
+                        <Stack direction="row" spacing={0.6} sx={{ mb: 0.8 }}>
+                          <Chip size="small" label="●" sx={{ fontSize: 10, height: 20 }} />
+                          <Chip size="small" label="◐" sx={{ fontSize: 10, height: 20 }} />
+                        </Stack>
 
-                          <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
-                            <Button
-                              fullWidth
-                              variant="contained"
-                              startIcon={<AddCircleOutlineIcon />}
-                              onClick={() => openPicker(slot.position)}
-                            >
-                              {slot.charm ? 'Change' : 'Add'}
-                            </Button>
-                            <Button
-                              variant="outlined"
-                              color="error"
-                              startIcon={<DeleteOutlineIcon />}
-                              disabled={!slot.charm}
-                              onClick={() => clearSlot(slot.position)}
-                            >
-                              Clear
-                            </Button>
-                          </Stack>
-                        </CardContent>
-                      </Card>
-                    </Grid>
-                  ))}
-                </Grid>
-              </CardContent>
-            </Card>
-          </Grid>
+                        <Box
+                          component="img"
+                          src={charm.thumbnail_url}
+                          alt={charm.name}
+                          sx={{ width: '100%', height: 78, objectFit: 'contain', mb: 0.8, bgcolor: '#f9fafb', borderRadius: 1.5 }}
+                        />
 
-          <Grid size={{ xs: 12, md: 4 }}>
-            <Card variant="outlined">
-              <CardContent>
-                <Typography variant="h6" sx={{ mb: 2 }}>
-                  Your Set
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                  {selectedCount} of {slots.length} slots filled
-                </Typography>
-                <Typography variant="h5" sx={{ mb: 2, fontWeight: 700 }}>
-                  ${slots.reduce((sum, slot) => sum + (slot.charm?.price || 0), 0).toFixed(2)}
-                </Typography>
-                <Button
-                  fullWidth
-                  variant="contained"
-                  disabled={selectedCount === 0}
-                  onClick={addSelectedToCart}
-                >
-                  Add Selected to Cart
-                </Button>
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-      </Container>
-
-      <Dialog open={pickerOpen} onClose={() => setPickerOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle>Select a charm</DialogTitle>
-        <DialogContent dividers>
-          <Grid container spacing={2}>
-            {charms.map(charm => (
-              <Grid key={charm.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                <Card variant="outlined" sx={{ height: '100%' }}>
-                  <Box
-                    component="img"
-                    src={charm.thumbnail_url}
-                    alt={charm.name}
-                    sx={{ width: '100%', height: 180, objectFit: 'cover' }}
-                  />
-                  <CardContent>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                      {charm.name}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                      {charm.description}
-                    </Typography>
-                    <Typography variant="h6" sx={{ mb: 1 }}>${charm.price.toFixed(2)}</Typography>
-                    <Button fullWidth variant="contained" onClick={() => selectCharm(charm)}>
-                      Select
-                    </Button>
-                  </CardContent>
-                </Card>
+                        <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2, minHeight: 34 }}>
+                          {charm.name}
+                        </Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                          €{charm.price.toFixed(0)}
+                        </Typography>
+                      </CardContent>
+                    </Card>
+                  </Grid>
+                ))}
               </Grid>
-            ))}
-          </Grid>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setPickerOpen(false)}>Close</Button>
-        </DialogActions>
-      </Dialog>
-
-      <Drawer anchor="right" open={cartOpen} onClose={() => setCartOpen(false)}>
-        <Box sx={{ width: 360 }} role="presentation">
-          <Toolbar sx={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Typography variant="h6">Cart</Typography>
-            <IconButton onClick={() => setCartOpen(false)}>
-              <CloseIcon />
-            </IconButton>
-          </Toolbar>
-          <Divider />
-
-          <List>
-            {cartItems.length === 0 && (
-              <ListItem>
-                <ListItemText primary="Your cart is empty" />
-              </ListItem>
-            )}
-
-            {cartItems.map(item => (
-              <ListItem
-                key={item.charm.id}
-                secondaryAction={
-                  <IconButton edge="end" color="error" onClick={() => removeFromCart(item.charm.id)}>
-                    <DeleteOutlineIcon />
-                  </IconButton>
-                }
-              >
-                <ListItemText
-                  primary={`${item.charm.name} × ${item.quantity}`}
-                  secondary={`$${(item.charm.price * item.quantity).toFixed(2)}`}
-                />
-              </ListItem>
-            ))}
-          </List>
-
-          <Divider />
-          <Box sx={{ p: 2 }}>
-            <Typography variant="h6">Total: ${total.toFixed(2)}</Typography>
+            </Box>
           </Box>
-        </Box>
-      </Drawer>
+        </Paper>
+      </Box>
     </>
   );
 }
