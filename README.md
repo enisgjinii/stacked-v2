@@ -1,1 +1,1 @@
-stacked-v2
+stacked-configurator

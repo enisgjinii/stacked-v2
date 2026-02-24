@@ -1,3 +1,60 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+	--stacked-font: "Courier New", Courier, monospace;
+	--stacked-bg: #ffffff;
+	--stacked-panel: #ffffff;
+	--stacked-panel-soft: #f7f7f7;
+	--stacked-border: #e3e3e3;
+	--stacked-text: #333333;
+	--stacked-text-muted: #666666;
+	--page-width: 110rem;
+	--page-margin: 10px;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+	min-height: 100%;
+}
+
+body {
+	margin: 0;
+	font-family: var(--stacked-font);
+	background: var(--stacked-bg);
+	color: var(--stacked-text);
+}
+
+button,
+input,
+select,
+textarea {
+	font-family: inherit;
+}
+
+.shopify-section {
+	--content-width: min(
+		calc(var(--page-width) - var(--page-margin) * 2),
+		calc(100% - var(--page-margin) * 2)
+	);
+	--content-margin: minmax(var(--page-margin), 1fr);
+	--content-grid: var(--content-margin) var(--content-width) var(--content-margin);
+	position: relative;
+	display: grid;
+	grid-template-columns: var(--content-grid);
+	width: 100%;
+}
+
+.shopify-section > * {
+	grid-column: 2;
+}
+
+.shopify-section > .full-width {
+	grid-column: 1 / -1;
+}

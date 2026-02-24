@@ -99,25 +99,28 @@ export function MaterialConfigurator() {
   return (
     <>
       <CssBaseline />
-      <Box sx={{ p: 1.5, bgcolor: '#f4f4f5', minHeight: '100vh' }}>
+      <Box sx={{ px: '10px', py: 1.5, bgcolor: '#ffffff', minHeight: '100vh' }}>
         <Paper
           elevation={0}
           sx={{
             borderRadius: 4,
             overflow: 'hidden',
-            border: '1px solid #e5e7eb',
+            border: '1px solid #e3e3e3',
+            bgcolor: '#ffffff',
+            maxWidth: '110rem',
+            mx: 'auto',
             display: 'grid',
             gridTemplateColumns: { xs: '1fr', lg: '48% 52%' },
             minHeight: { xs: 'auto', lg: '92vh' },
           }}
         >
-          <Box sx={{ p: 2.5, borderRight: { lg: '1px solid #e5e7eb' }, bgcolor: '#fafafa' }}>
+          <Box sx={{ p: 2.5, borderRight: { lg: '1px solid #e3e3e3' }, bgcolor: '#ffffff' }}>
             <Stack direction="row" alignItems="center" justifyContent="space-between">
               <IconButton size="small">
                 <ArrowBackRoundedIcon fontSize="small" />
               </IconButton>
               <Typography variant="h5" sx={{ fontWeight: 900, letterSpacing: -1 }}>
-                Poubel
+                STACKED
               </Typography>
               <Button size="small" startIcon={<RestartAltRoundedIcon />} onClick={resetAll}>
                 Reset
@@ -132,8 +135,8 @@ export function MaterialConfigurator() {
               sx={{
                 height: 360,
                 borderRadius: 3,
-                bgcolor: '#f8fafc',
-                border: '1px solid #e5e7eb',
+                bgcolor: '#f7f7f7',
+                border: '1px solid #e3e3e3',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -145,7 +148,7 @@ export function MaterialConfigurator() {
                     position: 'absolute',
                     inset: 15,
                     borderRadius: '50%',
-                    border: '16px solid #d1d5db',
+                    border: '16px solid #d9d9d9',
                   }}
                 />
                 {slots.map(slot => {
@@ -166,8 +169,8 @@ export function MaterialConfigurator() {
                           transform: 'translate(-50%, -50%)',
                           width: 30,
                           height: 30,
-                          bgcolor: active ? '#60a5fa' : slot.charm ? '#9ca3af' : '#e5e7eb',
-                          border: active ? '2px solid #2563eb' : '1px solid #d1d5db',
+                          bgcolor: active ? '#333333' : slot.charm ? '#8b8b8b' : '#efefef',
+                          border: active ? '2px solid #111111' : '1px solid #d0d0d0',
                         }}
                       />
                     </Tooltip>
@@ -203,8 +206,8 @@ export function MaterialConfigurator() {
                     width: 52,
                     height: 44,
                     borderRadius: 1.5,
-                    border: slot.position === selectedSlot ? '2px solid #60a5fa' : '1px solid #e5e7eb',
-                    bgcolor: slot.charm ? '#fff' : '#f4f4f5',
+                    border: slot.position === selectedSlot ? '2px solid #333333' : '1px solid #e3e3e3',
+                    bgcolor: slot.charm ? '#ffffff' : '#f7f7f7',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -238,8 +241,9 @@ export function MaterialConfigurator() {
               disabled={selectedCount === 0}
               onClick={addAllToCart}
               sx={{
-                bgcolor: '#6b7280',
-                '&:hover': { bgcolor: '#4b5563' },
+                bgcolor: '#333333',
+                color: '#ffffff',
+                '&:hover': { bgcolor: '#111111' },
                 borderRadius: 2,
                 py: 1.2,
                 fontWeight: 700,
@@ -249,21 +253,23 @@ export function MaterialConfigurator() {
             </Button>
           </Box>
 
-          <Box sx={{ p: 2, bgcolor: '#f8fafc', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+          <Box sx={{ p: 2, bgcolor: '#f7f7f7', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
               <Chip
                 label="Gold"
-                color={metal === 'gold' ? 'warning' : 'default'}
+                color={metal === 'gold' ? 'primary' : 'default'}
                 onClick={() => setMetal(metal === 'gold' ? 'all' : 'gold')}
                 size="small"
+                sx={{ border: '1px solid #e3e3e3' }}
               />
               <Chip
                 label="Silver"
                 color={metal === 'silver' ? 'primary' : 'default'}
                 onClick={() => setMetal(metal === 'silver' ? 'all' : 'silver')}
                 size="small"
+                sx={{ border: '1px solid #e3e3e3' }}
               />
-              <Chip label="Stoneset" size="small" />
+              <Chip label="Stoneset" size="small" sx={{ border: '1px solid #e3e3e3' }} />
               <Box sx={{ flexGrow: 1 }} />
               <TextField
                 value={search}
@@ -275,7 +281,16 @@ export function MaterialConfigurator() {
                     startAdornment: <SearchRoundedIcon fontSize="small" sx={{ mr: 0.8, color: 'text.secondary' }} />,
                   },
                 }}
-                sx={{ width: 220, bgcolor: '#fff', borderRadius: 2 }}
+                sx={{
+                  width: 220,
+                  bgcolor: '#ffffff',
+                  color: '#333333',
+                  borderRadius: 2,
+                  '& .MuiInputBase-input': { color: '#333333' },
+                  '& .MuiOutlinedInput-notchedOutline': { borderColor: '#d0d0d0' },
+                  '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#b6b6b6' },
+                  '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#333333' },
+                }}
               />
             </Stack>
 
@@ -283,19 +298,23 @@ export function MaterialConfigurator() {
               <Chip
                 label="Best Sellers"
                 onClick={() => setStyleTag(styleTag === 'best' ? 'all' : 'best')}
-                sx={{ bgcolor: styleTag === 'best' ? '#111827' : '#fff', color: styleTag === 'best' ? '#fff' : '#111827' }}
+                sx={{
+                  bgcolor: styleTag === 'best' ? '#333333' : '#ffffff',
+                  color: styleTag === 'best' ? '#ffffff' : '#333333',
+                  border: '1px solid #d0d0d0',
+                }}
               />
-              <Chip label="New Arrivals" onClick={() => setStyleTag(styleTag === 'new' ? 'all' : 'new')} />
-              <Chip label="Zodiac" onClick={() => setStyleTag(styleTag === 'zodiac' ? 'all' : 'zodiac')} />
-              <Chip label="Evil Eye" />
-              <Chip label="Connoisseur" />
+              <Chip label="New Arrivals" onClick={() => setStyleTag(styleTag === 'new' ? 'all' : 'new')} sx={{ border: '1px solid #d0d0d0' }} />
+              <Chip label="Zodiac" onClick={() => setStyleTag(styleTag === 'zodiac' ? 'all' : 'zodiac')} sx={{ border: '1px solid #d0d0d0' }} />
+              <Chip label="Evil Eye" sx={{ border: '1px solid #d0d0d0' }} />
+              <Chip label="Connoisseur" sx={{ border: '1px solid #d0d0d0' }} />
             </Stack>
 
             <Box sx={{ overflowY: 'auto', pr: 0.5 }}>
               <Grid container spacing={1.5}>
                 {filteredCharms.map(charm => (
                   <Grid key={charm.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                    <Card sx={{ borderRadius: 2.5, position: 'relative' }}>
+                    <Card sx={{ borderRadius: 2.5, position: 'relative', bgcolor: '#ffffff', border: '1px solid #e3e3e3' }}>
                       <IconButton
                         onClick={() => assignCharmToSlot(charm)}
                         size="small"
@@ -303,9 +322,9 @@ export function MaterialConfigurator() {
                           position: 'absolute',
                           top: -10,
                           right: -10,
-                          bgcolor: '#42a5f5',
-                          color: '#fff',
-                          '&:hover': { bgcolor: '#1e88e5' },
+                          bgcolor: '#333333',
+                          color: '#ffffff',
+                          '&:hover': { bgcolor: '#111111' },
                           zIndex: 2,
                         }}
                       >
@@ -322,7 +341,7 @@ export function MaterialConfigurator() {
                           component="img"
                           src={charm.thumbnail_url}
                           alt={charm.name}
-                          sx={{ width: '100%', height: 78, objectFit: 'contain', mb: 0.8, bgcolor: '#f9fafb', borderRadius: 1.5 }}
+                          sx={{ width: '100%', height: 78, objectFit: 'contain', mb: 0.8, bgcolor: '#f7f7f7', borderRadius: 1.5 }}
                         />
 
                         <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2, minHeight: 34 }}>
