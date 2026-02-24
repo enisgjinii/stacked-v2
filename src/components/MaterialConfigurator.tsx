@@ -12,6 +12,7 @@ import {
   Stack,
   TextField,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ClearRoundedIcon from '@mui/icons-material/ClearRounded';
@@ -42,6 +43,7 @@ export function MaterialConfigurator() {
   const [metal, setMetal] = useState<'all' | 'gold' | 'silver'>('all');
   const [styleTag, setStyleTag] = useState<'all' | 'best' | 'new' | 'zodiac' | 'evil' | 'conn'>('all');
   const [isFullView, setIsFullView] = useState(false);
+  const isMobile = useMediaQuery('(max-width:899px)');
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsFullView(false); };
@@ -84,6 +86,49 @@ export function MaterialConfigurator() {
   return (
     <>
       <CssBaseline />
+      {/* ── Mobile full-view overlay ── */}
+      <AnimatePresence>
+        {isFullView && isMobile && (
+          <motion.div
+            key="mobile-fullview"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            style={{
+              position: 'fixed', inset: 0, zIndex: 1300,
+              background: '#f2f2f2',
+              display: 'flex', flexDirection: 'column',
+            }}
+          >
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', p: 1.2 }}>
+              <Button
+                size="small"
+                variant="text"
+                endIcon={<CloseFullscreenRoundedIcon sx={{ fontSize: 13 }} />}
+                onClick={() => setIsFullView(false)}
+                sx={{ color: '#333', fontSize: '0.72rem', fontFamily: '"SpaceMono", monospace' }}
+              >
+                Exit full view
+              </Button>
+            </Box>
+            <Box sx={{ flex: 1, px: 1.5, pb: 2 }}>
+              <RenderErrorBoundary
+                fallback={
+                  <Box sx={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', p: 2 }}>
+                    <Typography variant="body2" color="text.secondary" align="center">
+                      3D preview unavailable in this browser.
+                    </Typography>
+                  </Box>
+                }
+              >
+                <Scene3D slots={slots} selectedSlot={selectedSlot} onSlotClick={setSelectedSlot} />
+              </RenderErrorBoundary>
+            </Box>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <Box sx={{ p: { xs: 1, sm: 1.5 }, bgcolor: '#f2f2f2', minHeight: '100vh' }}>
         <Paper
           elevation={0}
@@ -92,8 +137,8 @@ export function MaterialConfigurator() {
             overflow: 'hidden',
             bgcolor: '#ffffff',
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', lg: isFullView ? '1fr' : '44% 56%' },
-            minHeight: { xs: 'auto', lg: '96vh' },
+            gridTemplateColumns: { xs: '1fr', md: isFullView ? '1fr' : '44% 56%' },
+            minHeight: { xs: 'auto', md: '96vh' },
             transition: 'grid-template-columns 0.4s ease',
           }}
         >
@@ -152,14 +197,14 @@ export function MaterialConfigurator() {
             <motion.div
               layout
               transition={SPRING}
-              style={{ borderRadius: 16, overflow: 'hidden', flex: isFullView ? 1 : undefined }}
+              style={{ borderRadius: 16, overflow: 'hidden', flex: (!isMobile && isFullView) ? 1 : undefined }}
             >
               <Box
                 sx={{
                   height: {
-                    xs: isFullView ? 'calc(100vh - 200px)' : 280,
-                    sm: isFullView ? 'calc(100vh - 200px)' : 360,
-                    lg: isFullView ? 'calc(96vh - 180px)' : 400,
+                    xs: 260,
+                    sm: 320,
+                    md: isFullView ? 'calc(96vh - 180px)' : 400,
                   },
                   borderRadius: 4,
                   bgcolor: '#f2f2f2',
@@ -263,7 +308,17 @@ export function MaterialConfigurator() {
             </Stack>
 
             {/* Price + CTA */}
-            <Box sx={{ mt: 'auto' }}>
+            <Box
+              sx={{
+                mt: { xs: 0, md: 'auto' },
+                position: { xs: 'sticky', md: 'static' },
+                bottom: { xs: 0, md: 'unset' },
+                bgcolor: { xs: '#ffffff', md: 'transparent' },
+                pt: { xs: 1.5, md: 0 },
+                pb: { xs: 0.5, md: 0 },
+                zIndex: { xs: 10, md: 'auto' },
+              }}
+            >
               <motion.div key={total} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
                 <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontWeight: 400, color: '#333333', mb: 1, fontSize: '1.45rem', letterSpacing: -0.5 }}>
                   €{total.toFixed(2)}
@@ -301,9 +356,9 @@ export function MaterialConfigurator() {
             {!isFullView && (
               <motion.div
                 key="catalog"
-                initial={{ opacity: 0, x: 40 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 48, filter: 'blur(6px)' }}
+                initial={isMobile ? { opacity: 0, y: 20 } : { opacity: 0, x: 40 }}
+                animate={isMobile ? { opacity: 1, y: 0 } : { opacity: 1, x: 0 }}
+                exit={isMobile ? { opacity: 0, y: 16 } : { opacity: 0, x: 48, filter: 'blur(6px)' }}
                 transition={SPRING}
                 style={{ display: 'flex', minHeight: 0 }}
               >
@@ -312,7 +367,7 @@ export function MaterialConfigurator() {
                   p: { xs: 1.5, sm: 2 },
                   display: 'flex',
                   flexDirection: 'column',
-                  minHeight: 0,
+                  minHeight: { xs: 'auto', md: 0 },
                   width: '100%',
                 }}>
 
@@ -408,10 +463,10 @@ export function MaterialConfigurator() {
                   </Stack>
 
                   {/* Product grid */}
-                  <Box sx={{ overflowY: 'auto', overflowX: 'hidden', flex: 1, minHeight: 0 }}>
+                  <Box sx={{ overflowY: { xs: 'visible', md: 'auto' }, overflowX: 'hidden', flex: { xs: 'none', md: 1 }, minHeight: 0 }}>
                     <Grid container spacing={1.2} sx={{ width: '100%', m: 0 }}>
                       {filteredCharms.map((charm, i) => (
-                        <Grid key={charm.id} size={{ xs: 6, sm: 4 }}>
+                        <Grid key={charm.id} size={{ xs: 6, sm: 4, md: 6, lg: 4 }}>
                           <motion.div
                             initial={{ opacity: 0, y: 12 }}
                             animate={{ opacity: 1, y: 0 }}
