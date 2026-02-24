@@ -298,17 +298,22 @@ export function MaterialConfigurator() {
                       <IconButton
                         onClick={() => assignCharmToSlot(charm)}
                         size="small"
+                        aria-label={`Add ${charm.name}`}
                         sx={{
                           position: 'absolute',
-                          top: -10,
-                          right: -10,
+                          top: 8,
+                          right: 8,
+                          width: 28,
+                          height: 28,
                           bgcolor: '#333333',
                           color: '#ffffff',
                           '&:hover': { bgcolor: '#111111' },
+                          border: '1px solid #ffffff',
+                          boxShadow: '0 1px 3px rgba(0,0,0,0.18)',
                           zIndex: 2,
                         }}
                       >
-                        <AddRoundedIcon fontSize="small" />
+                        <AddRoundedIcon sx={{ fontSize: 16 }} />
                       </IconButton>
 
                       <CardContent sx={{ p: 1.2 }}>
