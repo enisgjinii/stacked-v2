@@ -1,0 +1,94 @@
+export interface Database {
+  public: {
+    Tables: {
+      charms: {
+        Row: {
+          id: string;
+          shopify_product_id: string;
+          name: string;
+          description: string;
+          price: number;
+          model_url: string;
+          thumbnail_url: string;
+          category: string;
+          in_stock: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          shopify_product_id: string;
+          name: string;
+          description?: string;
+          price?: number;
+          model_url: string;
+          thumbnail_url: string;
+          category?: string;
+          in_stock?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          shopify_product_id?: string;
+          name?: string;
+          description?: string;
+          price?: number;
+          model_url?: string;
+          thumbnail_url?: string;
+          category?: string;
+          in_stock?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      saved_configurations: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          configuration_data: ConfigurationData;
+          band_color: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          configuration_data: ConfigurationData;
+          band_color?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string | null;
+          configuration_data?: ConfigurationData;
+          band_color?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+    };
+  };
+}
+
+export interface ConfigurationData {
+  slots: Array<{
+    position: number;
+    charmId: string | null;
+  }>;
+}
+
+export type Charm = Database['public']['Tables']['charms']['Row'];
+export type CharmInsert = Database['public']['Tables']['charms']['Insert'];
+export type SavedConfiguration = Database['public']['Tables']['saved_configurations']['Row'];
+
+export interface SlotCharm {
+  position: number;
+  charm: Charm | null;
+}
+
+export interface CartItem {
+  charm: Charm;
+  quantity: number;
+}
