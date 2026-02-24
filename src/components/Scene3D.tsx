@@ -33,8 +33,8 @@ function ConfiguratorModel({ url }: { url: string }) {
     });
 
     const sortedMeshes = [...meshes].sort((left, right) => {
-      const leftMatch = left.originalName.match(/^mesh_(\d+)$/i);
-      const rightMatch = right.originalName.match(/^mesh_(\d+)$/i);
+      const leftMatch = left.originalName.match(/mesh_(\d+)/i);
+      const rightMatch = right.originalName.match(/mesh_(\d+)/i);
 
       if (leftMatch && rightMatch) {
         return Number(leftMatch[1]) - Number(rightMatch[1]);
@@ -51,14 +51,31 @@ function ConfiguratorModel({ url }: { url: string }) {
       return left.order - right.order;
     });
 
-    sortedMeshes.forEach((entry, index) => {
-      const isBandMesh = index < 3;
-      if (isBandMesh) {
+    const meshIndexed = sortedMeshes
+      .map(entry => ({ entry, match: entry.originalName.match(/mesh_(\d+)/i) }))
+      .filter(item => item.match !== null)
+      .map(item => ({
+        entry: item.entry,
+        index: Number(item.match![1]),
+      }))
+      .sort((left, right) => left.index - right.index || left.entry.order - right.entry.order);
+
+    const bandSet = new Set<Mesh>();
+
+    if (meshIndexed.length >= 3) {
+      meshIndexed.slice(0, 3).forEach((item, index) => {
+        bandSet.add(item.entry.mesh);
+        item.entry.mesh.name = `whoop_band_${index}`;
+      });
+    } else {
+      sortedMeshes.slice(0, 3).forEach((entry, index) => {
+        bandSet.add(entry.mesh);
         entry.mesh.name = `whoop_band_${index}`;
-        entry.mesh.userData.partRole = 'whoop-band';
-      } else {
-        entry.mesh.userData.partRole = 'attachment';
-      }
+      });
+    }
+
+    sortedMeshes.forEach((entry) => {
+      entry.mesh.userData.partRole = bandSet.has(entry.mesh) ? 'whoop-band' : 'attachment';
     });
 
     cloned.traverse((object) => {

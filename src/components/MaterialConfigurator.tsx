@@ -18,6 +18,7 @@ import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
 import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { Charm, SlotCharm } from '../types/database';
 import { useCharms } from '../hooks/useCharms';
 import { useCart } from '../hooks/useCart';
@@ -99,24 +100,33 @@ export function MaterialConfigurator() {
     <>
       <CssBaseline />
       <Box sx={{ px: { xs: 1, sm: 1.5 }, py: { xs: 1, sm: 1.5 }, bgcolor: '#ffffff', minHeight: '100vh' }}>
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: { xs: 2.5, sm: 4 },
-            overflow: 'hidden',
-            bgcolor: '#ffffff',
-            maxWidth: '110rem',
-            mx: 'auto',
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', xl: isFullView ? '1fr' : '47% 53%' },
-            minHeight: { xs: 'auto', xl: '92vh' },
-          }}
+        <motion.div
+          layout
+          transition={{ type: 'spring', stiffness: 190, damping: 28, mass: 0.8 }}
+          style={{ maxWidth: '110rem', marginInline: 'auto' }}
         >
+          <Paper
+            elevation={0}
+            sx={{
+              borderRadius: { xs: 2.5, sm: 4 },
+              overflow: 'hidden',
+              bgcolor: '#ffffff',
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', xl: isFullView ? '1fr' : '47% 53%' },
+              minHeight: { xs: 'auto', xl: '92vh' },
+            }}
+          >
+          <motion.div layout transition={{ type: 'spring', stiffness: 200, damping: 30 }}>
           <Box sx={{ p: { xs: 1.25, sm: 2, lg: 2.5 }, bgcolor: '#ffffff' }}>
             <Typography variant="h5" sx={{ mb: 2.5, fontWeight: 700 }}>
               Add up to 6 charms & pendants
             </Typography>
 
+            <motion.div
+              layout
+              transition={{ type: 'spring', stiffness: 180, damping: 26 }}
+              animate={isFullView ? { scale: 1.01 } : { scale: 1 }}
+            >
             <Box
               sx={{
                 height: {
@@ -145,6 +155,7 @@ export function MaterialConfigurator() {
                 />
               </RenderErrorBoundary>
             </Box>
+            </motion.div>
 
             <Stack direction="row" spacing={1.2} sx={{ mt: 2, flexWrap: 'wrap', rowGap: 1 }}>
               <Button size="small" variant="text" onClick={resetAll}>
@@ -227,9 +238,19 @@ export function MaterialConfigurator() {
               {selectedCount === 0 ? 'Add at least one product' : 'Add selection to cart'}
             </Button>
           </Box>
+          </motion.div>
 
+          <AnimatePresence initial={false} mode="wait">
           {!isFullView && (
-          <Box sx={{ p: { xs: 1.25, sm: 2 }, bgcolor: '#f7f7f7', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+          <motion.div
+            key="catalog-panel"
+            initial={{ opacity: 0, x: 24, filter: 'blur(4px)' }}
+            animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, x: 32, filter: 'blur(4px)' }}
+            transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
+            style={{ minHeight: 0, display: 'flex' }}
+          >
+          <Box sx={{ p: { xs: 1.25, sm: 2 }, bgcolor: '#f7f7f7', display: 'flex', flexDirection: 'column', minHeight: 0, width: '100%' }}>
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
               <Chip
                 label="Gold"
@@ -337,8 +358,11 @@ export function MaterialConfigurator() {
               </Grid>
             </Box>
           </Box>
+          </motion.div>
           )}
+          </AnimatePresence>
         </Paper>
+        </motion.div>
       </Box>
     </>
   );
