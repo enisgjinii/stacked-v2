@@ -27,21 +27,30 @@
 }
 
 :root {
+	/* Exact Shopify theme font variables */
 	--font-h1--family: 'Title', sans-serif;
-	--font-h2--family: 'Text', sans-serif;
+	--font-h1--weight: 400;
+	--font-h2--family: 'Title', sans-serif;
+	--font-h2--weight: 400;
 	--font-h3--family: 'SpaceMono', monospace;
 	--font-h4--family: 'SpaceMono', monospace;
 	--font-h5--family: 'SpaceMono', monospace;
 	--font-h6--family: 'SpaceMono', monospace;
 	--font-paragraph--family: 'SpaceMono', monospace;
 	--font-span--family: 'SpaceMono', monospace;
+	/* Shopify CSS variables (mirrors css-variables.liquid output) */
+	--font-primary--family: 'SpaceMono', monospace;
+	--color-background: #ffffff;
+	--color-foreground: #333333;
+	--style-border-radius-inputs: 4px;
+	/* Configurator tokens */
 	--stacked-font: var(--font-paragraph--family);
-	--stacked-bg: #ffffff;
+	--stacked-bg: var(--color-background);
 	--stacked-panel: #ffffff;
-	--stacked-panel-soft: #f7f7f7;
-	--stacked-border: #e3e3e3;
-	--stacked-text: #333333;
-	--stacked-text-muted: #666666;
+	--stacked-panel-soft: #f5f5f5;
+	--stacked-border: #e5e5e5;
+	--stacked-text: var(--color-foreground);
+	--stacked-text-muted: #777777;
 	--page-width: 110rem;
 	--page-margin: 10px;
 }

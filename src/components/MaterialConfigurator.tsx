@@ -88,7 +88,7 @@ export function MaterialConfigurator() {
         <Paper
           elevation={0}
           sx={{
-            borderRadius: 4,
+            borderRadius: '12px',
             overflow: 'hidden',
             bgcolor: '#ffffff',
             display: 'grid',
@@ -102,8 +102,17 @@ export function MaterialConfigurator() {
           <Box sx={{ display: 'flex', flexDirection: 'column', p: { xs: 1.5, sm: 2, lg: 2.5 }, bgcolor: '#ffffff' }}>
 
             {/* Header row */}
-            <Stack direction="row" alignItems="center" sx={{ mb: 2 }}>
-              <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: 0.6, fontSize: '1rem', flex: 1 }}>
+            <Stack direction="row" alignItems="center" sx={{ mb: 1.5 }}>
+              <Typography sx=
+                {{
+                  fontFamily: '"Title", sans-serif',
+                  fontWeight: 700,
+                  fontSize: '1.05rem',
+                  letterSpacing: 0.2,
+                  color: '#333333',
+                  flex: 1,
+                }}
+              >
                 STACKED
               </Typography>
               <Button
@@ -111,20 +120,31 @@ export function MaterialConfigurator() {
                 variant="outlined"
                 onClick={resetAll}
                 sx={{
-                  borderRadius: 6,
+                  borderRadius: '4px',
                   fontSize: '0.72rem',
-                  px: 1.4,
-                  py: 0.4,
-                  borderColor: '#ddd',
-                  color: '#555',
-                  '&:hover': { borderColor: '#bbb', bgcolor: 'transparent' },
+                  px: 1.2,
+                  py: 0.35,
+                  minHeight: 0,
+                  borderColor: '#cccccc',
+                  color: '#333333',
+                  fontFamily: '"SpaceMono", monospace',
+                  '&:hover': { borderColor: '#999', bgcolor: 'transparent' },
                 }}
               >
                 Reset ↺
               </Button>
             </Stack>
 
-            <Typography variant="body2" sx={{ fontWeight: 600, mb: 2, color: '#222', fontSize: '0.95rem' }}>
+            <Typography
+              sx={{
+                fontFamily: '"Title", sans-serif',
+                fontWeight: 400,
+                fontSize: '1.1rem',
+                color: '#333333',
+                mb: 1.8,
+                lineHeight: 1.3,
+              }}
+            >
               Add up to 6 charms &amp; pendants
             </Typography>
 
@@ -162,13 +182,13 @@ export function MaterialConfigurator() {
             </motion.div>
 
             {/* Undo / Redo / Full view */}
-            <Stack direction="row" alignItems="center" sx={{ mt: 1.5, mb: 2 }}>
-              <Button size="small" variant="text" startIcon={<UndoRoundedIcon sx={{ fontSize: 14 }} />}
-                sx={{ color: '#777', fontSize: '0.75rem', px: 0.8 }}>
+            <Stack direction="row" alignItems="center" sx={{ mt: 1.2, mb: 1.8 }}>
+              <Button size="small" variant="text" startIcon={<UndoRoundedIcon sx={{ fontSize: 13 }} />}
+                sx={{ color: '#666', fontSize: '0.72rem', px: 0.6, fontFamily: '"SpaceMono", monospace' }}>
                 Undo
               </Button>
-              <Button size="small" variant="text" startIcon={<RedoRoundedIcon sx={{ fontSize: 14 }} />}
-                sx={{ color: '#777', fontSize: '0.75rem', px: 0.8 }}>
+              <Button size="small" variant="text" startIcon={<RedoRoundedIcon sx={{ fontSize: 13 }} />}
+                sx={{ color: '#666', fontSize: '0.72rem', px: 0.6, fontFamily: '"SpaceMono", monospace' }}>
                 Redo
               </Button>
               <Box sx={{ flex: 1 }} />
@@ -176,17 +196,17 @@ export function MaterialConfigurator() {
                 size="small"
                 variant="text"
                 endIcon={isFullView
-                  ? <CloseFullscreenRoundedIcon sx={{ fontSize: 14 }} />
-                  : <OpenInFullRoundedIcon sx={{ fontSize: 14 }} />}
+                  ? <CloseFullscreenRoundedIcon sx={{ fontSize: 13 }} />
+                  : <OpenInFullRoundedIcon sx={{ fontSize: 13 }} />}
                 onClick={() => setIsFullView(v => !v)}
-                sx={{ color: '#555', fontSize: '0.75rem', px: 0.8, fontWeight: 600 }}
+                sx={{ color: '#333', fontSize: '0.72rem', px: 0.6, fontFamily: '"SpaceMono", monospace' }}
               >
                 {isFullView ? 'Exit full view' : 'Full view'}
               </Button>
             </Stack>
 
             {/* Your Selection */}
-            <Typography variant="caption" sx={{ fontWeight: 700, color: '#888', letterSpacing: 0.8, textTransform: 'uppercase', mb: 1, display: 'block' }}>
+            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.65rem', fontWeight: 400, color: '#999999', letterSpacing: 1.2, textTransform: 'uppercase', mb: 0.8, display: 'block' }}>
               Your Selection
             </Typography>
             <Stack direction="row" spacing={0.8} sx={{ mb: 2, flexWrap: 'wrap', rowGap: 0.8 }}>
@@ -197,11 +217,11 @@ export function MaterialConfigurator() {
                   sx={{
                     width: 52,
                     height: 48,
-                    borderRadius: 2,
+                    borderRadius: '4px',
                     border: slot.position === selectedSlot
-                      ? '2px solid #222'
-                      : '2px solid #e8e8e8',
-                    bgcolor: slot.charm ? '#fff' : '#f7f7f7',
+                      ? '2px solid #333333'
+                      : '2px solid transparent',
+                    bgcolor: slot.charm ? '#fff' : '#f0f0f0',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -234,7 +254,7 @@ export function MaterialConfigurator() {
                       </IconButton>
                     </>
                   ) : (
-                    <Typography variant="caption" sx={{ color: slot.position === selectedSlot ? '#222' : '#bbb', fontWeight: 700, fontSize: '0.68rem' }}>
+                    <Typography sx={{ fontFamily: '"SpaceMono", monospace', color: slot.position === selectedSlot ? '#333333' : '#cccccc', fontWeight: 400, fontSize: '0.68rem' }}>
                       {slot.position + 1}
                     </Typography>
                   )}
@@ -245,7 +265,7 @@ export function MaterialConfigurator() {
             {/* Price + CTA */}
             <Box sx={{ mt: 'auto' }}>
               <motion.div key={total} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-                <Typography variant="h5" sx={{ fontWeight: 900, color: '#111', mb: 1.2, fontSize: '1.6rem' }}>
+                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontWeight: 400, color: '#333333', mb: 1, fontSize: '1.45rem', letterSpacing: -0.5 }}>
                   €{total.toFixed(2)}
                 </Typography>
               </motion.div>
@@ -255,16 +275,18 @@ export function MaterialConfigurator() {
                 disabled={selectedCount === 0}
                 onClick={addAllToCart}
                 sx={{
-                  bgcolor: '#111',
-                  color: '#fff',
-                  '&:hover': { bgcolor: '#000' },
-                  '&.Mui-disabled': { bgcolor: '#f0f0f0', color: '#bbb' },
-                  borderRadius: 2.5,
+                  bgcolor: '#333333',
+                  color: '#ffffff',
+                  '&:hover': { bgcolor: '#111111' },
+                  '&.Mui-disabled': { bgcolor: '#eeeeee', color: '#aaaaaa' },
+                  borderRadius: '4px',
                   py: 1.3,
-                  fontWeight: 700,
-                  fontSize: '0.85rem',
-                  letterSpacing: 0.3,
-                  boxShadow: selectedCount > 0 ? '0 4px 18px rgba(0,0,0,0.2)' : 'none',
+                  fontFamily: '"SpaceMono", monospace',
+                  fontWeight: 400,
+                  fontSize: '0.78rem',
+                  letterSpacing: 0,
+                  boxShadow: 'none',
+                  '&:hover:not(:disabled)': { boxShadow: 'none' },
                 }}
               >
                 {selectedCount === 0
@@ -286,13 +308,12 @@ export function MaterialConfigurator() {
                 style={{ display: 'flex', minHeight: 0 }}
               >
                 <Box sx={{
-                  bgcolor: '#f7f7f7',
+                  bgcolor: '#f5f5f5',
                   p: { xs: 1.5, sm: 2 },
                   display: 'flex',
                   flexDirection: 'column',
                   minHeight: 0,
                   width: '100%',
-                  borderLeft: '1px solid #efefef',
                 }}>
 
                   {/* Metal filter + search */}
@@ -307,13 +328,15 @@ export function MaterialConfigurator() {
                           size="small"
                           onClick={() => label !== 'Stoneset' && setMetal(isActive ? 'all' : key)}
                           sx={{
-                            bgcolor: isActive ? '#222' : '#ffffff',
-                            color: isActive ? '#fff' : '#444',
-                            border: '1px solid #e0e0e0',
-                            fontWeight: 600,
-                            fontSize: '0.72rem',
+                            bgcolor: isActive ? '#333333' : '#ffffff',
+                            color: isActive ? '#ffffff' : '#333333',
+                            borderRadius: '4px',
+                            fontFamily: '"SpaceMono", monospace',
+                            fontWeight: 400,
+                            fontSize: '0.7rem',
                             height: 28,
-                            '&:hover': { bgcolor: isActive ? '#000' : '#f5f5f5' },
+                            '& .MuiChip-label': { px: 1.2 },
+                            '&:hover': { bgcolor: isActive ? '#111' : '#f5f5f5' },
                           }}
                         />
                       );
@@ -337,21 +360,22 @@ export function MaterialConfigurator() {
                       sx={{
                         width: { xs: '100%', sm: 200 },
                         '& .MuiInputBase-root': {
-                          bgcolor: '#fff',
-                          borderRadius: 6,
-                          fontSize: '0.8rem',
-                          height: 34,
+                          bgcolor: '#ffffff',
+                          borderRadius: '4px',
+                          fontSize: '0.75rem',
+                          fontFamily: '"SpaceMono", monospace',
+                          height: 32,
                           px: 0.5,
                         },
-                        '& .MuiOutlinedInput-notchedOutline': { borderColor: '#e0e0e0' },
-                        '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#ccc' },
-                        '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#999', borderWidth: 1 },
+                        '& .MuiOutlinedInput-notchedOutline': { borderColor: '#cccccc' },
+                        '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#999999' },
+                        '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#333333', borderWidth: 1 },
                       }}
                     />
                   </Stack>
 
                   {/* Style tags */}
-                  <Stack direction="row" spacing={0.8} sx={{ mb: 2, flexWrap: 'wrap', rowGap: 0.8 }}>
+                  <Stack direction="row" spacing={0.8} sx={{ mb: 1.6, flexWrap: 'wrap', rowGap: 0.8 }}>
                     {[
                       { label: 'All', value: 'all' },
                       { label: 'Best Sellers', value: 'best' },
@@ -368,13 +392,15 @@ export function MaterialConfigurator() {
                           size="small"
                           onClick={() => setStyleTag(value as typeof styleTag)}
                           sx={{
-                            bgcolor: active ? '#111' : '#ffffff',
-                            color: active ? '#fff' : '#555',
-                            border: '1px solid #e0e0e0',
-                            fontWeight: active ? 700 : 500,
-                            fontSize: '0.72rem',
+                            bgcolor: active ? '#333333' : 'transparent',
+                            color: active ? '#ffffff' : '#555555',
+                            borderRadius: '4px',
+                            fontFamily: '"SpaceMono", monospace',
+                            fontWeight: 400,
+                            fontSize: '0.7rem',
                             height: 28,
-                            '&:hover': { bgcolor: active ? '#000' : '#f0f0f0' },
+                            '& .MuiChip-label': { px: 1.2 },
+                            '&:hover': { bgcolor: active ? '#111' : '#f0f0f0' },
                           }}
                         />
                       );
@@ -393,17 +419,11 @@ export function MaterialConfigurator() {
                           >
                             <Card
                               sx={{
-                                borderRadius: 3,
+                                borderRadius: '6px',
                                 position: 'relative',
                                 bgcolor: '#ffffff',
-                                boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
+                                boxShadow: 'none',
                                 overflow: 'visible',
-                                border: '1px solid #f0f0f0',
-                                transition: 'box-shadow 0.18s, transform 0.15s',
-                                '&:hover': {
-                                  boxShadow: '0 4px 16px rgba(0,0,0,0.1)',
-                                  transform: 'translateY(-1px)',
-                                },
                               }}
                             >
                               <motion.div
@@ -418,10 +438,11 @@ export function MaterialConfigurator() {
                                   sx={{
                                     width: 28,
                                     height: 28,
-                                    bgcolor: '#1a73e8',
-                                    color: '#fff',
-                                    '&:hover': { bgcolor: '#1558b0' },
-                                    boxShadow: '0 2px 8px rgba(26,115,232,0.4)',
+                                    bgcolor: '#333333',
+                                    color: '#ffffff',
+                                    borderRadius: '50%',
+                                    '&:hover': { bgcolor: '#111111' },
+                                    boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
                                   }}
                                 >
                                   <AddRoundedIcon sx={{ fontSize: 16 }} />
@@ -438,14 +459,14 @@ export function MaterialConfigurator() {
                                     height: { xs: 100, sm: 90 },
                                     objectFit: 'contain',
                                     mb: 0.8,
-                                    bgcolor: '#f8f8f8',
-                                    borderRadius: 1.5,
+                                    bgcolor: '#f5f5f5',
+                                    borderRadius: '4px',
                                   }}
                                 />
-                                <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.25, fontSize: '0.73rem', mb: 0.2 }}>
+                                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontWeight: 400, lineHeight: 1.3, fontSize: '0.7rem', color: '#333333', mb: 0.25 }}>
                                   {charm.name}
                                 </Typography>
-                                <Typography variant="body2" sx={{ fontWeight: 800, fontSize: '0.78rem', color: '#111' }}>
+                                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontWeight: 400, fontSize: '0.75rem', color: '#333333' }}>
                                   €{charm.price.toFixed(0)}
                                 </Typography>
                               </CardContent>
