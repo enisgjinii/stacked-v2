@@ -1,5 +1,5 @@
 import { Trash2, Plus, ShoppingCart } from 'lucide-react';
-import type { SlotCharm, Charm } from '../types/database';
+import type { SlotCharm } from '../types/database';
 
 interface YourSetPanelProps {
   slots: SlotCharm[];

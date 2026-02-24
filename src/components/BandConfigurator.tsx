@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { ShoppingCart, X } from 'lucide-react';
 import { Scene3D } from './Scene3D';
 import { CharmSelector } from './CharmSelector';
 import { YourSetPanel } from './YourSetPanel';
+import { RenderErrorBoundary } from './RenderErrorBoundary';
 import { useCharms } from '../hooks/useCharms';
 import { useCart } from '../hooks/useCart';
 import type { SlotCharm, Charm } from '../types/database';
@@ -89,11 +90,19 @@ export function BandConfigurator() {
           <div className="lg:col-span-2">
             <div className="bg-white rounded-lg shadow-lg overflow-hidden">
               <div className="h-[400px] md:h-[600px]">
-                <Scene3D
-                  slots={slots}
-                  onSlotClick={handleSlotClick}
-                  selectedSlot={selectedSlot}
-                />
+                <RenderErrorBoundary
+                  fallback={
+                    <div className="w-full h-full bg-gray-100 flex items-center justify-center px-4 text-center">
+                      <p className="text-gray-700">3D preview is unavailable in this browser. You can still configure your set using the panel on the right.</p>
+                    </div>
+                  }
+                >
+                  <Scene3D
+                    slots={slots}
+                    onSlotClick={handleSlotClick}
+                    selectedSlot={selectedSlot}
+                  />
+                </RenderErrorBoundary>
               </div>
               <div className="p-4 bg-gradient-to-r from-blue-500 to-blue-600 text-white">
                 <p className="text-sm md:text-base">
