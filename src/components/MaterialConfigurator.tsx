@@ -243,14 +243,14 @@ export function MaterialConfigurator() {
                         size="small"
                         onClick={e => { e.stopPropagation(); removeFromSlot(slot.position); }}
                         sx={{
-                          position: 'absolute', top: -6, right: -6,
-                          width: 18, height: 18,
-                          bgcolor: '#222', color: '#fff',
+                          position: 'absolute', top: 2, right: 2,
+                          width: 16, height: 16,
+                          bgcolor: '#333333', color: '#fff',
                           '&:hover': { bgcolor: '#000' },
                           zIndex: 2,
                         }}
                       >
-                        <ClearRoundedIcon sx={{ fontSize: 11 }} />
+                        <ClearRoundedIcon sx={{ fontSize: 10 }} />
                       </IconButton>
                     </>
                   ) : (
