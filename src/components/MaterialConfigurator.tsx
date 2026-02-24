@@ -290,8 +290,8 @@ export function MaterialConfigurator() {
               <Chip label="Connoisseur" sx={{ border: '1px solid #d0d0d0' }} />
             </Stack>
 
-            <Box sx={{ overflowY: 'auto', pr: 0.5 }}>
-              <Grid container spacing={1.5}>
+            <Box sx={{ overflowY: 'auto', overflowX: 'hidden', pr: 0.5 }}>
+              <Grid container spacing={1.5} sx={{ width: '100%', m: 0 }}>
                 {filteredCharms.map(charm => (
                   <Grid key={charm.id} size={{ xs: 12, sm: 6, md: 4 }}>
                     <Card
