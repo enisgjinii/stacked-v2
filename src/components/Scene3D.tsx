@@ -18,10 +18,29 @@ function ConfiguratorModel({ url }: { url: string }) {
   const { scene } = useGLTF(url);
   const model = useMemo(() => {
     const cloned = scene.clone(true);
+    const allowedMeshNames = new Set(['mesh_0', 'mesh_1', 'mesh_2']);
+    const meshes: Mesh[] = [];
+
+    cloned.traverse((object) => {
+      const mesh = object as Mesh;
+      if (mesh.isMesh) {
+        meshes.push(mesh);
+      }
+    });
+
+    const allowedMatches = meshes.filter(mesh => allowedMeshNames.has(mesh.name.toLowerCase())).length;
 
     cloned.traverse((object) => {
       const mesh = object as Mesh;
       if (!mesh.isMesh) {
+        return;
+      }
+
+      if (allowedMatches > 0) {
+        mesh.visible = allowedMeshNames.has(mesh.name.toLowerCase());
+      }
+
+      if (!mesh.visible) {
         return;
       }
 
