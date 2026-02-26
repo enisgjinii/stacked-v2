@@ -147,7 +147,7 @@ export function Scene3D({ slots, onSlotClick, selectedSlot }: Scene3DProps) {
         gl={{ antialias: true }}
         camera={{ position: DEFAULT_CAMERA_POSITION, fov: 42 }}
         onCreated={({ gl }) => {
-          gl.physicallyCorrectLights = true;
+          gl.useLegacyLights = false;
           gl.toneMappingExposure = 1.08;
         }}
       >
@@ -165,7 +165,7 @@ export function Scene3D({ slots, onSlotClick, selectedSlot }: Scene3DProps) {
           shadow-bias={-0.0001}
         />
         <directionalLight intensity={1.2} position={[-3.5, 3.8, -4]} />
-        <Environment preset="studio" intensity={0.9} />
+        <Environment preset="studio" />
 
         <Suspense fallback={null}>
           <ConfiguratorModel url={modelUrl} />

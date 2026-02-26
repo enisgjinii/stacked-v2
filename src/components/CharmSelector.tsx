@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Search, X } from 'lucide-react';
 import type { Charm } from '../types/database';
+import { RenderErrorBoundary } from './RenderErrorBoundary';
+import { CharmModelThumbnail } from './CharmModelThumbnail';
 
 interface CharmSelectorProps {
   charms: Charm[];
@@ -71,14 +73,21 @@ export function CharmSelector({ charms, onSelectCharm, selectedSlot, onClose }: 
             <button
               key={charm.id}
               onClick={() => onSelectCharm(charm)}
-              className="group relative bg-white border-2 border-gray-200 rounded-lg overflow-hidden hover:border-blue-500 transition-all hover:shadow-lg"
+              className="group relative bg-white border-2 border-gray-200 rounded-lg overflow-hidden hover:border-blue-500 transition-all hover:shadow-lg hover:-translate-y-0.5"
             >
-              <div className="aspect-square bg-gradient-to-br from-gray-100 to-gray-200 relative overflow-hidden">
-                <img
-                  src={charm.thumbnail_url}
-                  alt={charm.name}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                />
+              <div className="aspect-square bg-gradient-to-br from-slate-50 via-white to-slate-100 relative overflow-hidden">
+                <div className="absolute inset-0 group-hover:scale-105 transition-transform duration-500">
+                  <RenderErrorBoundary
+                    fallback={
+                      <div className="w-full h-full flex items-center justify-center text-gray-500 text-xs font-medium px-3 text-center">
+                        3D preview unavailable
+                      </div>
+                    }
+                  >
+                    <CharmModelThumbnail modelUrl={charm.model_url} />
+                  </RenderErrorBoundary>
+                </div>
+                <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white/80 to-transparent pointer-events-none" />
               </div>
               <div className="p-3">
                 <h3 className="font-semibold text-gray-900 text-sm mb-1">{charm.name}</h3>

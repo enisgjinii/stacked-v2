@@ -27,6 +27,7 @@ import { useCharms } from '../hooks/useCharms';
 import { useCart } from '../hooks/useCart';
 import { Scene3D } from './Scene3D';
 import { RenderErrorBoundary } from './RenderErrorBoundary';
+import { CharmModelThumbnail } from './CharmModelThumbnail';
 
 const SLOT_COUNT = 6;
 const SPRING = { type: 'spring', stiffness: 240, damping: 32, mass: 0.8 } as const;
@@ -40,7 +41,6 @@ export function MaterialConfigurator() {
   );
   const [selectedSlot, setSelectedSlot] = useState(0);
   const [search, setSearch] = useState('');
-  const [metal, setMetal] = useState<'all' | 'gold' | 'silver'>('all');
   const [styleTag, setStyleTag] = useState<'all' | 'best' | 'new' | 'zodiac' | 'evil' | 'conn'>('all');
   const [isFullView, setIsFullView] = useState(false);
   const isMobile = useMediaQuery('(max-width:899px)');
@@ -57,14 +57,12 @@ export function MaterialConfigurator() {
   const filteredCharms = useMemo(() => charms.filter(charm => {
     const matchesSearch = charm.name.toLowerCase().includes(search.toLowerCase()) ||
       charm.description.toLowerCase().includes(search.toLowerCase());
-    const isGold = charm.category.toLowerCase().includes('energy') || charm.price > 24;
-    const matchesMetal = metal === 'all' || (metal === 'gold' ? isGold : !isGold);
     const matchesStyle = styleTag === 'all' ||
       (styleTag === 'best' && charm.price >= 24) ||
       (styleTag === 'new' && charm.name.toLowerCase().includes('wave')) ||
       (styleTag === 'zodiac' && charm.category.toLowerCase().includes('celestial'));
-    return matchesSearch && matchesMetal && matchesStyle;
-  }), [charms, search, metal, styleTag]);
+    return matchesSearch && matchesStyle;
+  }), [charms, search, styleTag]);
 
   const assignCharmToSlot = (charm: Charm) => {
     setSlots(prev => prev.map(s => s.position === selectedSlot ? { ...s, charm } : s));
@@ -371,31 +369,8 @@ export function MaterialConfigurator() {
                   width: '100%',
                 }}>
 
-                  {/* Metal filter + search */}
+                  {/* Search */}
                   <Stack direction="row" spacing={0.8} alignItems="center" sx={{ mb: 1.4, flexWrap: 'wrap', rowGap: 0.8 }}>
-                    {(['Gold', 'Silver', 'Stoneset'] as const).map(label => {
-                      const key = label.toLowerCase() as 'gold' | 'silver';
-                      const isActive = metal === key;
-                      return (
-                        <Chip
-                          key={label}
-                          label={label}
-                          size="small"
-                          onClick={() => label !== 'Stoneset' && setMetal(isActive ? 'all' : key)}
-                          sx={{
-                            bgcolor: isActive ? '#333333' : '#ffffff',
-                            color: isActive ? '#ffffff' : '#333333',
-                            borderRadius: '4px',
-                            fontFamily: '"SpaceMono", monospace',
-                            fontWeight: 400,
-                            fontSize: '0.7rem',
-                            height: 28,
-                            '& .MuiChip-label': { px: 1.2 },
-                            '&:hover': { bgcolor: isActive ? '#111' : '#f5f5f5' },
-                          }}
-                        />
-                      );
-                    })}
                     <Box sx={{ flex: 1 }} />
                     <TextField
                       value={search}
@@ -484,19 +459,35 @@ export function MaterialConfigurator() {
                               <CardContent sx={{ p: 1.2, pb: '10px !important' }}>
                                 <Box sx={{ position: 'relative' }}>
                                   <Box
-                                    component="img"
-                                    src={charm.thumbnail_url}
-                                    alt={charm.name}
                                     sx={{
                                       width: '100%',
                                       height: { xs: 100, sm: 90 },
-                                      objectFit: 'contain',
                                       display: 'block',
                                       bgcolor: '#f5f5f5',
                                       borderRadius: '4px',
                                       mb: 0.8,
+                                      overflow: 'hidden',
                                     }}
-                                  />
+                                  >
+                                    <RenderErrorBoundary
+                                      fallback={
+                                        <Box
+                                          component="img"
+                                          src={charm.thumbnail_url}
+                                          alt={charm.name}
+                                          sx={{
+                                            width: '100%',
+                                            height: '100%',
+                                            objectFit: 'contain',
+                                            display: 'block',
+                                            bgcolor: '#f5f5f5',
+                                          }}
+                                        />
+                                      }
+                                    >
+                                      <CharmModelThumbnail modelUrl={charm.model_url} />
+                                    </RenderErrorBoundary>
+                                  </Box>
                                   <motion.div
                                     style={{ position: 'absolute', top: 6, right: 6, zIndex: 2 }}
                                     whileHover={{ scale: 1.18 }}
