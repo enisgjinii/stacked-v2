@@ -163,6 +163,11 @@ export function BandConfigurator() {
                       <img
                         src={item.charm.thumbnail_url}
                         alt={item.charm.name}
+                        onError={(event) => {
+                          const img = event.currentTarget;
+                          img.onerror = null;
+                          img.src = '/images/logo.png';
+                        }}
                         className="w-16 h-16 object-cover rounded"
                       />
                       <div className="flex-1">

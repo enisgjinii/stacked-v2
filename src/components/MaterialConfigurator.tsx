@@ -30,6 +30,8 @@ import { RenderErrorBoundary } from './RenderErrorBoundary';
 import { CharmModelThumbnail } from './CharmModelThumbnail';
 
 const SLOT_COUNT = 6;
+const MAX_ACTIVE_3D_THUMBNAILS = 8;
+const IMAGE_FALLBACK_SRC = '/images/logo.png';
 const SPRING = { type: 'spring', stiffness: 240, damping: 32, mass: 0.8 } as const;
 
 export function MaterialConfigurator() {
@@ -280,6 +282,11 @@ export function MaterialConfigurator() {
                         component="img"
                         src={slot.charm.thumbnail_url}
                         alt={slot.charm.name}
+                        onError={(event) => {
+                          const img = event.currentTarget;
+                          img.onerror = null;
+                          img.src = IMAGE_FALLBACK_SRC;
+                        }}
                         sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
                       <IconButton
@@ -469,24 +476,49 @@ export function MaterialConfigurator() {
                                       overflow: 'hidden',
                                     }}
                                   >
-                                    <RenderErrorBoundary
-                                      fallback={
-                                        <Box
-                                          component="img"
-                                          src={charm.thumbnail_url}
-                                          alt={charm.name}
-                                          sx={{
-                                            width: '100%',
-                                            height: '100%',
-                                            objectFit: 'contain',
-                                            display: 'block',
-                                            bgcolor: '#f5f5f5',
-                                          }}
-                                        />
-                                      }
-                                    >
-                                      <CharmModelThumbnail modelUrl={charm.model_url} />
-                                    </RenderErrorBoundary>
+                                    {i < MAX_ACTIVE_3D_THUMBNAILS ? (
+                                      <RenderErrorBoundary
+                                        fallback={
+                                          <Box
+                                            component="img"
+                                            src={charm.thumbnail_url}
+                                            alt={charm.name}
+                                            onError={(event) => {
+                                              const img = event.currentTarget;
+                                              img.onerror = null;
+                                              img.src = IMAGE_FALLBACK_SRC;
+                                            }}
+                                            sx={{
+                                              width: '100%',
+                                              height: '100%',
+                                              objectFit: 'contain',
+                                              display: 'block',
+                                              bgcolor: '#f5f5f5',
+                                            }}
+                                          />
+                                        }
+                                      >
+                                        <CharmModelThumbnail modelUrl={charm.model_url} />
+                                      </RenderErrorBoundary>
+                                    ) : (
+                                      <Box
+                                        component="img"
+                                        src={charm.thumbnail_url}
+                                        alt={charm.name}
+                                        onError={(event) => {
+                                          const img = event.currentTarget;
+                                          img.onerror = null;
+                                          img.src = IMAGE_FALLBACK_SRC;
+                                        }}
+                                        sx={{
+                                          width: '100%',
+                                          height: '100%',
+                                          objectFit: 'contain',
+                                          display: 'block',
+                                          bgcolor: '#f5f5f5',
+                                        }}
+                                      />
+                                    )}
                                   </Box>
                                   <motion.div
                                     style={{ position: 'absolute', top: 6, right: 6, zIndex: 2 }}
