@@ -453,6 +453,7 @@ export function Scene3D({
   const [rotationStep, setRotationStep] = useState(10);
   const [scaleStep, setScaleStep] = useState(0.05);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [debugPanelOpen, setDebugPanelOpen] = useState(false);
 
   const activeSlotIndex = selectedSlot ?? 0;
   const activeSlotConfig = BRACELET_SLOTS.find((slot) => slot.index === activeSlotIndex) ?? BRACELET_SLOTS[0];
@@ -634,44 +635,53 @@ export function Scene3D({
         />
       </Canvas>
 
-      <div className="absolute left-3 top-3 z-20 max-h-[calc(100%-1.5rem)] w-[min(23rem,calc(100%-1.5rem))] overflow-auto rounded-2xl border border-black/15 bg-white/96 p-3 shadow-xl backdrop-blur">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-neutral-500">3D Debug</p>
-        <p className="mt-1 text-sm text-neutral-800">Slot {activeSlotIndex + 1} local placement</p>
-        <p className="mt-1 text-xs text-neutral-500">
-          The inputs are here. Drag with the gizmo or type values directly, then copy the JSON box.
-        </p>
+      <button
+        type="button"
+        className="absolute left-3 top-3 z-20 rounded-xl border border-black/15 bg-white/95 px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-neutral-700 shadow-md backdrop-blur transition hover:bg-white"
+        onClick={() => setDebugPanelOpen((current) => !current)}
+      >
+        {debugPanelOpen ? 'Hide 3D Debug' : 'Show 3D Debug'}
+      </button>
 
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            className={`rounded-xl px-2 py-2 text-xs font-medium transition ${transformMode === 'translate' ? 'bg-neutral-900 text-white' : 'border border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'}`}
-            onClick={() => setTransformMode('translate')}
-          >
-            Move
-          </button>
-          <button
-            type="button"
-            className={`rounded-xl px-2 py-2 text-xs font-medium transition ${transformMode === 'rotate' ? 'bg-neutral-900 text-white' : 'border border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'}`}
-            onClick={() => setTransformMode('rotate')}
-          >
-            Rotate
-          </button>
-          <button
-            type="button"
-            className={`rounded-xl px-2 py-2 text-xs font-medium transition ${transformMode === 'scale' ? 'bg-neutral-900 text-white' : 'border border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'}`}
-            onClick={() => setTransformMode('scale')}
-          >
-            Scale
-          </button>
-        </div>
+      {debugPanelOpen ? (
+        <div className="absolute left-3 top-14 z-20 max-h-[calc(100%-4rem)] w-[min(23rem,calc(100%-1.5rem))] overflow-auto rounded-2xl border border-black/15 bg-white/96 p-3 shadow-xl backdrop-blur">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-neutral-500">3D Debug</p>
+          <p className="mt-1 text-sm text-neutral-800">Slot {activeSlotIndex + 1} local placement</p>
+          <p className="mt-1 text-xs text-neutral-500">
+            The inputs are here. Drag with the gizmo or type values directly, then copy the JSON box.
+          </p>
 
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          <DebugInput label="Pos Step" value={positionStep} step={0.0005} onChange={setPositionStep} />
-          <DebugInput label="Rot Step" value={rotationStep} step={1} onChange={setRotationStep} />
-          <DebugInput label="Scale Step" value={scaleStep} step={0.01} onChange={setScaleStep} />
-        </div>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              className={`rounded-xl px-2 py-2 text-xs font-medium transition ${transformMode === 'translate' ? 'bg-neutral-900 text-white' : 'border border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'}`}
+              onClick={() => setTransformMode('translate')}
+            >
+              Move
+            </button>
+            <button
+              type="button"
+              className={`rounded-xl px-2 py-2 text-xs font-medium transition ${transformMode === 'rotate' ? 'bg-neutral-900 text-white' : 'border border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'}`}
+              onClick={() => setTransformMode('rotate')}
+            >
+              Rotate
+            </button>
+            <button
+              type="button"
+              className={`rounded-xl px-2 py-2 text-xs font-medium transition ${transformMode === 'scale' ? 'bg-neutral-900 text-white' : 'border border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'}`}
+              onClick={() => setTransformMode('scale')}
+            >
+              Scale
+            </button>
+          </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <DebugInput label="Pos Step" value={positionStep} step={0.0005} onChange={setPositionStep} />
+            <DebugInput label="Rot Step" value={rotationStep} step={1} onChange={setRotationStep} />
+            <DebugInput label="Scale Step" value={scaleStep} step={0.01} onChange={setScaleStep} />
+          </div>
+
+          <div className="mt-3 grid grid-cols-3 gap-2">
           <button
             type="button"
             className="rounded-xl border border-neutral-200 px-2 py-2 text-xs font-medium text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50"
@@ -714,9 +724,9 @@ export function Scene3D({
           >
             Out
           </button>
-        </div>
+          </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-3 grid grid-cols-2 gap-2">
           <DebugInput label="Offset X" value={activePlacement.x} step={positionStep} onChange={(value) => setActiveField('x', value)} />
           <DebugInput label="Offset Y" value={activePlacement.y} step={positionStep} onChange={(value) => setActiveField('y', value)} />
           <DebugInput label="Offset Z" value={activePlacement.z} step={positionStep} onChange={(value) => setActiveField('z', value)} />
@@ -724,15 +734,15 @@ export function Scene3D({
           <DebugInput label="Rot X" value={activePlacement.rx} step={rotationStep} onChange={(value) => setActiveField('rx', value)} />
           <DebugInput label="Rot Y" value={activePlacement.ry} step={rotationStep} onChange={(value) => setActiveField('ry', value)} />
           <DebugInput label="Rot Z" value={activePlacement.rz} step={rotationStep} onChange={(value) => setActiveField('rz', value)} />
-        </div>
+          </div>
 
-        <textarea
-          readOnly
-          value={activePlacementJson}
-          className="mt-3 h-28 w-full resize-none rounded-2xl border border-neutral-200 bg-neutral-950 px-3 py-2 font-mono text-[11px] text-neutral-100 outline-none"
-        />
+          <textarea
+            readOnly
+            value={activePlacementJson}
+            className="mt-3 h-28 w-full resize-none rounded-2xl border border-neutral-200 bg-neutral-950 px-3 py-2 font-mono text-[11px] text-neutral-100 outline-none"
+          />
 
-        <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex gap-2">
           <button
             type="button"
             className="flex-1 rounded-xl border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50"
@@ -747,23 +757,24 @@ export function Scene3D({
           >
             Copy Slot
           </button>
+          </div>
+
+          <button
+            type="button"
+            className="mt-2 w-full rounded-xl border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50"
+            onClick={copyAllPlacements}
+          >
+            Copy All Slots
+          </button>
+
+          <p className="mt-2 text-[11px] text-neutral-500">
+            Click a gray slot marker to switch slots in 3D. In `Move` mode the gizmo stays on the local slot plane.
+          </p>
+          <p className="mt-1 text-[11px] text-neutral-500">
+            {copyState === 'copied' ? 'Copied to clipboard.' : copyState === 'failed' ? 'Clipboard copy failed. You can still copy from the JSON box.' : 'The input panel is fixed at the top-left of the preview.'}
+          </p>
         </div>
-
-        <button
-          type="button"
-          className="mt-2 w-full rounded-xl border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50"
-          onClick={copyAllPlacements}
-        >
-          Copy All Slots
-        </button>
-
-        <p className="mt-2 text-[11px] text-neutral-500">
-          Click a gray slot marker to switch slots in 3D. In `Move` mode the gizmo stays on the local slot plane.
-        </p>
-        <p className="mt-1 text-[11px] text-neutral-500">
-          {copyState === 'copied' ? 'Copied to clipboard.' : copyState === 'failed' ? 'Clipboard copy failed. You can still copy from the JSON box.' : 'The input panel is fixed at the top-left of the preview.'}
-        </p>
-      </div>
+      ) : null}
     </div>
   );
 }
