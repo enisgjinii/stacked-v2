@@ -77,6 +77,14 @@ interface CharmCardProps {
   onAdd: (charm: Charm) => void;
 }
 
+interface MaterialConfiguratorProps {
+  charmsOverride?: Charm[];
+  loadingOverride?: boolean;
+  bandModelUrl?: string;
+  mobileOptimized3D?: boolean;
+  addSelectionToCart?: (charms: Charm[]) => Promise<void>;
+}
+
 function createEmptySlots(): SlotCharm[] {
   return Array.from({ length: SLOT_COUNT }, (_, position) => ({ position, charm: null }));
 }
@@ -372,8 +380,14 @@ function CharmCard({ charm, index, compact = false, onAdd }: CharmCardProps) {
   );
 }
 
-export function MaterialConfigurator() {
-  const { charms, loading } = useCharms();
+export function MaterialConfigurator({
+  charmsOverride,
+  loadingOverride,
+  bandModelUrl,
+  mobileOptimized3D = false,
+  addSelectionToCart,
+}: MaterialConfiguratorProps) {
+  const { charms: fetchedCharms, loading: fetchedLoading } = useCharms();
   const {
     cartItems,
     addToCart,
@@ -383,6 +397,9 @@ export function MaterialConfigurator() {
     total: cartTotal,
     itemCount,
   } = useCart();
+  const charms = charmsOverride ?? fetchedCharms;
+  const loading = loadingOverride ?? fetchedLoading;
+  const usesExternalCart = typeof addSelectionToCart === 'function';
 
   const [state, dispatch] = useReducer(configuratorReducer, undefined, () => ({
     past: [],
@@ -395,6 +412,8 @@ export function MaterialConfigurator() {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [hasHydratedConfig, setHasHydratedConfig] = useState(false);
+  const [isSubmittingCart, setIsSubmittingCart] = useState(false);
+  const [cartError, setCartError] = useState<string | null>(null);
   const isMobile = useMediaQuery('(max-width:899px)');
 
   const slots = state.present.slots;
@@ -492,10 +511,28 @@ export function MaterialConfigurator() {
   };
 
   const addAllToCart = () => {
-    slots.forEach((slot) => {
-      if (slot.charm) {
-        addToCart(slot.charm);
-      }
+    const selectedCharms = slots.flatMap((slot) => (slot.charm ? [slot.charm] : []));
+
+    if (selectedCharms.length === 0) {
+      return;
+    }
+
+    if (usesExternalCart && addSelectionToCart) {
+      setCartError(null);
+      setIsSubmittingCart(true);
+
+      void addSelectionToCart(selectedCharms)
+        .catch((error: unknown) => {
+          setCartError(error instanceof Error ? error.message : 'Unable to add charms to cart right now.');
+        })
+        .finally(() => {
+          setIsSubmittingCart(false);
+        });
+      return;
+    }
+
+    selectedCharms.forEach((charm) => {
+      addToCart(charm);
     });
 
     setCartDrawerOpen(true);
@@ -549,6 +586,8 @@ export function MaterialConfigurator() {
                   slots={slots}
                   selectedSlot={selectedSlot}
                   onSlotClick={(position) => dispatch({ type: 'select_slot', position })}
+                  bandModelUrl={bandModelUrl}
+                  mobileOptimized={mobileOptimized3D}
                 />
               </RenderErrorBoundary>
             </Box>
@@ -691,21 +730,22 @@ export function MaterialConfigurator() {
         </SwipeableDrawer>
       )}
 
-      <Drawer
-        anchor={cartDrawerAnchor}
-        open={cartDrawerOpen}
-        onClose={() => setCartDrawerOpen(false)}
-        PaperProps={{
-          sx: {
-            width: { xs: '100%', sm: cartDrawerAnchor === 'right' ? 380 : '100%' },
-            maxWidth: '100%',
-            height: cartDrawerAnchor === 'bottom' ? 'min(82vh, 640px)' : '100%',
-            borderTopLeftRadius: cartDrawerAnchor === 'bottom' ? 16 : 0,
-            borderTopRightRadius: cartDrawerAnchor === 'bottom' ? 16 : 0,
-          },
-        }}
-      >
-        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      {!usesExternalCart && (
+        <Drawer
+          anchor={cartDrawerAnchor}
+          open={cartDrawerOpen}
+          onClose={() => setCartDrawerOpen(false)}
+          PaperProps={{
+            sx: {
+              width: { xs: '100%', sm: cartDrawerAnchor === 'right' ? 380 : '100%' },
+              maxWidth: '100%',
+              height: cartDrawerAnchor === 'bottom' ? 'min(82vh, 640px)' : '100%',
+              borderTopLeftRadius: cartDrawerAnchor === 'bottom' ? 16 : 0,
+              borderTopRightRadius: cartDrawerAnchor === 'bottom' ? 16 : 0,
+            },
+          }}
+        >
+          <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
           <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 2, py: 1.5, borderBottom: '1px solid #ececec' }}>
             <ShoppingCartRoundedIcon sx={{ fontSize: 18, color: '#333' }} />
             <Typography sx={{ flex: 1, fontFamily: '"Title", sans-serif', fontSize: '1rem', color: '#333' }}>
@@ -837,8 +877,9 @@ export function MaterialConfigurator() {
               Cart contents are saved locally in this demo.
             </Typography>
           </Box>
-        </Box>
-      </Drawer>
+          </Box>
+        </Drawer>
+      )}
 
       <Box sx={{ p: { xs: 0, sm: 1, md: 1.5 }, bgcolor: '#f2f2f2', minHeight: '100dvh' }}>
         <Paper
@@ -867,25 +908,27 @@ export function MaterialConfigurator() {
               >
                 STACKED
               </Typography>
-              <Button
-                size="small"
-                variant="outlined"
-                onClick={() => setCartDrawerOpen(true)}
-                startIcon={<ShoppingCartRoundedIcon sx={{ fontSize: 14 }} />}
-                sx={{
-                  borderRadius: '4px',
-                  fontSize: '0.68rem',
-                  px: 1,
-                  py: 0.3,
-                  minHeight: 0,
-                  borderColor: itemCount > 0 ? '#333333' : '#cccccc',
-                  color: '#333333',
-                  fontFamily: '"SpaceMono", monospace',
-                  '&:hover': { borderColor: '#999', bgcolor: 'transparent' },
-                }}
-              >
-                Cart {itemCount > 0 ? `(${itemCount})` : ''}
-              </Button>
+              {!usesExternalCart && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => setCartDrawerOpen(true)}
+                  startIcon={<ShoppingCartRoundedIcon sx={{ fontSize: 14 }} />}
+                  sx={{
+                    borderRadius: '4px',
+                    fontSize: '0.68rem',
+                    px: 1,
+                    py: 0.3,
+                    minHeight: 0,
+                    borderColor: itemCount > 0 ? '#333333' : '#cccccc',
+                    color: '#333333',
+                    fontFamily: '"SpaceMono", monospace',
+                    '&:hover': { borderColor: '#999', bgcolor: 'transparent' },
+                  }}
+                >
+                  Cart {itemCount > 0 ? `(${itemCount})` : ''}
+                </Button>
+              )}
               <Button
                 size="small"
                 variant="outlined"
@@ -962,6 +1005,8 @@ export function MaterialConfigurator() {
                     slots={slots}
                     selectedSlot={selectedSlot}
                     onSlotClick={(position) => dispatch({ type: 'select_slot', position })}
+                    bandModelUrl={bandModelUrl}
+                    mobileOptimized={mobileOptimized3D}
                   />
                 </RenderErrorBoundary>
               </Box>
@@ -1127,12 +1172,26 @@ export function MaterialConfigurator() {
               >
                 {selectedCount === 0
                   ? 'Select at least one charm to build your set.'
-                  : `${selectedCount} slot${selectedCount === 1 ? '' : 's'} selected. Cart currently holds ${itemCount} item${itemCount === 1 ? '' : 's'}.`}
+                  : usesExternalCart
+                    ? `${selectedCount} slot${selectedCount === 1 ? '' : 's'} selected. Ready to add these charms to Shopify cart.`
+                    : `${selectedCount} slot${selectedCount === 1 ? '' : 's'} selected. Cart currently holds ${itemCount} item${itemCount === 1 ? '' : 's'}.`}
               </Typography>
+              {cartError ? (
+                <Typography
+                  sx={{
+                    fontFamily: '"SpaceMono", monospace',
+                    fontSize: '0.62rem',
+                    color: '#b42318',
+                    mb: 0.8,
+                  }}
+                >
+                  {cartError}
+                </Typography>
+              ) : null}
               <Button
                 fullWidth
                 variant="contained"
-                disabled={selectedCount === 0}
+                disabled={selectedCount === 0 || isSubmittingCart}
                 onClick={addAllToCart}
                 sx={{
                   bgcolor: '#333333',
@@ -1151,7 +1210,9 @@ export function MaterialConfigurator() {
               >
                 {selectedCount === 0
                   ? 'Add at least one product'
-                  : `Add ${selectedCount} item${selectedCount > 1 ? 's' : ''} to cart  ·  €${total.toFixed(0)}`}
+                  : isSubmittingCart
+                    ? 'Adding to cart...'
+                    : `Add ${selectedCount} item${selectedCount > 1 ? 's' : ''} to cart  ·  €${total.toFixed(0)}`}
               </Button>
             </Box>
           </Box>

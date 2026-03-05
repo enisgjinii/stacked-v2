@@ -5,6 +5,7 @@ export interface Database {
         Row: {
           id: string;
           shopify_product_id: string;
+          shopify_variant_id?: string | null;
           name: string;
           description: string;
           price: number;
@@ -18,6 +19,7 @@ export interface Database {
         Insert: {
           id?: string;
           shopify_product_id: string;
+          shopify_variant_id?: string | null;
           name: string;
           description?: string;
           price?: number;
@@ -31,6 +33,7 @@ export interface Database {
         Update: {
           id?: string;
           shopify_product_id?: string;
+          shopify_variant_id?: string | null;
           name?: string;
           description?: string;
           price?: number;

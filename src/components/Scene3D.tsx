@@ -18,6 +18,8 @@ interface Scene3DProps {
   slots: SlotCharm[];
   onSlotClick: (position: number) => void;
   selectedSlot: number | null;
+  bandModelUrl?: string;
+  mobileOptimized?: boolean;
 }
 
 interface SlotPlacement {
@@ -41,7 +43,7 @@ interface BraceletSlotConfig {
 
 type SlotPlacementMap = Record<string, SlotPlacement>;
 
-const MODEL_URL = '/models/Whoop%20With%20Clasps%202.glb';
+const DEFAULT_MODEL_URL = '/models/Whoop%20With%20Clasps%202.glb';
 const DEBUG_PLACEMENTS_STORAGE_KEY = 'scene3d-slot-placements';
 const DEFAULT_MODEL_ROTATION: [number, number, number] = [0.0, -0.3, 0.0];
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 0.05, 4.4];
@@ -189,6 +191,25 @@ function CharmMount({ modelUrl }: { modelUrl: string }) {
   );
 }
 
+function CharmClasp() {
+  return (
+    <group position={[0, 0, 0.0002]}>
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={[0.019, 0.0022, 0.0048]} />
+        <meshStandardMaterial color="#c9d1d8" metalness={0.75} roughness={0.26} />
+      </mesh>
+      <mesh castShadow receiveShadow position={[-0.0105, 0, 0]}>
+        <boxGeometry args={[0.0026, 0.0058, 0.0056]} />
+        <meshStandardMaterial color="#aeb8c1" metalness={0.72} roughness={0.3} />
+      </mesh>
+      <mesh castShadow receiveShadow position={[0.0105, 0, 0]}>
+        <boxGeometry args={[0.0026, 0.0058, 0.0056]} />
+        <meshStandardMaterial color="#aeb8c1" metalness={0.72} roughness={0.3} />
+      </mesh>
+    </group>
+  );
+}
+
 function SlotPlacementObject({
   slot,
   placement,
@@ -265,6 +286,7 @@ function SlotPlacementObject({
         onPointerOut={() => {
           document.body.style.cursor = 'auto';
         }}
+        visible={!modelUrl}
       >
         <sphereGeometry args={[0.0017, 16, 16]} />
         <meshStandardMaterial
@@ -273,6 +295,16 @@ function SlotPlacementObject({
           opacity={active ? 0.9 : 0.45}
         />
       </mesh>
+
+      {modelUrl ? (
+        <mesh position={[0, 0, slot.normalOffset]} visible={false} onClick={(event) => {
+          event.stopPropagation();
+          onSelectSlot(slot.index);
+        }}>
+          <sphereGeometry args={[0.006, 16, 16]} />
+          <meshBasicMaterial transparent opacity={0} />
+        </mesh>
+      ) : null}
 
       {active ? (
         <mesh position={[0, 0, slot.normalOffset]} renderOrder={1}>
@@ -288,17 +320,23 @@ function SlotPlacementObject({
       ) : null}
 
       {modelUrl ? (
-        active ? (
-          <TransformControls
-            mode={transformMode}
-            space="local"
-            size={0.52}
-            showZ={transformMode !== 'translate'}
-            onObjectChange={handleObjectChange}
-          >
-            {placementNode}
-          </TransformControls>
-        ) : placementNode
+        <>
+          <group position={[0, 0, slot.normalOffset]}>
+            <CharmClasp />
+          </group>
+
+          {active ? (
+            <TransformControls
+              mode={transformMode}
+              space="local"
+              size={0.52}
+              showZ={transformMode !== 'translate'}
+              onObjectChange={handleObjectChange}
+            >
+              {placementNode}
+            </TransformControls>
+          ) : placementNode}
+        </>
       ) : null}
     </group>
   );
@@ -311,6 +349,7 @@ function ConfiguratorModel({
   transformMode,
   onPlacementChange,
   onSlotClick,
+  bandModelUrl,
 }: {
   slots: SlotCharm[];
   selectedSlot: number | null;
@@ -318,8 +357,9 @@ function ConfiguratorModel({
   transformMode: 'translate' | 'rotate' | 'scale';
   onPlacementChange: (slotIndex: number, nextPlacement: SlotPlacement) => void;
   onSlotClick: (position: number) => void;
+  bandModelUrl: string;
 }) {
-  const { scene } = useGLTF(MODEL_URL);
+  const { scene } = useGLTF(bandModelUrl);
 
   const { model, scale, centeredPosition } = useMemo(() => {
     const cloned = scene.clone(true);
@@ -398,9 +438,15 @@ function DebugInput({
   );
 }
 
-useGLTF.preload(MODEL_URL);
+useGLTF.preload(DEFAULT_MODEL_URL);
 
-export function Scene3D({ slots, onSlotClick, selectedSlot }: Scene3DProps) {
+export function Scene3D({
+  slots,
+  onSlotClick,
+  selectedSlot,
+  bandModelUrl = DEFAULT_MODEL_URL,
+  mobileOptimized = false,
+}: Scene3DProps) {
   const [placements, setPlacements] = useState<SlotPlacementMap>(() => readStoredPlacements());
   const [transformMode, setTransformMode] = useState<'translate' | 'rotate' | 'scale'>('translate');
   const [positionStep, setPositionStep] = useState(0.002);
@@ -560,12 +606,13 @@ export function Scene3D({ slots, onSlotClick, selectedSlot }: Scene3DProps) {
             transformMode={transformMode}
             onPlacementChange={updatePlacement}
             onSlotClick={onSlotClick}
+            bandModelUrl={bandModelUrl}
           />
           <ContactShadows
             opacity={0.3}
             blur={2.3}
             far={5.4}
-            resolution={1024}
+            resolution={mobileOptimized ? 512 : 1024}
             scale={8}
             color="#000000"
             position={[0, -1.2, 0]}
