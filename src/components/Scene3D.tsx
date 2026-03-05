@@ -191,25 +191,6 @@ function CharmMount({ modelUrl }: { modelUrl: string }) {
   );
 }
 
-function CharmClasp() {
-  return (
-    <group position={[0, 0, 0.0002]}>
-      <mesh castShadow receiveShadow>
-        <boxGeometry args={[0.019, 0.0022, 0.0048]} />
-        <meshStandardMaterial color="#c9d1d8" metalness={0.75} roughness={0.26} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[-0.0105, 0, 0]}>
-        <boxGeometry args={[0.0026, 0.0058, 0.0056]} />
-        <meshStandardMaterial color="#aeb8c1" metalness={0.72} roughness={0.3} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[0.0105, 0, 0]}>
-        <boxGeometry args={[0.0026, 0.0058, 0.0056]} />
-        <meshStandardMaterial color="#aeb8c1" metalness={0.72} roughness={0.3} />
-      </mesh>
-    </group>
-  );
-}
-
 function SlotPlacementObject({
   slot,
   placement,
@@ -321,10 +302,6 @@ function SlotPlacementObject({
 
       {modelUrl ? (
         <>
-          <group position={[0, 0, slot.normalOffset]}>
-            <CharmClasp />
-          </group>
-
           {active ? (
             <TransformControls
               mode={transformMode}

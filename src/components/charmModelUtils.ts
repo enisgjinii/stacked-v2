@@ -187,7 +187,6 @@ export function prepareCharmModel(scene: Group): PreparedCharmModel {
 
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    enhanceCharmMaterial(mesh);
     mesh.geometry.computeBoundingBox();
 
     const boundingBox = mesh.geometry.boundingBox;
