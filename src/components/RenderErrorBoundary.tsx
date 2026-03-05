@@ -16,7 +16,8 @@ export class RenderErrorBoundary extends Component<RenderErrorBoundaryProps, Ren
     return { hasError: true };
   }
 
-  componentDidCatch(_error: Error, _errorInfo: ErrorInfo) {
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error('RenderErrorBoundary caught a rendering error.', error, errorInfo);
   }
 
   render() {

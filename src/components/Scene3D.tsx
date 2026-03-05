@@ -1,8 +1,9 @@
-import { Suspense, useMemo } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows, Environment, OrbitControls, useGLTF } from '@react-three/drei';
-import { Box3, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Vector3 } from 'three';
+import { Box3, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Vector3 } from 'three';
 import type { SlotCharm } from '../types/database';
+import { buildQuaternion, computePrincipalAxis, type BasisVectors, prepareCharmModel } from './charmModelUtils';
 
 interface Scene3DProps {
   slots: SlotCharm[];
@@ -10,76 +11,181 @@ interface Scene3DProps {
   selectedSlot: number | null;
 }
 
-const STACKED_MODEL_URL = '/models/shapr3d-export-feb-23-2026.glb';
+const MODEL_URL = '/models/shapr3d-export-feb-23-2026.glb';
 
-const FALLBACK_MODEL_URL = '/models/basketball-final-1.glb';
+const HIDDEN_MESHES = new Set(['mesh_2', 'mesh_3', 'mesh_4', 'mesh_5', 'mesh_7', 'mesh_9']);
+
+const SLOT_ANCHOR: Record<number, string> = {
+  0: 'mesh_2',
+  1: 'mesh_3',
+  2: 'mesh_4',
+  3: 'mesh_5',
+  4: 'mesh_7',
+  5: 'mesh_9',
+};
 
 const DEFAULT_MODEL_ROTATION: [number, number, number] = [0.0, -0.3, 0.0];
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 0.05, 4.4];
 
-function ConfiguratorModel({ url }: { url: string }) {
-  const { scene } = useGLTF(url);
-  const model = useMemo(() => {
-    const cloned = scene.clone(true);
-    const meshes: Array<{ mesh: Mesh; order: number; originalName: string }> = [];
-    let traversalOrder = 0;
+interface AnchorInfo {
+  position: [number, number, number];
+  size: number;
+  basis: BasisVectors;
+}
 
-    cloned.traverse((object) => {
-      const mesh = object as Mesh;
-      if (mesh.isMesh) {
-        meshes.push({ mesh, order: traversalOrder, originalName: mesh.name || '' });
-        traversalOrder += 1;
-      }
-    });
+function projectOntoPlane(vector: Vector3, planeNormal: Vector3) {
+  return vector.clone().sub(planeNormal.clone().multiplyScalar(vector.dot(planeNormal)));
+}
 
-    const sortedMeshes = [...meshes].sort((left, right) => {
-      const leftMatch = left.originalName.match(/mesh_(\d+)/i);
-      const rightMatch = right.originalName.match(/mesh_(\d+)/i);
+function createAnchorBasis(longAxis: Vector3, center: Vector3, braceletCenter: Vector3) {
+  const outward = projectOntoPlane(center.clone().sub(braceletCenter), longAxis);
+  const fallbackOutward = new Vector3(0, 0, 1);
 
-      if (leftMatch && rightMatch) {
-        return Number(leftMatch[1]) - Number(rightMatch[1]);
-      }
+  if (outward.lengthSq() <= 1e-8) {
+    outward.copy(fallbackOutward);
+  }
 
-      if (leftMatch) {
-        return -1;
-      }
+  if (outward.z < 0) {
+    outward.multiplyScalar(-1);
+  }
 
-      if (rightMatch) {
-        return 1;
-      }
+  outward.normalize();
 
-      return left.order - right.order;
-    });
+  const yAxis = outward.clone().cross(longAxis).normalize();
+  const zAxis = longAxis.clone().cross(yAxis).normalize();
 
-    const meshIndexed = sortedMeshes
-      .map(entry => ({ entry, match: entry.originalName.match(/mesh_(\d+)/i) }))
-      .filter(item => item.match !== null)
-      .map(item => ({
-        entry: item.entry,
-        index: Number(item.match![1]),
-      }))
-      .sort((left, right) => left.index - right.index || left.entry.order - right.entry.order);
+  return {
+    xAxis: longAxis.clone().normalize(),
+    yAxis,
+    zAxis,
+  };
+}
 
-    const bandSet = new Set<Mesh>();
+function SlotAnchorHotspot({ anchor, isSelected, onClick }: { anchor: AnchorInfo; isSelected: boolean; onClick: () => void }) {
+  const markerRadius = Math.max(anchor.size * 0.085, 0.0014);
+  const hotspotRadius = Math.max(anchor.size * 0.24, 0.0026);
 
-    if (meshIndexed.length >= 3) {
-      meshIndexed.slice(0, 3).forEach((item, index) => {
-        bandSet.add(item.entry.mesh);
-        item.entry.mesh.name = `whoop_band_${index}`;
-      });
-    } else {
-      sortedMeshes.slice(0, 3).forEach((entry, index) => {
-        bandSet.add(entry.mesh);
-        entry.mesh.name = `whoop_band_${index}`;
-      });
+  useEffect(() => () => {
+    document.body.style.cursor = 'auto';
+  }, []);
+
+  return (
+    <group position={anchor.position}>
+      {isSelected && (
+        <>
+          <mesh>
+            <sphereGeometry args={[markerRadius, 20, 20]} />
+            <meshStandardMaterial
+              color="#333333"
+              transparent
+              opacity={0.9}
+              roughness={0.35}
+              metalness={0.12}
+            />
+          </mesh>
+          <mesh scale={1.35}>
+            <sphereGeometry args={[markerRadius, 20, 20]} />
+            <meshStandardMaterial
+              color="#8a8a8a"
+              transparent
+              opacity={0.1}
+              roughness={1}
+              metalness={0}
+            />
+          </mesh>
+        </>
+      )}
+
+      <mesh
+        onClick={(event) => {
+          event.stopPropagation();
+          onClick();
+        }}
+        onPointerOver={() => {
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto';
+        }}
+      >
+        <sphereGeometry args={[hotspotRadius, 18, 18]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+    </group>
+  );
+}
+
+function CharmOnBand({ modelUrl, anchor }: { modelUrl: string; anchor: AnchorInfo }) {
+  const { scene } = useGLTF(modelUrl);
+  const groupRef = useRef<Group>(null);
+
+  const { model, charmScale, offset, quaternion } = useMemo(() => {
+    const prepared = prepareCharmModel(scene);
+    const mountLength = Math.max(prepared.mountSize.x, prepared.mountSize.y, prepared.mountSize.z) || 1;
+    const targetSize = anchor.size * 0.94;
+    const scale = targetSize / mountLength;
+
+    return {
+      model: prepared.model,
+      charmScale: scale,
+      offset: [
+        -prepared.mountCenter.x * scale,
+        -prepared.mountCenter.y * scale,
+        -prepared.mountCenter.z * scale,
+      ] as [number, number, number],
+      quaternion: buildQuaternion(prepared.mountBasis, anchor.basis),
+    };
+  }, [scene, anchor]);
+
+  const scaleProgress = useRef(0);
+
+  useEffect(() => {
+    scaleProgress.current = 0;
+  }, [modelUrl]);
+
+  useFrame((_, delta) => {
+    if (!groupRef.current) {
+      return;
     }
 
-    sortedMeshes.forEach((entry) => {
-      entry.mesh.userData.partRole = bandSet.has(entry.mesh) ? 'whoop-band' : 'attachment';
-    });
+    scaleProgress.current = Math.min(1, scaleProgress.current + delta * 5);
+    const t = scaleProgress.current;
+    const easedScale = 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
+    const scale = charmScale * easedScale;
+    groupRef.current.scale.set(scale, scale, scale);
+  });
+
+  return (
+    <group position={anchor.position} quaternion={quaternion}>
+      <group ref={groupRef} scale={0} position={offset}>
+        <primitive object={model} dispose={null} />
+      </group>
+    </group>
+  );
+}
+
+function ConfiguratorModel({
+  slots,
+  onSlotClick,
+  selectedSlot,
+}: {
+  slots: SlotCharm[];
+  onSlotClick: (position: number) => void;
+  selectedSlot: number | null;
+}) {
+  const { scene } = useGLTF(MODEL_URL);
+
+  const { model, scale, centeredPosition, anchors } = useMemo(() => {
+    const cloned = scene.clone(true);
+    const anchorMap: Record<number, AnchorInfo> = {};
 
     cloned.traverse((object) => {
       const mesh = object as Mesh;
+
+      if (HIDDEN_MESHES.has(mesh.name)) {
+        mesh.visible = false;
+      }
+
       if (!mesh.isMesh) {
         return;
       }
@@ -108,39 +214,93 @@ function ConfiguratorModel({ url }: { url: string }) {
       }
     });
 
-    return cloned;
-  }, [scene]);
-  const { scale, centeredPosition } = useMemo(() => {
-    const box = new Box3().setFromObject(model);
-    const size = box.getSize(new Vector3());
-    const center = box.getCenter(new Vector3());
+    const braceletBox = new Box3().setFromObject(cloned);
+    const braceletCenter = braceletBox.getCenter(new Vector3());
+
+    Object.entries(SLOT_ANCHOR).forEach(([slotKey, meshName]) => {
+      const slotMesh = cloned.getObjectByName(meshName) as Mesh | undefined;
+      if (!slotMesh?.isMesh) {
+        return;
+      }
+
+      slotMesh.geometry.computeBoundingBox();
+      const boundingBox = slotMesh.geometry.boundingBox;
+      if (!boundingBox) {
+        return;
+      }
+
+      const points = [];
+      const position = slotMesh.geometry.attributes.position;
+      for (let index = 0; index < position.count; index += 1) {
+        points.push(new Vector3(position.getX(index), position.getY(index), position.getZ(index)));
+      }
+
+      const { axis } = computePrincipalAxis(points);
+      const center = boundingBox.getCenter(new Vector3());
+      const size = boundingBox.getSize(new Vector3());
+
+      anchorMap[Number(slotKey)] = {
+        position: [center.x, center.y, center.z],
+        size: Math.max(size.x, size.y, size.z),
+        basis: createAnchorBasis(axis, center, braceletCenter),
+      };
+    });
+
+    const size = braceletBox.getSize(new Vector3());
+    const center = braceletCenter;
     const maxDimension = Math.max(size.x, size.y, size.z) || 1;
-    const targetSize = 2.6;
-    const fitScale = targetSize / maxDimension;
+    const fitScale = 2.6 / maxDimension;
 
     return {
+      model: cloned,
       scale: fitScale,
       centeredPosition: [-center.x * fitScale, -center.y * fitScale, -center.z * fitScale] as [number, number, number],
+      anchors: anchorMap,
     };
-  }, [model]);
+  }, [scene]);
 
   return (
     <group scale={scale} position={centeredPosition} rotation={DEFAULT_MODEL_ROTATION}>
       <primitive object={model} dispose={null} />
+
+      {Object.entries(anchors).map(([slotIndex, anchor]) => {
+        const position = Number(slotIndex);
+
+        return (
+          <SlotAnchorHotspot
+            key={`anchor-${position}`}
+            anchor={anchor}
+            isSelected={selectedSlot === position}
+            onClick={() => onSlotClick(position)}
+          />
+        );
+      })}
+
+      {slots.map((slot) => {
+        if (!slot.charm) {
+          return null;
+        }
+
+        const anchor = anchors[slot.position];
+        if (!anchor) {
+          return null;
+        }
+
+        return (
+          <Suspense key={`charm-${slot.position}-${slot.charm.id}`} fallback={null}>
+            <CharmOnBand modelUrl={slot.charm.model_url} anchor={anchor} />
+          </Suspense>
+        );
+      })}
     </group>
   );
 }
 
-useGLTF.preload(STACKED_MODEL_URL);
-useGLTF.preload(FALLBACK_MODEL_URL);
+useGLTF.preload(MODEL_URL);
 
 export function Scene3D({ slots, onSlotClick, selectedSlot }: Scene3DProps) {
-  void onSlotClick;
-  void selectedSlot;
-  const modelUrl = slots.some(slot => slot.charm !== null) ? STACKED_MODEL_URL : FALLBACK_MODEL_URL;
-
   return (
-    <div className="relative w-full h-full bg-[#f7f7f7]">
+    <div className="relative h-full w-full bg-[#f7f7f7]">
       <Canvas
         dpr={[1, 2]}
         shadows
@@ -168,7 +328,7 @@ export function Scene3D({ slots, onSlotClick, selectedSlot }: Scene3DProps) {
         <Environment preset="studio" />
 
         <Suspense fallback={null}>
-          <ConfiguratorModel url={modelUrl} />
+          <ConfiguratorModel slots={slots} onSlotClick={onSlotClick} selectedSlot={selectedSlot} />
           <ContactShadows
             opacity={0.3}
             blur={2.3}
@@ -193,7 +353,6 @@ export function Scene3D({ slots, onSlotClick, selectedSlot }: Scene3DProps) {
           maxPolarAngle={2.2}
         />
       </Canvas>
-
     </div>
   );
 }

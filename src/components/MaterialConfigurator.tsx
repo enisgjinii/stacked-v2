@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import {
   Box,
   Button,
@@ -6,10 +6,13 @@ import {
   CardContent,
   Chip,
   CssBaseline,
+  Divider,
+  Drawer,
   Grid,
   IconButton,
   Paper,
   Stack,
+  SwipeableDrawer,
   TextField,
   Typography,
   useMediaQuery,
@@ -19,8 +22,12 @@ import ClearRoundedIcon from '@mui/icons-material/ClearRounded';
 import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded';
 import CloseFullscreenRoundedIcon from '@mui/icons-material/CloseFullscreenRounded';
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
+import RemoveRoundedIcon from '@mui/icons-material/RemoveRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
+import ShoppingCartRoundedIcon from '@mui/icons-material/ShoppingCartRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
+import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
+import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Charm, SlotCharm } from '../types/database';
 import { useCharms } from '../hooks/useCharms';
@@ -32,61 +39,474 @@ import { CharmModelThumbnail } from './CharmModelThumbnail';
 const SLOT_COUNT = 6;
 const MAX_ACTIVE_3D_THUMBNAILS = 8;
 const IMAGE_FALLBACK_SRC = '/images/logo.png';
+const CONFIG_STORAGE_KEY = 'stacked-configurator-config';
 const SPRING = { type: 'spring', stiffness: 240, damping: 32, mass: 0.8 } as const;
 
-export function MaterialConfigurator() {
-  const { charms } = useCharms();
-  const { addToCart } = useCart();
+interface ConfigSnapshot {
+  slots: SlotCharm[];
+  selectedSlot: number;
+}
 
-  const [slots, setSlots] = useState<SlotCharm[]>(
-    Array.from({ length: SLOT_COUNT }, (_, i) => ({ position: i, charm: null }))
+interface PersistedConfigSnapshot {
+  slots: Array<{
+    position: number;
+    charmId: string | null;
+  }>;
+  selectedSlot: number;
+}
+
+interface ConfiguratorHistoryState {
+  past: ConfigSnapshot[];
+  present: ConfigSnapshot;
+  future: ConfigSnapshot[];
+}
+
+type ConfiguratorAction =
+  | { type: 'hydrate'; snapshot: ConfigSnapshot }
+  | { type: 'select_slot'; position: number }
+  | { type: 'assign_charm'; charm: Charm }
+  | { type: 'remove_charm'; position: number }
+  | { type: 'reset' }
+  | { type: 'undo' }
+  | { type: 'redo' };
+
+interface CharmCardProps {
+  charm: Charm;
+  index: number;
+  compact?: boolean;
+  onAdd: (charm: Charm) => void;
+}
+
+function createEmptySlots(): SlotCharm[] {
+  return Array.from({ length: SLOT_COUNT }, (_, position) => ({ position, charm: null }));
+}
+
+function createEmptySnapshot(): ConfigSnapshot {
+  return {
+    slots: createEmptySlots(),
+    selectedSlot: 0,
+  };
+}
+
+function getNextSelectableSlot(slots: SlotCharm[], currentPosition: number): number {
+  return slots.find((slot) => slot.charm === null && slot.position !== currentPosition)?.position ?? currentPosition;
+}
+
+function areSnapshotsEqual(left: ConfigSnapshot, right: ConfigSnapshot): boolean {
+  if (left.selectedSlot !== right.selectedSlot || left.slots.length !== right.slots.length) {
+    return false;
+  }
+
+  return left.slots.every((slot, index) => (
+    slot.position === right.slots[index]?.position
+    && slot.charm?.id === right.slots[index]?.charm?.id
+  ));
+}
+
+function pushSnapshot(state: ConfiguratorHistoryState, nextPresent: ConfigSnapshot): ConfiguratorHistoryState {
+  if (areSnapshotsEqual(state.present, nextPresent)) {
+    return state;
+  }
+
+  return {
+    past: [...state.past, state.present],
+    present: nextPresent,
+    future: [],
+  };
+}
+
+function serializeSnapshot(snapshot: ConfigSnapshot): PersistedConfigSnapshot {
+  return {
+    selectedSlot: snapshot.selectedSlot,
+    slots: snapshot.slots.map((slot) => ({
+      position: slot.position,
+      charmId: slot.charm?.id ?? null,
+    })),
+  };
+}
+
+function readPersistedSnapshot(charmsById: Map<string, Charm>): ConfigSnapshot | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(CONFIG_STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+
+    const parsed = JSON.parse(raw) as PersistedConfigSnapshot;
+    if (!Array.isArray(parsed.slots)) {
+      return null;
+    }
+
+    const restoredSlots = createEmptySlots().map((slot) => {
+      const persistedSlot = parsed.slots.find((entry) => entry.position === slot.position);
+      const charm = persistedSlot?.charmId ? charmsById.get(persistedSlot.charmId) ?? null : null;
+
+      return {
+        position: slot.position,
+        charm,
+      };
+    });
+
+    return {
+      slots: restoredSlots,
+      selectedSlot: Math.min(Math.max(parsed.selectedSlot ?? 0, 0), SLOT_COUNT - 1),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function formatFilterLabel(value: string): string {
+  if (value === 'all') {
+    return 'All';
+  }
+
+  return value
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function applyImageFallback(image: HTMLImageElement) {
+  image.onerror = null;
+  image.src = IMAGE_FALLBACK_SRC;
+}
+
+function configuratorReducer(state: ConfiguratorHistoryState, action: ConfiguratorAction): ConfiguratorHistoryState {
+  switch (action.type) {
+    case 'hydrate':
+      return {
+        past: [],
+        present: action.snapshot,
+        future: [],
+      };
+
+    case 'select_slot':
+      if (state.present.selectedSlot === action.position) {
+        return state;
+      }
+
+      return {
+        ...state,
+        present: {
+          ...state.present,
+          selectedSlot: action.position,
+        },
+      };
+
+    case 'assign_charm': {
+      const updatedSlots = state.present.slots.map((slot) => (
+        slot.position === state.present.selectedSlot
+          ? { ...slot, charm: action.charm }
+          : slot
+      ));
+
+      return pushSnapshot(state, {
+        slots: updatedSlots,
+        selectedSlot: getNextSelectableSlot(updatedSlots, state.present.selectedSlot),
+      });
+    }
+
+    case 'remove_charm': {
+      const updatedSlots = state.present.slots.map((slot) => (
+        slot.position === action.position
+          ? { ...slot, charm: null }
+          : slot
+      ));
+
+      return pushSnapshot(state, {
+        slots: updatedSlots,
+        selectedSlot: action.position,
+      });
+    }
+
+    case 'reset':
+      return pushSnapshot(state, createEmptySnapshot());
+
+    case 'undo': {
+      const previous = state.past[state.past.length - 1];
+      if (!previous) {
+        return state;
+      }
+
+      return {
+        past: state.past.slice(0, -1),
+        present: previous,
+        future: [state.present, ...state.future],
+      };
+    }
+
+    case 'redo': {
+      const next = state.future[0];
+      if (!next) {
+        return state;
+      }
+
+      return {
+        past: [...state.past, state.present],
+        present: next,
+        future: state.future.slice(1),
+      };
+    }
+
+    default:
+      return state;
+  }
+}
+
+function CharmCard({ charm, index, compact = false, onAdd }: CharmCardProps) {
+  return (
+    <Card
+      sx={{
+        borderRadius: '6px',
+        position: 'relative',
+        bgcolor: '#ffffff',
+        boxShadow: 'none',
+        overflow: 'hidden',
+      }}
+    >
+      <CardContent sx={{ p: compact ? 0.8 : 1.2, pb: compact ? '8px !important' : '10px !important' }}>
+        <Box sx={{ position: 'relative' }}>
+          <Box
+            sx={{
+              width: '100%',
+              height: compact ? 80 : { xs: 100, sm: 90 },
+              display: 'block',
+              bgcolor: '#f5f5f5',
+              borderRadius: '4px',
+              mb: compact ? 0.6 : 0.8,
+              overflow: 'hidden',
+            }}
+          >
+            {index < MAX_ACTIVE_3D_THUMBNAILS ? (
+              <RenderErrorBoundary
+                fallback={
+                  <Box
+                    component="img"
+                    src={charm.thumbnail_url}
+                    alt={charm.name}
+                    onError={(event) => applyImageFallback(event.currentTarget)}
+                    sx={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'contain',
+                      display: 'block',
+                      bgcolor: '#f5f5f5',
+                    }}
+                  />
+                }
+              >
+                <CharmModelThumbnail modelUrl={charm.model_url} />
+              </RenderErrorBoundary>
+            ) : (
+              <Box
+                component="img"
+                src={charm.thumbnail_url}
+                alt={charm.name}
+                onError={(event) => applyImageFallback(event.currentTarget)}
+                sx={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'contain',
+                  display: 'block',
+                  bgcolor: '#f5f5f5',
+                }}
+              />
+            )}
+          </Box>
+          <motion.div
+            style={{ position: 'absolute', top: compact ? 4 : 6, right: compact ? 4 : 6, zIndex: 2 }}
+            whileHover={compact ? undefined : { scale: 1.18 }}
+            whileTap={{ scale: 0.9 }}
+          >
+            <IconButton
+              onClick={() => onAdd(charm)}
+              size="small"
+              aria-label={`Add ${charm.name}`}
+              sx={{
+                width: 26,
+                height: 26,
+                bgcolor: '#333333',
+                color: '#ffffff',
+                borderRadius: '50%',
+                '&:hover': { bgcolor: '#111111' },
+                boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
+              }}
+            >
+              <AddRoundedIcon sx={{ fontSize: 14 }} />
+            </IconButton>
+          </motion.div>
+        </Box>
+        <Typography
+          sx={{
+            fontFamily: '"SpaceMono", monospace',
+            fontWeight: 400,
+            lineHeight: 1.3,
+            fontSize: compact ? '0.62rem' : '0.7rem',
+            color: '#333333',
+            mb: compact ? 0.15 : 0.25,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {charm.name}
+        </Typography>
+        <Typography
+          sx={{
+            fontFamily: '"SpaceMono", monospace',
+            fontWeight: 400,
+            fontSize: compact ? '0.72rem' : '0.75rem',
+            color: '#333333',
+          }}
+        >
+          €{charm.price.toFixed(0)}
+        </Typography>
+      </CardContent>
+    </Card>
   );
-  const [selectedSlot, setSelectedSlot] = useState(0);
+}
+
+export function MaterialConfigurator() {
+  const { charms, loading } = useCharms();
+  const {
+    cartItems,
+    addToCart,
+    removeFromCart,
+    updateQuantity,
+    clearCart,
+    total: cartTotal,
+    itemCount,
+  } = useCart();
+
+  const [state, dispatch] = useReducer(configuratorReducer, undefined, () => ({
+    past: [],
+    present: createEmptySnapshot(),
+    future: [],
+  }));
   const [search, setSearch] = useState('');
-  const [styleTag, setStyleTag] = useState<'all' | 'best' | 'new' | 'zodiac' | 'evil' | 'conn'>('all');
+  const [selectedFilter, setSelectedFilter] = useState('all');
   const [isFullView, setIsFullView] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+  const [hasHydratedConfig, setHasHydratedConfig] = useState(false);
   const isMobile = useMediaQuery('(max-width:899px)');
 
+  const slots = state.present.slots;
+  const selectedSlot = state.present.selectedSlot;
+  const charmsById = useMemo(() => new Map(charms.map((charm) => [charm.id, charm])), [charms]);
+
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsFullView(false); };
+    const handler = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsFullView(false);
+        setCartDrawerOpen(false);
+      }
+    };
+
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
-  const selectedCount = useMemo(() => slots.filter(s => s.charm !== null).length, [slots]);
-  const total = useMemo(() => slots.reduce((sum, s) => sum + (s.charm?.price || 0), 0), [slots]);
+  useEffect(() => {
+    if (hasHydratedConfig || charms.length === 0) {
+      return;
+    }
 
-  const filteredCharms = useMemo(() => charms.filter(charm => {
-    const matchesSearch = charm.name.toLowerCase().includes(search.toLowerCase()) ||
-      charm.description.toLowerCase().includes(search.toLowerCase());
-    const matchesStyle = styleTag === 'all' ||
-      (styleTag === 'best' && charm.price >= 24) ||
-      (styleTag === 'new' && charm.name.toLowerCase().includes('wave')) ||
-      (styleTag === 'zodiac' && charm.category.toLowerCase().includes('celestial'));
-    return matchesSearch && matchesStyle;
-  }), [charms, search, styleTag]);
+    const persisted = readPersistedSnapshot(charmsById);
+    if (persisted) {
+      dispatch({ type: 'hydrate', snapshot: persisted });
+    }
+
+    setHasHydratedConfig(true);
+  }, [charms.length, charmsById, hasHydratedConfig]);
+
+  useEffect(() => {
+    if (!hasHydratedConfig || typeof window === 'undefined') {
+      return;
+    }
+
+    window.localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(serializeSnapshot(state.present)));
+  }, [hasHydratedConfig, state.present]);
+
+  const filterOptions = useMemo(() => {
+    const categories = Array.from(new Set(charms.map((charm) => charm.category))).sort();
+    return [
+      { value: 'all', label: 'All' },
+      ...categories.map((category) => ({
+        value: category,
+        label: formatFilterLabel(category),
+      })),
+    ];
+  }, [charms]);
+
+  useEffect(() => {
+    if (!filterOptions.some((option) => option.value === selectedFilter)) {
+      setSelectedFilter('all');
+    }
+  }, [filterOptions, selectedFilter]);
+
+  const filteredCharms = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase();
+
+    return charms.filter((charm) => {
+      const matchesSearch = normalizedSearch === ''
+        || charm.name.toLowerCase().includes(normalizedSearch)
+        || charm.description.toLowerCase().includes(normalizedSearch);
+      const matchesFilter = selectedFilter === 'all' || charm.category === selectedFilter;
+
+      return matchesSearch && matchesFilter;
+    });
+  }, [charms, search, selectedFilter]);
+
+  const selectedCount = useMemo(
+    () => slots.filter((slot) => slot.charm !== null).length,
+    [slots]
+  );
+  const total = useMemo(
+    () => slots.reduce((sum, slot) => sum + (slot.charm?.price ?? 0), 0),
+    [slots]
+  );
+
+  const canUndo = state.past.length > 0;
+  const canRedo = state.future.length > 0;
 
   const assignCharmToSlot = (charm: Charm) => {
-    setSlots(prev => prev.map(s => s.position === selectedSlot ? { ...s, charm } : s));
-    const next = slots.find(s => s.charm === null && s.position !== selectedSlot);
-    if (next) setSelectedSlot(next.position);
+    dispatch({ type: 'assign_charm', charm });
+    if (isMobile) {
+      setMobileDrawerOpen(false);
+    }
   };
 
   const removeFromSlot = (position: number) => {
-    setSlots(prev => prev.map(s => s.position === position ? { ...s, charm: null } : s));
+    dispatch({ type: 'remove_charm', position });
   };
 
   const resetAll = () => {
-    setSlots(Array.from({ length: SLOT_COUNT }, (_, i) => ({ position: i, charm: null })));
-    setSelectedSlot(0);
+    dispatch({ type: 'reset' });
   };
 
-  const addAllToCart = () => slots.forEach(s => { if (s.charm) addToCart(s.charm); });
+  const addAllToCart = () => {
+    slots.forEach((slot) => {
+      if (slot.charm) {
+        addToCart(slot.charm);
+      }
+    });
+
+    setCartDrawerOpen(true);
+  };
+
+  const cartDrawerAnchor = isMobile ? 'bottom' : 'right';
 
   return (
     <>
       <CssBaseline />
-      {/* ── Mobile full-view overlay ── */}
+
       <AnimatePresence>
         {isFullView && isMobile && (
           <motion.div
@@ -96,9 +516,12 @@ export function MaterialConfigurator() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22 }}
             style={{
-              position: 'fixed', inset: 0, zIndex: 1300,
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1300,
               background: '#f2f2f2',
-              display: 'flex', flexDirection: 'column',
+              display: 'flex',
+              flexDirection: 'column',
             }}
           >
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', p: 1.2 }}>
@@ -122,37 +545,321 @@ export function MaterialConfigurator() {
                   </Box>
                 }
               >
-                <Scene3D slots={slots} selectedSlot={selectedSlot} onSlotClick={setSelectedSlot} />
+                <Scene3D
+                  slots={slots}
+                  selectedSlot={selectedSlot}
+                  onSlotClick={(position) => dispatch({ type: 'select_slot', position })}
+                />
               </RenderErrorBoundary>
             </Box>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <Box sx={{ p: { xs: 1, sm: 1.5 }, bgcolor: '#f2f2f2', minHeight: '100vh' }}>
+      {isMobile && (
+        <SwipeableDrawer
+          anchor="bottom"
+          open={mobileDrawerOpen}
+          onClose={() => setMobileDrawerOpen(false)}
+          onOpen={() => setMobileDrawerOpen(true)}
+          disableSwipeToOpen={false}
+          swipeAreaWidth={20}
+          PaperProps={{
+            sx: {
+              borderTopLeftRadius: 16,
+              borderTopRightRadius: 16,
+              maxHeight: '85vh',
+              overflow: 'hidden',
+            },
+          }}
+        >
+          <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1, pb: 0.5, cursor: 'grab' }}>
+            <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: '#ccc' }} />
+          </Box>
+          <Typography
+            sx={{
+              fontFamily: '"SpaceMono", monospace',
+              fontSize: '0.72rem',
+              fontWeight: 400,
+              color: '#999',
+              letterSpacing: 1.2,
+              textTransform: 'uppercase',
+              px: 2,
+              pb: 1,
+            }}
+          >
+            Browse Charms
+          </Typography>
+          <Box
+            sx={{
+              bgcolor: '#f5f5f5',
+              p: 2,
+              display: 'flex',
+              flexDirection: 'column',
+              flex: 1,
+              overflow: 'hidden',
+            }}
+          >
+            <Stack direction="row" spacing={0.8} alignItems="center" sx={{ mb: 1.4 }}>
+              <TextField
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search"
+                size="small"
+                slotProps={{
+                  input: {
+                    startAdornment: <SearchRoundedIcon fontSize="small" sx={{ mr: 0.6, color: '#aaa', fontSize: 16 }} />,
+                    endAdornment: search ? (
+                      <IconButton size="small" onClick={() => setSearch('')} sx={{ p: 0.2 }}>
+                        <ClearRoundedIcon sx={{ fontSize: 14, color: '#aaa' }} />
+                      </IconButton>
+                    ) : null,
+                  },
+                }}
+                sx={{
+                  width: '100%',
+                  '& .MuiInputBase-root': {
+                    bgcolor: '#fff',
+                    borderRadius: '4px',
+                    fontSize: '0.75rem',
+                    fontFamily: '"SpaceMono", monospace',
+                    height: 36,
+                    px: 0.5,
+                  },
+                  '& .MuiOutlinedInput-notchedOutline': { borderColor: '#ccc' },
+                }}
+              />
+            </Stack>
+            <Stack direction="row" spacing={0.8} sx={{ mb: 1.6, flexWrap: 'wrap', rowGap: 0.8 }}>
+              {filterOptions.map((option) => {
+                const active = selectedFilter === option.value;
+                return (
+                  <Chip
+                    key={option.value}
+                    label={option.label}
+                    size="small"
+                    onClick={() => setSelectedFilter(option.value)}
+                    sx={{
+                      bgcolor: active ? '#333' : 'transparent',
+                      color: active ? '#fff' : '#555',
+                      borderRadius: '4px',
+                      fontFamily: '"SpaceMono", monospace',
+                      fontWeight: 400,
+                      fontSize: '0.7rem',
+                      height: 28,
+                      '& .MuiChip-label': { px: 1.2 },
+                      '&:hover': { bgcolor: active ? '#111' : '#f0f0f0' },
+                    }}
+                  />
+                );
+              })}
+            </Stack>
+            <Typography
+              sx={{
+                fontFamily: '"SpaceMono", monospace',
+                fontSize: '0.62rem',
+                color: '#888',
+                mb: 1,
+              }}
+            >
+              {filteredCharms.length} charm{filteredCharms.length === 1 ? '' : 's'} available
+            </Typography>
+            <Box sx={{ overflowY: 'auto', flex: 1, minHeight: 0, WebkitOverflowScrolling: 'touch' }}>
+              {loading && charms.length === 0 ? (
+                <Box sx={{ py: 6, textAlign: 'center' }}>
+                  <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>
+                    Loading charms...
+                  </Typography>
+                </Box>
+              ) : filteredCharms.length === 0 ? (
+                <Box sx={{ py: 6, textAlign: 'center' }}>
+                  <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>
+                    No charms match this search yet.
+                  </Typography>
+                </Box>
+              ) : (
+                <Grid container spacing={1.2} sx={{ width: '100%', m: 0 }}>
+                  {filteredCharms.map((charm, index) => (
+                    <Grid key={charm.id} size={{ xs: 4, sm: 4 }}>
+                      <CharmCard charm={charm} index={index} compact onAdd={assignCharmToSlot} />
+                    </Grid>
+                  ))}
+                </Grid>
+              )}
+            </Box>
+          </Box>
+        </SwipeableDrawer>
+      )}
+
+      <Drawer
+        anchor={cartDrawerAnchor}
+        open={cartDrawerOpen}
+        onClose={() => setCartDrawerOpen(false)}
+        PaperProps={{
+          sx: {
+            width: { xs: '100%', sm: cartDrawerAnchor === 'right' ? 380 : '100%' },
+            maxWidth: '100%',
+            height: cartDrawerAnchor === 'bottom' ? 'min(82vh, 640px)' : '100%',
+            borderTopLeftRadius: cartDrawerAnchor === 'bottom' ? 16 : 0,
+            borderTopRightRadius: cartDrawerAnchor === 'bottom' ? 16 : 0,
+          },
+        }}
+      >
+        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+          <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 2, py: 1.5, borderBottom: '1px solid #ececec' }}>
+            <ShoppingCartRoundedIcon sx={{ fontSize: 18, color: '#333' }} />
+            <Typography sx={{ flex: 1, fontFamily: '"Title", sans-serif', fontSize: '1rem', color: '#333' }}>
+              Cart
+            </Typography>
+            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>
+              {itemCount} item{itemCount === 1 ? '' : 's'}
+            </Typography>
+            <IconButton size="small" onClick={() => setCartDrawerOpen(false)}>
+              <ClearRoundedIcon sx={{ fontSize: 18 }} />
+            </IconButton>
+          </Stack>
+
+          <Box sx={{ flex: 1, overflowY: 'auto', px: 2, py: 1.5 }}>
+            {cartItems.length === 0 ? (
+              <Box sx={{ py: 10, textAlign: 'center' }}>
+                <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '1rem', color: '#333', mb: 0.8 }}>
+                  Your cart is empty
+                </Typography>
+                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>
+                  Add charms from your configuration to keep them here.
+                </Typography>
+              </Box>
+            ) : (
+              <Stack spacing={1.2}>
+                {cartItems.map((item) => (
+                  <Box
+                    key={item.charm.id}
+                    sx={{
+                      border: '1px solid #ececec',
+                      borderRadius: '8px',
+                      p: 1.2,
+                      bgcolor: '#fff',
+                    }}
+                  >
+                    <Stack direction="row" spacing={1.2}>
+                      <Box
+                        component="img"
+                        src={item.charm.thumbnail_url}
+                        alt={item.charm.name}
+                        onError={(event) => applyImageFallback(event.currentTarget)}
+                        sx={{
+                          width: 64,
+                          height: 64,
+                          borderRadius: '6px',
+                          objectFit: 'cover',
+                          bgcolor: '#f5f5f5',
+                          flexShrink: 0,
+                        }}
+                      />
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Typography
+                          sx={{
+                            fontFamily: '"SpaceMono", monospace',
+                            fontSize: '0.72rem',
+                            color: '#333',
+                            mb: 0.4,
+                          }}
+                        >
+                          {item.charm.name}
+                        </Typography>
+                        <Typography
+                          sx={{
+                            fontFamily: '"SpaceMono", monospace',
+                            fontSize: '0.68rem',
+                            color: '#777',
+                            mb: 1,
+                          }}
+                        >
+                          €{item.charm.price.toFixed(2)} each
+                        </Typography>
+                        <Stack direction="row" alignItems="center" spacing={0.6}>
+                          <IconButton
+                            size="small"
+                            onClick={() => updateQuantity(item.charm.id, item.quantity - 1)}
+                            sx={{ bgcolor: '#f4f4f4', borderRadius: '4px' }}
+                          >
+                            <RemoveRoundedIcon sx={{ fontSize: 14 }} />
+                          </IconButton>
+                          <Typography sx={{ minWidth: 24, textAlign: 'center', fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem' }}>
+                            {item.quantity}
+                          </Typography>
+                          <IconButton
+                            size="small"
+                            onClick={() => updateQuantity(item.charm.id, item.quantity + 1)}
+                            sx={{ bgcolor: '#f4f4f4', borderRadius: '4px' }}
+                          >
+                            <AddRoundedIcon sx={{ fontSize: 14 }} />
+                          </IconButton>
+                          <Box sx={{ flex: 1 }} />
+                          <IconButton size="small" onClick={() => removeFromCart(item.charm.id)}>
+                            <ClearRoundedIcon sx={{ fontSize: 16, color: '#555' }} />
+                          </IconButton>
+                        </Stack>
+                      </Box>
+                    </Stack>
+                  </Box>
+                ))}
+              </Stack>
+            )}
+          </Box>
+
+          <Box sx={{ borderTop: '1px solid #ececec', px: 2, py: 1.5 }}>
+            <Stack direction="row" alignItems="center" sx={{ mb: 1.1 }}>
+              <Typography sx={{ flex: 1, fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#555' }}>
+                Subtotal
+              </Typography>
+              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '1rem', color: '#333' }}>
+                €{cartTotal.toFixed(2)}
+              </Typography>
+            </Stack>
+            <Button
+              fullWidth
+              variant="outlined"
+              disabled={cartItems.length === 0}
+              onClick={clearCart}
+              sx={{
+                borderRadius: '4px',
+                fontFamily: '"SpaceMono", monospace',
+                fontSize: '0.72rem',
+                borderColor: '#ccc',
+                color: '#333',
+                '&:hover': { borderColor: '#999', bgcolor: 'transparent' },
+              }}
+            >
+              Clear cart
+            </Button>
+            <Typography sx={{ mt: 1, fontFamily: '"SpaceMono", monospace', fontSize: '0.62rem', color: '#999', textAlign: 'center' }}>
+              Cart contents are saved locally in this demo.
+            </Typography>
+          </Box>
+        </Box>
+      </Drawer>
+
+      <Box sx={{ p: { xs: 0, sm: 1, md: 1.5 }, bgcolor: '#f2f2f2', minHeight: '100dvh' }}>
         <Paper
           elevation={0}
           sx={{
-            borderRadius: '12px',
+            borderRadius: { xs: 0, sm: '12px' },
             overflow: 'hidden',
             bgcolor: '#ffffff',
             display: 'grid',
             gridTemplateColumns: { xs: '1fr', md: isFullView ? '1fr' : '44% 56%' },
-            minHeight: { xs: 'auto', md: '96vh' },
+            minHeight: { xs: '100dvh', md: '96vh' },
             transition: 'grid-template-columns 0.4s ease',
           }}
         >
-
-          {/* ── LEFT: 3D + controls ── */}
-          <Box sx={{ display: 'flex', flexDirection: 'column', p: { xs: 1.5, sm: 2, lg: 2.5 }, bgcolor: '#ffffff' }}>
-
-            {/* Header row */}
-            <Stack direction="row" alignItems="center" sx={{ mb: 1.5 }}>
-              <Typography sx=
-                {{
+          <Box sx={{ display: 'flex', flexDirection: 'column', p: { xs: 1.5, sm: 2, lg: 2.5 }, bgcolor: '#ffffff', minHeight: 0 }}>
+            <Stack direction="row" alignItems="center" spacing={0.8} sx={{ mb: 1 }}>
+              <Typography
+                sx={{
                   fontFamily: '"Title", sans-serif',
                   fontWeight: 700,
-                  fontSize: '1.05rem',
+                  fontSize: { xs: '0.9rem', sm: '1.05rem' },
                   letterSpacing: 0.2,
                   color: '#333333',
                   flex: 1,
@@ -163,12 +870,31 @@ export function MaterialConfigurator() {
               <Button
                 size="small"
                 variant="outlined"
+                onClick={() => setCartDrawerOpen(true)}
+                startIcon={<ShoppingCartRoundedIcon sx={{ fontSize: 14 }} />}
+                sx={{
+                  borderRadius: '4px',
+                  fontSize: '0.68rem',
+                  px: 1,
+                  py: 0.3,
+                  minHeight: 0,
+                  borderColor: itemCount > 0 ? '#333333' : '#cccccc',
+                  color: '#333333',
+                  fontFamily: '"SpaceMono", monospace',
+                  '&:hover': { borderColor: '#999', bgcolor: 'transparent' },
+                }}
+              >
+                Cart {itemCount > 0 ? `(${itemCount})` : ''}
+              </Button>
+              <Button
+                size="small"
+                variant="outlined"
                 onClick={resetAll}
                 sx={{
                   borderRadius: '4px',
-                  fontSize: '0.72rem',
-                  px: 1.2,
-                  py: 0.35,
+                  fontSize: '0.68rem',
+                  px: 1,
+                  py: 0.3,
                   minHeight: 0,
                   borderColor: '#cccccc',
                   color: '#333333',
@@ -176,7 +902,7 @@ export function MaterialConfigurator() {
                   '&:hover': { borderColor: '#999', bgcolor: 'transparent' },
                 }}
               >
-                Reset ↺
+                Reset
               </Button>
             </Stack>
 
@@ -184,28 +910,39 @@ export function MaterialConfigurator() {
               sx={{
                 fontFamily: '"Title", sans-serif',
                 fontWeight: 400,
-                fontSize: '1.1rem',
+                fontSize: { xs: '0.95rem', sm: '1.1rem' },
                 color: '#333333',
-                mb: 1.8,
+                mb: 0.4,
                 lineHeight: 1.3,
               }}
             >
               Add up to 6 charms &amp; pendants
             </Typography>
+            <Typography
+              sx={{
+                fontFamily: '"SpaceMono", monospace',
+                fontSize: '0.68rem',
+                color: '#777',
+                mb: 1.2,
+              }}
+            >
+              Editing slot {selectedSlot + 1}. Your configuration is saved automatically on this device.
+            </Typography>
 
-            {/* 3D viewer */}
             <motion.div
               layout
               transition={SPRING}
-              style={{ borderRadius: 16, overflow: 'hidden', flex: (!isMobile && isFullView) ? 1 : undefined }}
+              style={{ borderRadius: 16, overflow: 'hidden', flex: !isMobile && isFullView ? 1 : undefined }}
             >
               <Box
                 sx={{
                   height: {
-                    xs: 260,
+                    xs: 'calc(42dvh - 20px)',
                     sm: 320,
                     md: isFullView ? 'calc(96vh - 180px)' : 400,
                   },
+                  minHeight: { xs: 220, sm: 280 },
+                  maxHeight: { xs: 380, md: 'none' },
                   borderRadius: 4,
                   bgcolor: '#f2f2f2',
                   overflow: 'hidden',
@@ -221,51 +958,82 @@ export function MaterialConfigurator() {
                     </Box>
                   }
                 >
-                  <Scene3D slots={slots} selectedSlot={selectedSlot} onSlotClick={setSelectedSlot} />
+                  <Scene3D
+                    slots={slots}
+                    selectedSlot={selectedSlot}
+                    onSlotClick={(position) => dispatch({ type: 'select_slot', position })}
+                  />
                 </RenderErrorBoundary>
               </Box>
             </motion.div>
 
-            {/* Undo / Redo / Full view */}
-            <Stack direction="row" alignItems="center" sx={{ mt: 1.2, mb: 1.8 }}>
-              <Button size="small" variant="text" startIcon={<UndoRoundedIcon sx={{ fontSize: 13 }} />}
-                sx={{ color: '#666', fontSize: '0.72rem', px: 0.6, fontFamily: '"SpaceMono", monospace' }}>
-                Undo
-              </Button>
-              <Button size="small" variant="text" startIcon={<RedoRoundedIcon sx={{ fontSize: 13 }} />}
-                sx={{ color: '#666', fontSize: '0.72rem', px: 0.6, fontFamily: '"SpaceMono", monospace' }}>
-                Redo
-              </Button>
-              <Box sx={{ flex: 1 }} />
+            <Stack direction="row" alignItems="center" sx={{ mt: 1, mb: 1.2 }}>
               <Button
                 size="small"
                 variant="text"
-                endIcon={isFullView
-                  ? <CloseFullscreenRoundedIcon sx={{ fontSize: 13 }} />
-                  : <OpenInFullRoundedIcon sx={{ fontSize: 13 }} />}
-                onClick={() => setIsFullView(v => !v)}
-                sx={{ color: '#333', fontSize: '0.72rem', px: 0.6, fontFamily: '"SpaceMono", monospace' }}
+                startIcon={<UndoRoundedIcon sx={{ fontSize: 13 }} />}
+                onClick={() => dispatch({ type: 'undo' })}
+                disabled={!canUndo}
+                sx={{ color: '#666', fontSize: '0.68rem', px: 0.5, fontFamily: '"SpaceMono", monospace' }}
               >
-                {isFullView ? 'Exit full view' : 'Full view'}
+                Undo
+              </Button>
+              <Button
+                size="small"
+                variant="text"
+                startIcon={<RedoRoundedIcon sx={{ fontSize: 13 }} />}
+                onClick={() => dispatch({ type: 'redo' })}
+                disabled={!canRedo}
+                sx={{ color: '#666', fontSize: '0.68rem', px: 0.5, fontFamily: '"SpaceMono", monospace' }}
+              >
+                Redo
+              </Button>
+              <Box sx={{ flex: 1 }} />
+              {isMobile && (
+                <Button
+                  size="small"
+                  variant="text"
+                  endIcon={mobileDrawerOpen ? <ExpandLessRoundedIcon sx={{ fontSize: 13 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 13 }} />}
+                  onClick={() => setMobileDrawerOpen((open) => !open)}
+                  sx={{ color: '#333', fontSize: '0.68rem', px: 0.5, fontFamily: '"SpaceMono", monospace' }}
+                >
+                  Browse
+                </Button>
+              )}
+              <Button
+                size="small"
+                variant="text"
+                endIcon={isFullView ? <CloseFullscreenRoundedIcon sx={{ fontSize: 13 }} /> : <OpenInFullRoundedIcon sx={{ fontSize: 13 }} />}
+                onClick={() => setIsFullView((current) => !current)}
+                sx={{ color: '#333', fontSize: '0.68rem', px: 0.5, fontFamily: '"SpaceMono", monospace' }}
+              >
+                {isFullView ? 'Exit' : 'Full view'}
               </Button>
             </Stack>
 
-            {/* Your Selection */}
-            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.65rem', fontWeight: 400, color: '#999999', letterSpacing: 1.2, textTransform: 'uppercase', mb: 0.8, display: 'block' }}>
+            <Typography
+              sx={{
+                fontFamily: '"SpaceMono", monospace',
+                fontSize: '0.62rem',
+                fontWeight: 400,
+                color: '#999999',
+                letterSpacing: 1.2,
+                textTransform: 'uppercase',
+                mb: 0.6,
+              }}
+            >
               Your Selection
             </Typography>
-            <Stack direction="row" spacing={0.8} sx={{ mb: 2, flexWrap: 'wrap', rowGap: 0.8 }}>
-              {slots.map(slot => (
+            <Stack direction="row" spacing={0.6} sx={{ mb: 1.5, flexWrap: 'wrap', rowGap: 0.6 }}>
+              {slots.map((slot) => (
                 <Box
                   key={slot.position}
-                  onClick={() => setSelectedSlot(slot.position)}
+                  onClick={() => dispatch({ type: 'select_slot', position: slot.position })}
                   sx={{
-                    width: 52,
-                    height: 48,
+                    width: { xs: 42, sm: 48, md: 52 },
+                    height: { xs: 38, sm: 44, md: 48 },
                     borderRadius: '4px',
-                    border: slot.position === selectedSlot
-                      ? '2px solid #333333'
-                      : '2px solid transparent',
+                    border: slot.position === selectedSlot ? '2px solid #333333' : '2px solid transparent',
                     bgcolor: slot.charm ? '#fff' : '#f0f0f0',
                     display: 'flex',
                     alignItems: 'center',
@@ -274,6 +1042,7 @@ export function MaterialConfigurator() {
                     overflow: 'hidden',
                     position: 'relative',
                     transition: 'border-color 0.15s',
+                    flexShrink: 0,
                   }}
                 >
                   {slot.charm ? (
@@ -282,20 +1051,23 @@ export function MaterialConfigurator() {
                         component="img"
                         src={slot.charm.thumbnail_url}
                         alt={slot.charm.name}
-                        onError={(event) => {
-                          const img = event.currentTarget;
-                          img.onerror = null;
-                          img.src = IMAGE_FALLBACK_SRC;
-                        }}
+                        onError={(event) => applyImageFallback(event.currentTarget)}
                         sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
                       <IconButton
                         size="small"
-                        onClick={e => { e.stopPropagation(); removeFromSlot(slot.position); }}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          removeFromSlot(slot.position);
+                        }}
                         sx={{
-                          position: 'absolute', top: 2, right: 2,
-                          width: 16, height: 16,
-                          bgcolor: '#333333', color: '#fff',
+                          position: 'absolute',
+                          top: 2,
+                          right: 2,
+                          width: 16,
+                          height: 16,
+                          bgcolor: '#333333',
+                          color: '#fff',
                           '&:hover': { bgcolor: '#000' },
                           zIndex: 2,
                         }}
@@ -304,7 +1076,14 @@ export function MaterialConfigurator() {
                       </IconButton>
                     </>
                   ) : (
-                    <Typography sx={{ fontFamily: '"SpaceMono", monospace', color: slot.position === selectedSlot ? '#333333' : '#cccccc', fontWeight: 400, fontSize: '0.68rem' }}>
+                    <Typography
+                      sx={{
+                        fontFamily: '"SpaceMono", monospace',
+                        color: slot.position === selectedSlot ? '#333333' : '#cccccc',
+                        fontWeight: 400,
+                        fontSize: '0.68rem',
+                      }}
+                    >
                       {slot.position + 1}
                     </Typography>
                   )}
@@ -312,23 +1091,44 @@ export function MaterialConfigurator() {
               ))}
             </Stack>
 
-            {/* Price + CTA */}
             <Box
               sx={{
                 mt: { xs: 0, md: 'auto' },
                 position: { xs: 'sticky', md: 'static' },
                 bottom: { xs: 0, md: 'unset' },
                 bgcolor: { xs: '#ffffff', md: 'transparent' },
-                pt: { xs: 1.5, md: 0 },
-                pb: { xs: 0.5, md: 0 },
+                pt: { xs: 1, md: 0 },
+                pb: { xs: 1, md: 0 },
                 zIndex: { xs: 10, md: 'auto' },
+                borderTop: { xs: '1px solid #eee', md: 'none' },
               }}
             >
               <motion.div key={total} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontWeight: 400, color: '#333333', mb: 1, fontSize: '1.45rem', letterSpacing: -0.5 }}>
+                <Typography
+                  sx={{
+                    fontFamily: '"SpaceMono", monospace',
+                    fontWeight: 400,
+                    color: '#333333',
+                    mb: 0.35,
+                    fontSize: { xs: '1.2rem', sm: '1.45rem' },
+                    letterSpacing: -0.5,
+                  }}
+                >
                   €{total.toFixed(2)}
                 </Typography>
               </motion.div>
+              <Typography
+                sx={{
+                  fontFamily: '"SpaceMono", monospace',
+                  fontSize: '0.66rem',
+                  color: '#888',
+                  mb: 0.8,
+                }}
+              >
+                {selectedCount === 0
+                  ? 'Select at least one charm to build your set.'
+                  : `${selectedCount} slot${selectedCount === 1 ? '' : 's'} selected. Cart currently holds ${itemCount} item${itemCount === 1 ? '' : 's'}.`}
+              </Typography>
               <Button
                 fullWidth
                 variant="contained"
@@ -340,10 +1140,10 @@ export function MaterialConfigurator() {
                   '&:hover': { bgcolor: '#111111' },
                   '&.Mui-disabled': { bgcolor: '#eeeeee', color: '#aaaaaa' },
                   borderRadius: '4px',
-                  py: 1.3,
+                  py: { xs: 1.1, sm: 1.3 },
                   fontFamily: '"SpaceMono", monospace',
                   fontWeight: 400,
-                  fontSize: '0.78rem',
+                  fontSize: { xs: '0.72rem', sm: '0.78rem' },
                   letterSpacing: 0,
                   boxShadow: 'none',
                   '&:hover:not(:disabled)': { boxShadow: 'none' },
@@ -356,211 +1156,134 @@ export function MaterialConfigurator() {
             </Box>
           </Box>
 
-          {/* ── RIGHT: Catalog ── */}
-          <AnimatePresence>
-            {!isFullView && (
-              <motion.div
-                key="catalog"
-                initial={isMobile ? { opacity: 0, y: 20 } : { opacity: 0, x: 40 }}
-                animate={isMobile ? { opacity: 1, y: 0 } : { opacity: 1, x: 0 }}
-                exit={isMobile ? { opacity: 0, y: 16 } : { opacity: 0, x: 48, filter: 'blur(6px)' }}
-                transition={SPRING}
-                style={{ display: 'flex', minHeight: 0 }}
-              >
-                <Box sx={{
-                  bgcolor: '#f5f5f5',
-                  p: { xs: 1.5, sm: 2 },
-                  display: 'flex',
-                  flexDirection: 'column',
-                  minHeight: { xs: 'auto', md: 0 },
-                  width: '100%',
-                }}>
-
-                  {/* Search */}
-                  <Stack direction="row" spacing={0.8} alignItems="center" sx={{ mb: 1.4, flexWrap: 'wrap', rowGap: 0.8 }}>
-                    <Box sx={{ flex: 1 }} />
-                    <TextField
-                      value={search}
-                      onChange={e => setSearch(e.target.value)}
-                      placeholder="Search"
-                      size="small"
-                      slotProps={{
-                        input: {
-                          startAdornment: <SearchRoundedIcon fontSize="small" sx={{ mr: 0.6, color: '#aaa', fontSize: 16 }} />,
-                          endAdornment: search ? (
-                            <IconButton size="small" onClick={() => setSearch('')} sx={{ p: 0.2 }}>
-                              <ClearRoundedIcon sx={{ fontSize: 14, color: '#aaa' }} />
-                            </IconButton>
-                          ) : null,
-                        },
-                      }}
-                      sx={{
-                        width: { xs: '100%', sm: 200 },
-                        '& .MuiInputBase-root': {
-                          bgcolor: '#ffffff',
-                          borderRadius: '4px',
-                          fontSize: '0.75rem',
-                          fontFamily: '"SpaceMono", monospace',
-                          height: 32,
-                          px: 0.5,
-                        },
-                        '& .MuiOutlinedInput-notchedOutline': { borderColor: '#cccccc' },
-                        '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#999999' },
-                        '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#333333', borderWidth: 1 },
-                      }}
-                    />
-                  </Stack>
-
-                  {/* Style tags */}
-                  <Stack direction="row" spacing={0.8} sx={{ mb: 1.6, flexWrap: 'wrap', rowGap: 0.8 }}>
-                    {[
-                      { label: 'All', value: 'all' },
-                      { label: 'Best Sellers', value: 'best' },
-                      { label: 'New Arrivals', value: 'new' },
-                      { label: 'Zodiac', value: 'zodiac' },
-                      { label: 'Evil Eye', value: 'evil' },
-                      { label: 'Connoisseur', value: 'conn' },
-                    ].map(({ label, value }) => {
-                      const active = styleTag === value;
-                      return (
-                        <Chip
-                          key={value}
-                          label={label}
-                          size="small"
-                          onClick={() => setStyleTag(value as typeof styleTag)}
-                          sx={{
-                            bgcolor: active ? '#333333' : 'transparent',
-                            color: active ? '#ffffff' : '#555555',
+          {!isMobile && (
+            <AnimatePresence>
+              {!isFullView && (
+                <motion.div
+                  key="catalog"
+                  initial={{ opacity: 0, x: 40 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 48, filter: 'blur(6px)' }}
+                  transition={SPRING}
+                  style={{ display: 'flex', minHeight: 0 }}
+                >
+                  <Box
+                    sx={{
+                      bgcolor: '#f5f5f5',
+                      p: { xs: 1.5, sm: 2 },
+                      display: 'flex',
+                      flexDirection: 'column',
+                      minHeight: { xs: 'auto', md: 0 },
+                      width: '100%',
+                    }}
+                  >
+                    <Stack direction="row" spacing={0.8} alignItems="center" sx={{ mb: 1.4, flexWrap: 'wrap', rowGap: 0.8 }}>
+                      <Box sx={{ flex: 1 }} />
+                      <TextField
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        placeholder="Search"
+                        size="small"
+                        slotProps={{
+                          input: {
+                            startAdornment: <SearchRoundedIcon fontSize="small" sx={{ mr: 0.6, color: '#aaa', fontSize: 16 }} />,
+                            endAdornment: search ? (
+                              <IconButton size="small" onClick={() => setSearch('')} sx={{ p: 0.2 }}>
+                                <ClearRoundedIcon sx={{ fontSize: 14, color: '#aaa' }} />
+                              </IconButton>
+                            ) : null,
+                          },
+                        }}
+                        sx={{
+                          width: { xs: '100%', sm: 200 },
+                          '& .MuiInputBase-root': {
+                            bgcolor: '#ffffff',
                             borderRadius: '4px',
+                            fontSize: '0.75rem',
                             fontFamily: '"SpaceMono", monospace',
-                            fontWeight: 400,
-                            fontSize: '0.7rem',
-                            height: 28,
-                            '& .MuiChip-label': { px: 1.2 },
-                            '&:hover': { bgcolor: active ? '#111' : '#f0f0f0' },
-                          }}
-                        />
-                      );
-                    })}
-                  </Stack>
+                            height: 32,
+                            px: 0.5,
+                          },
+                          '& .MuiOutlinedInput-notchedOutline': { borderColor: '#cccccc' },
+                          '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#999999' },
+                          '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#333333', borderWidth: 1 },
+                        }}
+                      />
+                    </Stack>
 
-                  {/* Product grid */}
-                  <Box sx={{ overflowY: { xs: 'visible', md: 'auto' }, overflowX: 'hidden', flex: { xs: 'none', md: 1 }, minHeight: 0 }}>
-                    <Grid container spacing={1.2} sx={{ width: '100%', m: 0 }}>
-                      {filteredCharms.map((charm, i) => (
-                        <Grid key={charm.id} size={{ xs: 6, sm: 4, md: 6, lg: 4 }}>
-                          <motion.div
-                            initial={{ opacity: 0, y: 12 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ ...SPRING, delay: i * 0.025 }}
-                          >
-                            <Card
-                              sx={{
-                                borderRadius: '6px',
-                                position: 'relative',
-                                bgcolor: '#ffffff',
-                                boxShadow: 'none',
-                                overflow: 'hidden',
-                              }}
-                            >
-                              <CardContent sx={{ p: 1.2, pb: '10px !important' }}>
-                                <Box sx={{ position: 'relative' }}>
-                                  <Box
-                                    sx={{
-                                      width: '100%',
-                                      height: { xs: 100, sm: 90 },
-                                      display: 'block',
-                                      bgcolor: '#f5f5f5',
-                                      borderRadius: '4px',
-                                      mb: 0.8,
-                                      overflow: 'hidden',
-                                    }}
-                                  >
-                                    {i < MAX_ACTIVE_3D_THUMBNAILS ? (
-                                      <RenderErrorBoundary
-                                        fallback={
-                                          <Box
-                                            component="img"
-                                            src={charm.thumbnail_url}
-                                            alt={charm.name}
-                                            onError={(event) => {
-                                              const img = event.currentTarget;
-                                              img.onerror = null;
-                                              img.src = IMAGE_FALLBACK_SRC;
-                                            }}
-                                            sx={{
-                                              width: '100%',
-                                              height: '100%',
-                                              objectFit: 'contain',
-                                              display: 'block',
-                                              bgcolor: '#f5f5f5',
-                                            }}
-                                          />
-                                        }
-                                      >
-                                        <CharmModelThumbnail modelUrl={charm.model_url} />
-                                      </RenderErrorBoundary>
-                                    ) : (
-                                      <Box
-                                        component="img"
-                                        src={charm.thumbnail_url}
-                                        alt={charm.name}
-                                        onError={(event) => {
-                                          const img = event.currentTarget;
-                                          img.onerror = null;
-                                          img.src = IMAGE_FALLBACK_SRC;
-                                        }}
-                                        sx={{
-                                          width: '100%',
-                                          height: '100%',
-                                          objectFit: 'contain',
-                                          display: 'block',
-                                          bgcolor: '#f5f5f5',
-                                        }}
-                                      />
-                                    )}
-                                  </Box>
-                                  <motion.div
-                                    style={{ position: 'absolute', top: 6, right: 6, zIndex: 2 }}
-                                    whileHover={{ scale: 1.18 }}
-                                    whileTap={{ scale: 0.9 }}
-                                  >
-                                    <IconButton
-                                      onClick={() => assignCharmToSlot(charm)}
-                                      size="small"
-                                      aria-label={`Add ${charm.name}`}
-                                      sx={{
-                                        width: 26,
-                                        height: 26,
-                                        bgcolor: '#333333',
-                                        color: '#ffffff',
-                                        borderRadius: '50%',
-                                        '&:hover': { bgcolor: '#111111' },
-                                        boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
-                                      }}
-                                    >
-                                      <AddRoundedIcon sx={{ fontSize: 14 }} />
-                                    </IconButton>
-                                  </motion.div>
-                                </Box>
-                                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontWeight: 400, lineHeight: 1.3, fontSize: '0.7rem', color: '#333333', mb: 0.25 }}>
-                                  {charm.name}
-                                </Typography>
-                                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontWeight: 400, fontSize: '0.75rem', color: '#333333' }}>
-                                  €{charm.price.toFixed(0)}
-                                </Typography>
-                              </CardContent>
-                            </Card>
-                          </motion.div>
+                    <Stack direction="row" spacing={0.8} sx={{ mb: 1.2, flexWrap: 'wrap', rowGap: 0.8 }}>
+                      {filterOptions.map((option) => {
+                        const active = selectedFilter === option.value;
+                        return (
+                          <Chip
+                            key={option.value}
+                            label={option.label}
+                            size="small"
+                            onClick={() => setSelectedFilter(option.value)}
+                            sx={{
+                              bgcolor: active ? '#333333' : 'transparent',
+                              color: active ? '#ffffff' : '#555555',
+                              borderRadius: '4px',
+                              fontFamily: '"SpaceMono", monospace',
+                              fontWeight: 400,
+                              fontSize: '0.7rem',
+                              height: 28,
+                              '& .MuiChip-label': { px: 1.2 },
+                              '&:hover': { bgcolor: active ? '#111' : '#f0f0f0' },
+                            }}
+                          />
+                        );
+                      })}
+                    </Stack>
+
+                    <Stack direction="row" alignItems="center" sx={{ mb: 1.2 }}>
+                      <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.66rem', color: '#777' }}>
+                        {filteredCharms.length} charm{filteredCharms.length === 1 ? '' : 's'} shown
+                      </Typography>
+                      <Box sx={{ flex: 1 }} />
+                      <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.66rem', color: '#999' }}>
+                        Click a charm to place it in slot {selectedSlot + 1}
+                      </Typography>
+                    </Stack>
+                    <Divider sx={{ mb: 1.2, borderColor: '#ebebeb' }} />
+
+                    <Box sx={{ overflowY: { xs: 'visible', md: 'auto' }, overflowX: 'hidden', flex: { xs: 'none', md: 1 }, minHeight: 0 }}>
+                      {loading && charms.length === 0 ? (
+                        <Box sx={{ py: 6, textAlign: 'center' }}>
+                          <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>
+                            Loading charms...
+                          </Typography>
+                        </Box>
+                      ) : filteredCharms.length === 0 ? (
+                        <Box sx={{ py: 6, textAlign: 'center' }}>
+                          <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '0.95rem', color: '#333', mb: 0.6 }}>
+                            No matches found
+                          </Typography>
+                          <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>
+                            Try a different search term or filter.
+                          </Typography>
+                        </Box>
+                      ) : (
+                        <Grid container spacing={1.2} sx={{ width: '100%', m: 0 }}>
+                          {filteredCharms.map((charm, index) => (
+                            <Grid key={charm.id} size={{ xs: 6, sm: 4, md: 6, lg: 4 }}>
+                              <motion.div
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ ...SPRING, delay: index * 0.025 }}
+                              >
+                                <CharmCard charm={charm} index={index} onAdd={assignCharmToSlot} />
+                              </motion.div>
+                            </Grid>
+                          ))}
                         </Grid>
-                      ))}
-                    </Grid>
+                      )}
+                    </Box>
                   </Box>
-                </Box>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
+                </motion.div>
+              )}
+            </AnimatePresence>
+          )}
         </Paper>
       </Box>
     </>
