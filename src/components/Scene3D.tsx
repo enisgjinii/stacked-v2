@@ -15,14 +15,16 @@ const MODEL_URL = '/models/shapr3d-export-feb-23-2026.glb';
 
 const HIDDEN_MESHES = new Set(['mesh_2', 'mesh_3', 'mesh_4', 'mesh_5', 'mesh_7', 'mesh_9']);
 
-const SLOT_ANCHOR: Record<number, string> = {
-  0: 'mesh_2',
-  1: 'mesh_3',
-  2: 'mesh_4',
-  3: 'mesh_5',
-  4: 'mesh_7',
-  5: 'mesh_9',
+const DEFAULT_LAYOUT_ORDER = ['mesh_7', 'mesh_4', 'mesh_2', 'mesh_3', 'mesh_5', 'mesh_9'] as const;
+const LAYOUT_BY_COUNT: Record<number, readonly string[]> = {
+  1: ['mesh_7'],
+  2: ['mesh_4', 'mesh_2'],
+  3: ['mesh_7', 'mesh_4', 'mesh_2'],
+  4: ['mesh_7', 'mesh_4', 'mesh_2', 'mesh_3'],
+  5: ['mesh_7', 'mesh_4', 'mesh_2', 'mesh_3', 'mesh_5'],
+  6: ['mesh_7', 'mesh_4', 'mesh_2', 'mesh_3', 'mesh_5', 'mesh_9'],
 };
+const REFERENCE_MESH_NAME = 'mesh_7';
 
 const DEFAULT_MODEL_ROTATION: [number, number, number] = [0.0, -0.3, 0.0];
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 0.05, 4.4];
@@ -115,14 +117,26 @@ function SlotAnchorHotspot({ anchor, isSelected, onClick }: { anchor: AnchorInfo
   );
 }
 
-function CharmOnBand({ modelUrl, anchor }: { modelUrl: string; anchor: AnchorInfo }) {
+function getLayoutMeshNames(count: number) {
+  return LAYOUT_BY_COUNT[count] ?? DEFAULT_LAYOUT_ORDER.slice(0, Math.max(0, Math.min(count, DEFAULT_LAYOUT_ORDER.length)));
+}
+
+function CharmOnBand({
+  modelUrl,
+  targetPosition,
+  referenceAnchor,
+}: {
+  modelUrl: string;
+  targetPosition: [number, number, number];
+  referenceAnchor: AnchorInfo;
+}) {
   const { scene } = useGLTF(modelUrl);
   const groupRef = useRef<Group>(null);
 
   const { model, charmScale, offset, quaternion } = useMemo(() => {
     const prepared = prepareCharmModel(scene);
     const mountLength = Math.max(prepared.mountSize.x, prepared.mountSize.y, prepared.mountSize.z) || 1;
-    const targetSize = anchor.size * 0.94;
+    const targetSize = referenceAnchor.size * 0.94;
     const scale = targetSize / mountLength;
 
     return {
@@ -133,9 +147,9 @@ function CharmOnBand({ modelUrl, anchor }: { modelUrl: string; anchor: AnchorInf
         -prepared.mountCenter.y * scale,
         -prepared.mountCenter.z * scale,
       ] as [number, number, number],
-      quaternion: buildQuaternion(prepared.mountBasis, anchor.basis),
+      quaternion: buildQuaternion(prepared.mountBasis, referenceAnchor.basis),
     };
-  }, [scene, anchor]);
+  }, [scene, referenceAnchor]);
 
   const scaleProgress = useRef(0);
 
@@ -156,7 +170,7 @@ function CharmOnBand({ modelUrl, anchor }: { modelUrl: string; anchor: AnchorInf
   });
 
   return (
-    <group position={anchor.position} quaternion={quaternion}>
+    <group position={targetPosition} quaternion={quaternion}>
       <group ref={groupRef} scale={0} position={offset}>
         <primitive object={model} dispose={null} />
       </group>
@@ -177,7 +191,7 @@ function ConfiguratorModel({
 
   const { model, scale, centeredPosition, anchors } = useMemo(() => {
     const cloned = scene.clone(true);
-    const anchorMap: Record<number, AnchorInfo> = {};
+    const anchorMap: Record<string, AnchorInfo> = {};
 
     cloned.traverse((object) => {
       const mesh = object as Mesh;
@@ -217,7 +231,7 @@ function ConfiguratorModel({
     const braceletBox = new Box3().setFromObject(cloned);
     const braceletCenter = braceletBox.getCenter(new Vector3());
 
-    Object.entries(SLOT_ANCHOR).forEach(([slotKey, meshName]) => {
+    HIDDEN_MESHES.forEach((meshName) => {
       const slotMesh = cloned.getObjectByName(meshName) as Mesh | undefined;
       if (!slotMesh?.isMesh) {
         return;
@@ -239,7 +253,7 @@ function ConfiguratorModel({
       const center = boundingBox.getCenter(new Vector3());
       const size = boundingBox.getSize(new Vector3());
 
-      anchorMap[Number(slotKey)] = {
+      anchorMap[meshName] = {
         position: [center.x, center.y, center.z],
         size: Math.max(size.x, size.y, size.z),
         basis: createAnchorBasis(axis, center, braceletCenter),
@@ -263,35 +277,47 @@ function ConfiguratorModel({
     <group scale={scale} position={centeredPosition} rotation={DEFAULT_MODEL_ROTATION}>
       <primitive object={model} dispose={null} />
 
-      {Object.entries(anchors).map(([slotIndex, anchor]) => {
-        const position = Number(slotIndex);
+      {Object.entries(anchors).map(([meshName, anchor]) => {
+        const isSelected = getLayoutMeshNames(Math.max(1, slots.filter((slot) => slot.charm).length)).includes(meshName);
 
         return (
           <SlotAnchorHotspot
-            key={`anchor-${position}`}
+            key={`anchor-${meshName}`}
             anchor={anchor}
-            isSelected={selectedSlot === position}
-            onClick={() => onSlotClick(position)}
+            isSelected={isSelected && selectedSlot !== null}
+            onClick={() => onSlotClick(selectedSlot ?? 0)}
           />
         );
       })}
 
-      {slots.map((slot) => {
-        if (!slot.charm) {
+      {(() => {
+        const filledSlots = slots.filter((slot) => slot.charm !== null);
+        const layoutMeshNames = getLayoutMeshNames(filledSlots.length);
+        const referenceAnchor = anchors[REFERENCE_MESH_NAME] ?? anchors[layoutMeshNames[0]];
+
+        if (!referenceAnchor) {
           return null;
         }
 
-        const anchor = anchors[slot.position];
-        if (!anchor) {
-          return null;
-        }
+        return filledSlots.map((slot, index) => {
+          const targetMeshName = layoutMeshNames[index];
+          const targetAnchor = targetMeshName ? anchors[targetMeshName] : null;
 
-        return (
-          <Suspense key={`charm-${slot.position}-${slot.charm.id}`} fallback={null}>
-            <CharmOnBand modelUrl={slot.charm.model_url} anchor={anchor} />
-          </Suspense>
-        );
-      })}
+          if (!targetAnchor || !slot.charm) {
+            return null;
+          }
+
+          return (
+            <Suspense key={`charm-${slot.position}-${slot.charm.id}`} fallback={null}>
+              <CharmOnBand
+                modelUrl={slot.charm.model_url}
+                targetPosition={targetAnchor.position}
+                referenceAnchor={referenceAnchor}
+              />
+            </Suspense>
+          );
+        });
+      })()}
     </group>
   );
 }

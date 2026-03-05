@@ -1,0 +1,294 @@
+{
+  "files": {
+    "BASKETBALL FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "BOXING FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "CAMERA FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2",
+        "3": "mesh_3",
+        "4": "mesh_4"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2",
+        "3": "node_3",
+        "4": "node_4"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "CHERRY FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2",
+        "3": "mesh_3"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2",
+        "3": "node_3"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "CLOVER FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "CREDIT CARD FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2",
+        "3": "mesh_3"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2",
+        "3": "node_3"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "F1 FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2",
+        "3": "mesh_3"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2",
+        "3": "node_3"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "FLOWER FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2",
+        "3": "mesh_3",
+        "4": "mesh_4"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2",
+        "3": "node_3",
+        "4": "node_4"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "FOOTBALL FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "GOLF BALL FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "HEART FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "HORSE FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2",
+        "3": "mesh_3",
+        "4": "mesh_4",
+        "5": "mesh_5"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2",
+        "3": "node_3",
+        "4": "node_4",
+        "5": "node_5"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "LADYBUG FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2",
+        "3": "mesh_3",
+        "4": "mesh_4"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2",
+        "3": "node_3",
+        "4": "node_4"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "MATCHA FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2",
+        "3": "mesh_3",
+        "4": "mesh_4"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2",
+        "3": "node_3",
+        "4": "node_4"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "PADEL FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "PALM TREE FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2",
+        "3": "mesh_3",
+        "4": "mesh_4"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2",
+        "3": "node_3",
+        "4": "node_4"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "PASSPORT FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2",
+        "3": "mesh_3"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2",
+        "3": "node_3"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "STAR FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "TENNIS BALL FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    },
+    "TENNIS RACKET FINAL.glb": {
+      "meshByIndex": {
+        "0": "mesh_0",
+        "1": "mesh_1",
+        "2": "mesh_2",
+        "3": "mesh_3"
+      },
+      "nodeByIndex": {
+        "0": "node_0",
+        "1": "node_1",
+        "2": "node_2",
+        "3": "node_3"
+      },
+      "notes": "Replace values with desired names. Keep indexes unchanged."
+    }
+  }
+}

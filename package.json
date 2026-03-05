@@ -8,7 +8,9 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json"
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
+    "glb:inspect": "node scripts/glb-mesh-tools.mjs inspect --dir \"public/models/Final Charms\" --json glb-mesh-report.json --template glb-rename-map.template.json",
+    "glb:rename": "node scripts/glb-mesh-tools.mjs rename --dir \"public/models/Final Charms\" --map glb-rename-map.json --out-dir \"public/models/Final Charms/renamed\""
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
