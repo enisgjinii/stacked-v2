@@ -1,10 +1,9 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { ContactShadows, Environment, OrbitControls, TransformControls, useGLTF } from '@react-three/drei';
+import { ContactShadows, Environment, OrbitControls, useGLTF } from '@react-three/drei';
 import {
   Box3,
   DoubleSide,
-  Group,
   Mesh,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
@@ -127,16 +126,8 @@ function readStoredPlacements(): SlotPlacementMap {
   }
 }
 
-function roundValue(value: number, digits = 6) {
-  return Number(value.toFixed(digits));
-}
-
 function degreesToRadians(value: number) {
   return (value * Math.PI) / 180;
-}
-
-function radiansToDegrees(value: number) {
-  return (value * 180) / Math.PI;
 }
 
 function enhanceModelMaterial(mesh: Mesh) {
@@ -196,20 +187,14 @@ function SlotPlacementObject({
   placement,
   modelUrl,
   active,
-  transformMode,
-  onPlacementChange,
   onSelectSlot,
 }: {
   slot: BraceletSlotConfig;
   placement: SlotPlacement;
   modelUrl: string | null;
   active: boolean;
-  transformMode: 'translate' | 'rotate' | 'scale';
-  onPlacementChange: (slotIndex: number, nextPlacement: SlotPlacement) => void;
   onSelectSlot: (position: number) => void;
 }) {
-  const placementRef = useRef<Group>(null);
-
   const placementPosition = [
     placement.x,
     placement.y,
@@ -221,30 +206,8 @@ function SlotPlacementObject({
     degreesToRadians(placement.ry),
     degreesToRadians(placement.rz),
   ] as [number, number, number];
-
-  const handleObjectChange = () => {
-    if (!placementRef.current) {
-      return;
-    }
-
-    const nextPosition = placementRef.current.position;
-    const nextRotation = placementRef.current.rotation;
-    const uniformScale = (placementRef.current.scale.x + placementRef.current.scale.y + placementRef.current.scale.z) / 3;
-
-    onPlacementChange(slot.index, {
-      x: roundValue(nextPosition.x),
-      y: roundValue(nextPosition.y),
-      z: roundValue(nextPosition.z - slot.normalOffset),
-      rx: roundValue(radiansToDegrees(nextRotation.x), 3),
-      ry: roundValue(radiansToDegrees(nextRotation.y), 3),
-      rz: roundValue(radiansToDegrees(nextRotation.z), 3),
-      scale: roundValue(Math.max(0.1, uniformScale), 4),
-    });
-  };
-
   const placementNode = (
     <group
-      ref={placementRef}
       position={placementPosition}
       rotation={placementRotation}
       scale={[placement.scale, placement.scale, placement.scale]}
@@ -300,21 +263,7 @@ function SlotPlacementObject({
         </mesh>
       ) : null}
 
-      {modelUrl ? (
-        <>
-          {active ? (
-            <TransformControls
-              mode={transformMode}
-              space="local"
-              size={0.52}
-              showZ={transformMode !== 'translate'}
-              onObjectChange={handleObjectChange}
-            >
-              {placementNode}
-            </TransformControls>
-          ) : placementNode}
-        </>
-      ) : null}
+      {modelUrl ? placementNode : null}
     </group>
   );
 }
@@ -323,16 +272,12 @@ function ConfiguratorModel({
   slots,
   selectedSlot,
   placements,
-  transformMode,
-  onPlacementChange,
   onSlotClick,
   bandModelUrl,
 }: {
   slots: SlotCharm[];
   selectedSlot: number | null;
   placements: SlotPlacementMap;
-  transformMode: 'translate' | 'rotate' | 'scale';
-  onPlacementChange: (slotIndex: number, nextPlacement: SlotPlacement) => void;
   onSlotClick: (position: number) => void;
   bandModelUrl: string;
 }) {
@@ -379,8 +324,6 @@ function ConfiguratorModel({
               placement={getPlacement(slotConfig.index, placements)}
               modelUrl={slotCharm?.model_url ?? null}
               active={selectedSlot === slotConfig.index}
-              transformMode={transformMode}
-              onPlacementChange={onPlacementChange}
               onSelectSlot={onSlotClick}
             />
           </Suspense>
@@ -425,7 +368,6 @@ export function Scene3D({
   mobileOptimized = false,
 }: Scene3DProps) {
   const [placements, setPlacements] = useState<SlotPlacementMap>(() => readStoredPlacements());
-  const [transformMode, setTransformMode] = useState<'translate' | 'rotate' | 'scale'>('translate');
   const [positionStep, setPositionStep] = useState(0.002);
   const [rotationStep, setRotationStep] = useState(10);
   const [scaleStep, setScaleStep] = useState(0.05);
@@ -581,8 +523,6 @@ export function Scene3D({
             slots={slots}
             selectedSlot={selectedSlot}
             placements={placements}
-            transformMode={transformMode}
-            onPlacementChange={updatePlacement}
             onSlotClick={onSlotClick}
             bandModelUrl={bandModelUrl}
           />
@@ -625,32 +565,8 @@ export function Scene3D({
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-neutral-500">3D Debug</p>
           <p className="mt-1 text-sm text-neutral-800">Slot {activeSlotIndex + 1} local placement</p>
           <p className="mt-1 text-xs text-neutral-500">
-            The inputs are here. Drag with the gizmo or type values directly, then copy the JSON box.
+            Use the inputs to fine tune each charm and copy the JSON box when you are done.
           </p>
-
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              className={`rounded-xl px-2 py-2 text-xs font-medium transition ${transformMode === 'translate' ? 'bg-neutral-900 text-white' : 'border border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'}`}
-              onClick={() => setTransformMode('translate')}
-            >
-              Move
-            </button>
-            <button
-              type="button"
-              className={`rounded-xl px-2 py-2 text-xs font-medium transition ${transformMode === 'rotate' ? 'bg-neutral-900 text-white' : 'border border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'}`}
-              onClick={() => setTransformMode('rotate')}
-            >
-              Rotate
-            </button>
-            <button
-              type="button"
-              className={`rounded-xl px-2 py-2 text-xs font-medium transition ${transformMode === 'scale' ? 'bg-neutral-900 text-white' : 'border border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'}`}
-              onClick={() => setTransformMode('scale')}
-            >
-              Scale
-            </button>
-          </div>
 
           <div className="mt-3 grid grid-cols-3 gap-2">
             <DebugInput label="Pos Step" value={positionStep} step={0.0005} onChange={setPositionStep} />
@@ -745,7 +661,7 @@ export function Scene3D({
           </button>
 
           <p className="mt-2 text-[11px] text-neutral-500">
-            Click a gray slot marker to switch slots in 3D. In `Move` mode the gizmo stays on the local slot plane.
+            Click a gray slot marker to switch slots in 3D.
           </p>
           <p className="mt-1 text-[11px] text-neutral-500">
             {copyState === 'copied' ? 'Copied to clipboard.' : copyState === 'failed' ? 'Clipboard copy failed. You can still copy from the JSON box.' : 'The input panel is fixed at the top-left of the preview.'}
