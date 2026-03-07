@@ -24,6 +24,7 @@ import CloseFullscreenRoundedIcon from '@mui/icons-material/CloseFullscreenRound
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
 import RemoveRoundedIcon from '@mui/icons-material/RemoveRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
+import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import ShoppingCartRoundedIcon from '@mui/icons-material/ShoppingCartRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
@@ -40,6 +41,7 @@ const SLOT_COUNT = 6;
 const MAX_ACTIVE_3D_THUMBNAILS = 8;
 const IMAGE_FALLBACK_SRC = '/images/logo.png';
 const CONFIG_STORAGE_KEY = 'stacked-configurator-config';
+const CONFIG_QUERY_PARAM = 'stack';
 const SPRING = { type: 'spring', stiffness: 240, damping: 32, mass: 0.8 } as const;
 
 interface ConfigSnapshot {
@@ -53,6 +55,11 @@ interface PersistedConfigSnapshot {
     charmId: string | null;
   }>;
   selectedSlot: number;
+}
+
+interface UrlSnapshotResult {
+  snapshot: ConfigSnapshot;
+  missingCharmIds: string[];
 }
 
 interface ConfiguratorHistoryState {
@@ -94,6 +101,10 @@ function createEmptySnapshot(): ConfigSnapshot {
     slots: createEmptySlots(),
     selectedSlot: 0,
   };
+}
+
+function getDefaultSelectedSlot(slots: SlotCharm[]): number {
+  return slots.find((slot) => slot.charm === null)?.position ?? 0;
 }
 
 function getNextSelectableSlot(slots: SlotCharm[], currentPosition: number): number {
@@ -165,6 +176,95 @@ function readPersistedSnapshot(charmsById: Map<string, Charm>): ConfigSnapshot |
     };
   } catch {
     return null;
+  }
+}
+
+function serializeSnapshotToUrl(snapshot: ConfigSnapshot): string {
+  return snapshot.slots.map((slot) => slot.charm?.id ?? '').join(',');
+}
+
+function buildShareUrl(snapshot: ConfigSnapshot): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const url = new URL(window.location.href);
+  const serialized = serializeSnapshotToUrl(snapshot);
+
+  if (snapshot.slots.every((slot) => slot.charm === null)) {
+    url.searchParams.delete(CONFIG_QUERY_PARAM);
+  } else {
+    url.searchParams.set(CONFIG_QUERY_PARAM, serialized);
+  }
+
+  return url.toString();
+}
+
+function readUrlSnapshot(charmsById: Map<string, Charm>): UrlSnapshotResult | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const serialized = new URLSearchParams(window.location.search).get(CONFIG_QUERY_PARAM);
+  if (serialized === null) {
+    return null;
+  }
+
+  const charmIds = serialized.split(',').slice(0, SLOT_COUNT).map((value) => value.trim());
+  const missingCharmIds: string[] = [];
+  const restoredSlots = createEmptySlots().map((slot) => {
+    const charmId = charmIds[slot.position];
+
+    if (!charmId) {
+      return slot;
+    }
+
+    const charm = charmsById.get(charmId) ?? null;
+    if (!charm) {
+      missingCharmIds.push(charmId);
+    }
+
+    return {
+      position: slot.position,
+      charm,
+    };
+  });
+
+  return {
+    snapshot: {
+      slots: restoredSlots,
+      selectedSlot: getDefaultSelectedSlot(restoredSlots),
+    },
+    missingCharmIds,
+  };
+}
+
+async function copyTextToClipboard(value: string) {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(value);
+    return;
+  }
+
+  if (typeof document === 'undefined') {
+    throw new Error('Clipboard unavailable.');
+  }
+
+  const textarea = document.createElement('textarea');
+  textarea.value = value;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  textarea.style.pointerEvents = 'none';
+
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.select();
+
+  const copied = document.execCommand('copy');
+  document.body.removeChild(textarea);
+
+  if (!copied) {
+    throw new Error('Clipboard unavailable.');
   }
 }
 
@@ -414,6 +514,9 @@ export function MaterialConfigurator({
   const [hasHydratedConfig, setHasHydratedConfig] = useState(false);
   const [isSubmittingCart, setIsSubmittingCart] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const [shareFeedbackIsError, setShareFeedbackIsError] = useState(false);
+  const [initialConfigNotice, setInitialConfigNotice] = useState<string | null>(null);
   const isMobile = useMediaQuery('(max-width:899px)');
 
   const slots = state.present.slots;
@@ -437,9 +540,21 @@ export function MaterialConfigurator({
       return;
     }
 
-    const persisted = readPersistedSnapshot(charmsById);
-    if (persisted) {
-      dispatch({ type: 'hydrate', snapshot: persisted });
+    const sharedSnapshot = readUrlSnapshot(charmsById);
+    if (sharedSnapshot) {
+      dispatch({ type: 'hydrate', snapshot: sharedSnapshot.snapshot });
+
+      if (sharedSnapshot.missingCharmIds.length > 0) {
+        setInitialConfigNotice(
+          `${sharedSnapshot.missingCharmIds.length} charm${sharedSnapshot.missingCharmIds.length === 1 ? '' : 's'} from this link ` +
+          `${sharedSnapshot.missingCharmIds.length === 1 ? 'is' : 'are'} not available in the current collection.`
+        );
+      }
+    } else {
+      const persisted = readPersistedSnapshot(charmsById);
+      if (persisted) {
+        dispatch({ type: 'hydrate', snapshot: persisted });
+      }
     }
 
     setHasHydratedConfig(true);
@@ -452,6 +567,32 @@ export function MaterialConfigurator({
 
     window.localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(serializeSnapshot(state.present)));
   }, [hasHydratedConfig, state.present]);
+
+  useEffect(() => {
+    if (!hasHydratedConfig || typeof window === 'undefined') {
+      return;
+    }
+
+    const nextUrl = buildShareUrl(state.present);
+    if (!nextUrl || nextUrl === window.location.href) {
+      return;
+    }
+
+    window.history.replaceState(window.history.state, '', nextUrl);
+  }, [hasHydratedConfig, state.present]);
+
+  useEffect(() => {
+    if (!shareFeedback) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setShareFeedback(null);
+      setShareFeedbackIsError(false);
+    }, 2400);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [shareFeedback]);
 
   const filterOptions = useMemo(() => {
     const categories = Array.from(new Set(charms.map((charm) => charm.category))).sort();
@@ -508,6 +649,24 @@ export function MaterialConfigurator({
 
   const resetAll = () => {
     dispatch({ type: 'reset' });
+  };
+
+  const shareCurrentConfiguration = async () => {
+    const shareUrl = buildShareUrl(state.present);
+    if (!shareUrl) {
+      setShareFeedback('Share unavailable');
+      setShareFeedbackIsError(true);
+      return;
+    }
+
+    try {
+      await copyTextToClipboard(shareUrl);
+      setShareFeedback('Link copied');
+      setShareFeedbackIsError(false);
+    } catch {
+      setShareFeedback('Copy failed');
+      setShareFeedbackIsError(true);
+    }
   };
 
   const addAllToCart = () => {
@@ -908,6 +1067,28 @@ export function MaterialConfigurator({
               >
                 STACKED
               </Typography>
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={() => {
+                  void shareCurrentConfiguration();
+                }}
+                disabled={selectedCount === 0}
+                startIcon={<ShareRoundedIcon sx={{ fontSize: 14 }} />}
+                sx={{
+                  borderRadius: '4px',
+                  fontSize: '0.68rem',
+                  px: 1,
+                  py: 0.3,
+                  minHeight: 0,
+                  borderColor: shareFeedbackIsError ? '#b42318' : shareFeedback ? '#166534' : '#cccccc',
+                  color: shareFeedbackIsError ? '#b42318' : shareFeedback ? '#166534' : '#333333',
+                  fontFamily: '"SpaceMono", monospace',
+                  '&:hover': { borderColor: shareFeedbackIsError ? '#b42318' : '#999', bgcolor: 'transparent' },
+                }}
+              >
+                {shareFeedback ?? 'Share link'}
+              </Button>
               {!usesExternalCart && (
                 <Button
                   size="small"
@@ -969,8 +1150,20 @@ export function MaterialConfigurator({
                 mb: 1.2,
               }}
             >
-              Editing slot {selectedSlot + 1}. Your configuration is saved automatically on this device.
+              Editing slot {selectedSlot + 1}. Your configuration is saved automatically on this device and can be shared by link.
             </Typography>
+            {initialConfigNotice ? (
+              <Typography
+                sx={{
+                  fontFamily: '"SpaceMono", monospace',
+                  fontSize: '0.62rem',
+                  color: '#b42318',
+                  mb: 1,
+                }}
+              >
+                {initialConfigNotice}
+              </Typography>
+            ) : null}
 
             <motion.div
               layout
