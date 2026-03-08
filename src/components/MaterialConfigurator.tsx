@@ -7,7 +7,6 @@ import {
   Chip,
   CssBaseline,
   Divider,
-  Drawer,
   Grid,
   IconButton,
   Paper,
@@ -22,23 +21,18 @@ import ClearRoundedIcon from '@mui/icons-material/ClearRounded';
 import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded';
 import CloseFullscreenRoundedIcon from '@mui/icons-material/CloseFullscreenRounded';
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
-import RemoveRoundedIcon from '@mui/icons-material/RemoveRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
-import ShoppingCartRoundedIcon from '@mui/icons-material/ShoppingCartRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Charm, SlotCharm } from '../types/database';
 import { useCharms } from '../hooks/useCharms';
-import { useCart } from '../hooks/useCart';
-import { Scene3D } from './Scene3D';
 import { RenderErrorBoundary } from './RenderErrorBoundary';
-import { CharmModelThumbnail } from './CharmModelThumbnail';
+import { Scene3D } from './Scene3D';
 
 const SLOT_COUNT = 6;
-const MAX_ACTIVE_3D_THUMBNAILS = 8;
 const IMAGE_FALLBACK_SRC = '/images/logo.png';
 const CONFIG_STORAGE_KEY = 'stacked-configurator-config';
 const CONFIG_QUERY_PARAM = 'stack';
@@ -79,7 +73,6 @@ type ConfiguratorAction =
 
 interface CharmCardProps {
   charm: Charm;
-  index: number;
   compact?: boolean;
   onAdd: (charm: Charm) => void;
 }
@@ -87,8 +80,6 @@ interface CharmCardProps {
 interface MaterialConfiguratorProps {
   charmsOverride?: Charm[];
   loadingOverride?: boolean;
-  bandModelUrl?: string;
-  mobileOptimized3D?: boolean;
   addSelectionToCart?: (charms: Charm[]) => Promise<void>;
 }
 
@@ -367,7 +358,7 @@ function configuratorReducer(state: ConfiguratorHistoryState, action: Configurat
   }
 }
 
-function CharmCard({ charm, index, compact = false, onAdd }: CharmCardProps) {
+function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
   return (
     <Card
       sx={{
@@ -383,7 +374,7 @@ function CharmCard({ charm, index, compact = false, onAdd }: CharmCardProps) {
           <Box
             sx={{
               width: '100%',
-              height: compact ? 80 : { xs: 100, sm: 90 },
+              height: compact ? 124 : { xs: 172, sm: 156 },
               display: 'block',
               bgcolor: '#f5f5f5',
               borderRadius: '4px',
@@ -391,41 +382,19 @@ function CharmCard({ charm, index, compact = false, onAdd }: CharmCardProps) {
               overflow: 'hidden',
             }}
           >
-            {index < MAX_ACTIVE_3D_THUMBNAILS ? (
-              <RenderErrorBoundary
-                fallback={
-                  <Box
-                    component="img"
-                    src={charm.thumbnail_url}
-                    alt={charm.name}
-                    onError={(event) => applyImageFallback(event.currentTarget)}
-                    sx={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'contain',
-                      display: 'block',
-                      bgcolor: '#f5f5f5',
-                    }}
-                  />
-                }
-              >
-                <CharmModelThumbnail modelUrl={charm.model_url} />
-              </RenderErrorBoundary>
-            ) : (
-              <Box
-                component="img"
-                src={charm.thumbnail_url}
-                alt={charm.name}
-                onError={(event) => applyImageFallback(event.currentTarget)}
-                sx={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'contain',
-                  display: 'block',
-                  bgcolor: '#f5f5f5',
-                }}
-              />
-            )}
+            <Box
+              component="img"
+              src={charm.thumbnail_url}
+              alt={charm.name}
+              onError={(event) => applyImageFallback(event.currentTarget)}
+              sx={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+                bgcolor: '#f5f5f5',
+              }}
+            />
           </Box>
           <motion.div
             style={{ position: 'absolute', top: compact ? 4 : 6, right: compact ? 4 : 6, zIndex: 2 }}
@@ -483,23 +452,11 @@ function CharmCard({ charm, index, compact = false, onAdd }: CharmCardProps) {
 export function MaterialConfigurator({
   charmsOverride,
   loadingOverride,
-  bandModelUrl,
-  mobileOptimized3D = false,
   addSelectionToCart,
 }: MaterialConfiguratorProps) {
   const { charms: fetchedCharms, loading: fetchedLoading } = useCharms();
-  const {
-    cartItems,
-    addToCart,
-    removeFromCart,
-    updateQuantity,
-    clearCart,
-    total: cartTotal,
-    itemCount,
-  } = useCart();
   const charms = charmsOverride ?? fetchedCharms;
   const loading = loadingOverride ?? fetchedLoading;
-  const usesExternalCart = typeof addSelectionToCart === 'function';
 
   const [state, dispatch] = useReducer(configuratorReducer, undefined, () => ({
     past: [],
@@ -510,7 +467,6 @@ export function MaterialConfigurator({
   const [selectedFilter, setSelectedFilter] = useState('all');
   const [isFullView, setIsFullView] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [hasHydratedConfig, setHasHydratedConfig] = useState(false);
   const [isSubmittingCart, setIsSubmittingCart] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
@@ -521,13 +477,13 @@ export function MaterialConfigurator({
 
   const slots = state.present.slots;
   const selectedSlot = state.present.selectedSlot;
+  const selectedSlotCharm = slots[selectedSlot]?.charm ?? null;
   const charmsById = useMemo(() => new Map(charms.map((charm) => [charm.id, charm])), [charms]);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsFullView(false);
-        setCartDrawerOpen(false);
       }
     };
 
@@ -676,28 +632,22 @@ export function MaterialConfigurator({
       return;
     }
 
-    if (usesExternalCart && addSelectionToCart) {
-      setCartError(null);
-      setIsSubmittingCart(true);
-
-      void addSelectionToCart(selectedCharms)
-        .catch((error: unknown) => {
-          setCartError(error instanceof Error ? error.message : 'Unable to add charms to cart right now.');
-        })
-        .finally(() => {
-          setIsSubmittingCart(false);
-        });
+    if (!addSelectionToCart) {
+      setCartError('Cart action is unavailable in this view.');
       return;
     }
 
-    selectedCharms.forEach((charm) => {
-      addToCart(charm);
-    });
+    setCartError(null);
+    setIsSubmittingCart(true);
 
-    setCartDrawerOpen(true);
+    void addSelectionToCart(selectedCharms)
+      .catch((error: unknown) => {
+        setCartError(error instanceof Error ? error.message : 'Unable to add charms to cart right now.');
+      })
+      .finally(() => {
+        setIsSubmittingCart(false);
+      });
   };
-
-  const cartDrawerAnchor = isMobile ? 'bottom' : 'right';
 
   return (
     <>
@@ -732,23 +682,31 @@ export function MaterialConfigurator({
               </Button>
             </Box>
             <Box sx={{ flex: 1, px: 1.5, pb: 2 }}>
-              <RenderErrorBoundary
-                fallback={
-                  <Box sx={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', p: 2 }}>
-                    <Typography variant="body2" color="text.secondary" align="center">
-                      3D preview unavailable in this browser.
-                    </Typography>
-                  </Box>
-                }
+              <Box
+                sx={{
+                  width: '100%',
+                  height: '100%',
+                  borderRadius: 4,
+                  bgcolor: '#f2f2f2',
+                  display: 'grid',
+                  placeItems: 'center',
+                  p: 2,
+                }}
               >
-                <Scene3D
-                  slots={slots}
-                  selectedSlot={selectedSlot}
-                  onSlotClick={(position) => dispatch({ type: 'select_slot', position })}
-                  bandModelUrl={bandModelUrl}
-                  mobileOptimized={mobileOptimized3D}
-                />
-              </RenderErrorBoundary>
+                {selectedSlotCharm ? (
+                  <Box
+                    component="img"
+                    src={selectedSlotCharm.thumbnail_url}
+                    alt={selectedSlotCharm.name}
+                    onError={(event) => applyImageFallback(event.currentTarget)}
+                    sx={{ width: '100%', height: '100%', objectFit: 'contain', maxWidth: 520 }}
+                  />
+                ) : (
+                  <Typography variant="body2" color="text.secondary" align="center">
+                    Select a charm to preview it.
+                  </Typography>
+                )}
+              </Box>
             </Box>
           </motion.div>
         )}
@@ -877,9 +835,9 @@ export function MaterialConfigurator({
                 </Box>
               ) : (
                 <Grid container spacing={1.2} sx={{ width: '100%', m: 0 }}>
-                  {filteredCharms.map((charm, index) => (
+                  {filteredCharms.map((charm) => (
                     <Grid key={charm.id} size={{ xs: 4, sm: 4 }}>
-                      <CharmCard charm={charm} index={index} compact onAdd={assignCharmToSlot} />
+                      <CharmCard charm={charm} compact onAdd={assignCharmToSlot} />
                     </Grid>
                   ))}
                 </Grid>
@@ -887,157 +845,6 @@ export function MaterialConfigurator({
             </Box>
           </Box>
         </SwipeableDrawer>
-      )}
-
-      {!usesExternalCart && (
-        <Drawer
-          anchor={cartDrawerAnchor}
-          open={cartDrawerOpen}
-          onClose={() => setCartDrawerOpen(false)}
-          PaperProps={{
-            sx: {
-              width: { xs: '100%', sm: cartDrawerAnchor === 'right' ? 380 : '100%' },
-              maxWidth: '100%',
-              height: cartDrawerAnchor === 'bottom' ? 'min(82vh, 640px)' : '100%',
-              borderTopLeftRadius: cartDrawerAnchor === 'bottom' ? 16 : 0,
-              borderTopRightRadius: cartDrawerAnchor === 'bottom' ? 16 : 0,
-            },
-          }}
-        >
-          <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-          <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 2, py: 1.5, borderBottom: '1px solid #ececec' }}>
-            <ShoppingCartRoundedIcon sx={{ fontSize: 18, color: '#333' }} />
-            <Typography sx={{ flex: 1, fontFamily: '"Title", sans-serif', fontSize: '1rem', color: '#333' }}>
-              Cart
-            </Typography>
-            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>
-              {itemCount} item{itemCount === 1 ? '' : 's'}
-            </Typography>
-            <IconButton size="small" onClick={() => setCartDrawerOpen(false)}>
-              <ClearRoundedIcon sx={{ fontSize: 18 }} />
-            </IconButton>
-          </Stack>
-
-          <Box sx={{ flex: 1, overflowY: 'auto', px: 2, py: 1.5 }}>
-            {cartItems.length === 0 ? (
-              <Box sx={{ py: 10, textAlign: 'center' }}>
-                <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '1rem', color: '#333', mb: 0.8 }}>
-                  Your cart is empty
-                </Typography>
-                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>
-                  Add charms from your configuration to keep them here.
-                </Typography>
-              </Box>
-            ) : (
-              <Stack spacing={1.2}>
-                {cartItems.map((item) => (
-                  <Box
-                    key={item.charm.id}
-                    sx={{
-                      border: '1px solid #ececec',
-                      borderRadius: '8px',
-                      p: 1.2,
-                      bgcolor: '#fff',
-                    }}
-                  >
-                    <Stack direction="row" spacing={1.2}>
-                      <Box
-                        component="img"
-                        src={item.charm.thumbnail_url}
-                        alt={item.charm.name}
-                        onError={(event) => applyImageFallback(event.currentTarget)}
-                        sx={{
-                          width: 64,
-                          height: 64,
-                          borderRadius: '6px',
-                          objectFit: 'cover',
-                          bgcolor: '#f5f5f5',
-                          flexShrink: 0,
-                        }}
-                      />
-                      <Box sx={{ minWidth: 0, flex: 1 }}>
-                        <Typography
-                          sx={{
-                            fontFamily: '"SpaceMono", monospace',
-                            fontSize: '0.72rem',
-                            color: '#333',
-                            mb: 0.4,
-                          }}
-                        >
-                          {item.charm.name}
-                        </Typography>
-                        <Typography
-                          sx={{
-                            fontFamily: '"SpaceMono", monospace',
-                            fontSize: '0.68rem',
-                            color: '#777',
-                            mb: 1,
-                          }}
-                        >
-                          €{item.charm.price.toFixed(2)} each
-                        </Typography>
-                        <Stack direction="row" alignItems="center" spacing={0.6}>
-                          <IconButton
-                            size="small"
-                            onClick={() => updateQuantity(item.charm.id, item.quantity - 1)}
-                            sx={{ bgcolor: '#f4f4f4', borderRadius: '4px' }}
-                          >
-                            <RemoveRoundedIcon sx={{ fontSize: 14 }} />
-                          </IconButton>
-                          <Typography sx={{ minWidth: 24, textAlign: 'center', fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem' }}>
-                            {item.quantity}
-                          </Typography>
-                          <IconButton
-                            size="small"
-                            onClick={() => updateQuantity(item.charm.id, item.quantity + 1)}
-                            sx={{ bgcolor: '#f4f4f4', borderRadius: '4px' }}
-                          >
-                            <AddRoundedIcon sx={{ fontSize: 14 }} />
-                          </IconButton>
-                          <Box sx={{ flex: 1 }} />
-                          <IconButton size="small" onClick={() => removeFromCart(item.charm.id)}>
-                            <ClearRoundedIcon sx={{ fontSize: 16, color: '#555' }} />
-                          </IconButton>
-                        </Stack>
-                      </Box>
-                    </Stack>
-                  </Box>
-                ))}
-              </Stack>
-            )}
-          </Box>
-
-          <Box sx={{ borderTop: '1px solid #ececec', px: 2, py: 1.5 }}>
-            <Stack direction="row" alignItems="center" sx={{ mb: 1.1 }}>
-              <Typography sx={{ flex: 1, fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#555' }}>
-                Subtotal
-              </Typography>
-              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '1rem', color: '#333' }}>
-                €{cartTotal.toFixed(2)}
-              </Typography>
-            </Stack>
-            <Button
-              fullWidth
-              variant="outlined"
-              disabled={cartItems.length === 0}
-              onClick={clearCart}
-              sx={{
-                borderRadius: '4px',
-                fontFamily: '"SpaceMono", monospace',
-                fontSize: '0.72rem',
-                borderColor: '#ccc',
-                color: '#333',
-                '&:hover': { borderColor: '#999', bgcolor: 'transparent' },
-              }}
-            >
-              Clear cart
-            </Button>
-            <Typography sx={{ mt: 1, fontFamily: '"SpaceMono", monospace', fontSize: '0.62rem', color: '#999', textAlign: 'center' }}>
-              Cart contents are saved locally in this demo.
-            </Typography>
-          </Box>
-          </Box>
-        </Drawer>
       )}
 
       <Box sx={{ p: { xs: 0, sm: 1, md: 1.5 }, bgcolor: '#f2f2f2', minHeight: '100dvh' }}>
@@ -1089,27 +896,6 @@ export function MaterialConfigurator({
               >
                 {shareFeedback ?? 'Share link'}
               </Button>
-              {!usesExternalCart && (
-                <Button
-                  size="small"
-                  variant="outlined"
-                  onClick={() => setCartDrawerOpen(true)}
-                  startIcon={<ShoppingCartRoundedIcon sx={{ fontSize: 14 }} />}
-                  sx={{
-                    borderRadius: '4px',
-                    fontSize: '0.68rem',
-                    px: 1,
-                    py: 0.3,
-                    minHeight: 0,
-                    borderColor: itemCount > 0 ? '#333333' : '#cccccc',
-                    color: '#333333',
-                    fontFamily: '"SpaceMono", monospace',
-                    '&:hover': { borderColor: '#999', bgcolor: 'transparent' },
-                  }}
-                >
-                  Cart {itemCount > 0 ? `(${itemCount})` : ''}
-                </Button>
-              )}
               <Button
                 size="small"
                 variant="outlined"
@@ -1185,23 +971,39 @@ export function MaterialConfigurator({
                   transition: 'height 0.4s ease',
                 }}
               >
-                <RenderErrorBoundary
-                  fallback={
-                    <Box sx={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', p: 2 }}>
-                      <Typography variant="body2" color="text.secondary" align="center">
-                        3D preview unavailable in this browser.
-                      </Typography>
-                    </Box>
-                  }
+                <Box
+                  sx={{
+                    width: '100%',
+                    height: '100%',
+                    overflow: 'hidden',
+                  }}
                 >
-                  <Scene3D
-                    slots={slots}
-                    selectedSlot={selectedSlot}
-                    onSlotClick={(position) => dispatch({ type: 'select_slot', position })}
-                    bandModelUrl={bandModelUrl}
-                    mobileOptimized={mobileOptimized3D}
-                  />
-                </RenderErrorBoundary>
+                  <RenderErrorBoundary
+                    fallback={
+                      <Box sx={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', p: 2 }}>
+                        {selectedSlotCharm ? (
+                          <Box
+                            component="img"
+                            src={selectedSlotCharm.thumbnail_url}
+                            alt={selectedSlotCharm.name}
+                            onError={(event) => applyImageFallback(event.currentTarget)}
+                            sx={{ width: '100%', height: '100%', objectFit: 'contain', maxWidth: 520 }}
+                          />
+                        ) : (
+                          <Typography variant="body2" color="text.secondary" align="center">
+                            Select a charm to preview it.
+                          </Typography>
+                        )}
+                      </Box>
+                    }
+                  >
+                    <Scene3D
+                      slots={slots}
+                      selectedSlot={selectedSlot}
+                      onSlotClick={(position) => dispatch({ type: 'select_slot', position })}
+                    />
+                  </RenderErrorBoundary>
+                </Box>
               </Box>
             </motion.div>
 
@@ -1365,9 +1167,7 @@ export function MaterialConfigurator({
               >
                 {selectedCount === 0
                   ? 'Select at least one charm to build your set.'
-                  : usesExternalCart
-                    ? `${selectedCount} slot${selectedCount === 1 ? '' : 's'} selected. Ready to add these charms to Shopify cart.`
-                    : `${selectedCount} slot${selectedCount === 1 ? '' : 's'} selected. Cart currently holds ${itemCount} item${itemCount === 1 ? '' : 's'}.`}
+                  : `${selectedCount} slot${selectedCount === 1 ? '' : 's'} selected. Ready to add these charms to Shopify cart.`}
               </Typography>
               {cartError ? (
                 <Typography
@@ -1526,7 +1326,7 @@ export function MaterialConfigurator({
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ ...SPRING, delay: index * 0.025 }}
                               >
-                                <CharmCard charm={charm} index={index} onAdd={assignCharmToSlot} />
+                                <CharmCard charm={charm} onAdd={assignCharmToSlot} />
                               </motion.div>
                             </Grid>
                           ))}

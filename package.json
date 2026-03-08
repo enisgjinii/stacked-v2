@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:theme-extension": "node scripts/clean-theme-extension-assets.mjs && vite build --config vite.config.theme.ts && node scripts/copy-theme-extension-assets.mjs",
+    "shopify:token-test": "node scripts/shopify-get-api-token.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",

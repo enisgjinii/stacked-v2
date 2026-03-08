@@ -78,10 +78,7 @@ export function mountThemeConfigurator(rootElement: HTMLElement) {
     <StrictMode>
       <ThemeProvider theme={configuratorTheme}>
         <MaterialConfigurator
-          charmsOverride={config.charms}
           loadingOverride={false}
-          bandModelUrl={config.bandModelUrl}
-          mobileOptimized3D={config.mobileOptimized ?? true}
           addSelectionToCart={(charms) => addSelectionToShopifyCart(charms, config)}
         />
       </ThemeProvider>

@@ -2,7 +2,100 @@ import type { Charm } from '../types/database';
 
 const now = new Date().toISOString();
 
-export const charmsData: Charm[] = [
+const shopifyCharmOverrides: Record<string, Partial<Charm>> = {
+  'charm-basketball': {
+    shopify_product_id: 'basketball-whoop-charm',
+    name: 'Basketball Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0216_71051396-aa26-4be6-82da-10cbea582d46.png?v=1771284897',
+  },
+  'charm-padel': {
+    shopify_product_id: 'padel-racket-whoop-charm',
+    name: 'Padel Racket Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0217_decf9526-25d7-4a49-8d3c-56da0203516b.png?v=1771284971',
+  },
+  'charm-star': {
+    shopify_product_id: 'star-whoop-charm',
+    name: 'Star Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0222_b5556540-e9c9-4ec1-9b41-4275b8b72ef3.png?v=1771284992',
+  },
+  'charm-f1': {
+    shopify_product_id: 'race-car-whoop-charm',
+    name: 'Race Car Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0221_d2ebc3c8-b38f-4920-8412-3412e9950b65.png?v=1771285011',
+  },
+  'charm-heart': {
+    shopify_product_id: 'heart-whoop-charm',
+    name: 'Heart Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0220_fcdd303e-e74f-473a-978b-9b1e07d415d6.png?v=1771285027',
+  },
+  'charm-tennis-racket': {
+    shopify_product_id: 'tennis-racket-whoop-charm',
+    name: 'Tennis Racket Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0219_13f48b27-7585-4880-9cf9-1470b2ce5723.png?v=1771285048',
+  },
+  'charm-cherry': {
+    shopify_product_id: 'cherry-whoop-charm',
+    name: 'Cherry Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0218_8329b825-3181-4a37-a52b-c50d6f917134.png?v=1771285089',
+  },
+  'charm-passport': {
+    shopify_product_id: 'passport-whoop-charm',
+    name: 'Passport Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0227_3c6da405-4c1f-4a23-aca8-d8f386ec9750.png?v=1771285150',
+  },
+  'charm-golf-ball': {
+    shopify_product_id: 'golf-ball-charm',
+    name: 'Golf Ball Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0226_c0177bb7-db92-4fd4-9542-4c8f7f673cbb.png?v=1771285172',
+  },
+  'charm-camera': {
+    shopify_product_id: 'camera-whoop-charm',
+    name: 'Camera Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0225_7b3def54-6ecf-4206-998a-f5b33b87e5dc.png?v=1771285230',
+  },
+  'charm-football': {
+    shopify_product_id: 'football-soccer-ball-charm',
+    name: 'Soccer Ball Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0224_1ef2857a-44a8-4374-aee1-ed3d964f4e41.png?v=1771285252',
+  },
+  'charm-tennis-ball': {
+    shopify_product_id: 'tennis-ball-charm',
+    name: 'Tennis Ball Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0223_c4fcf29d-1e9f-45c0-836b-c2def6196b26.png?v=1771285281',
+  },
+  'charm-palm-tree': {
+    shopify_product_id: 'palm-tree-whoop-charm',
+    name: 'Palm Tree Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0229_e869bb0d-6acf-47a3-bf96-58e95b0eaaa4.png?v=1771285305',
+  },
+  'charm-matcha': {
+    shopify_product_id: 'matcha-whoop-charm',
+    name: 'Matcha Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0228_0ca2dc3b-5d02-4104-8103-a1441c74bd0e.png?v=1771285364',
+  },
+  'charm-ladybug': {
+    shopify_product_id: 'ladybug-whoop-charm',
+    name: 'Ladybug Whoop Charm',
+    price: 50,
+    thumbnail_url: 'https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0215_84c932c5-1d56-407d-ad19-1b44abb7b0a1.png?v=1771285383',
+  },
+};
+
+const baseCharmsData: Charm[] = [
   {
     id: 'charm-basketball',
     shopify_product_id: 'charm-basketball',
@@ -264,3 +357,16 @@ export const charmsData: Charm[] = [
     updated_at: now,
   },
 ];
+
+export const charmsData: Charm[] = baseCharmsData.map((charm) => {
+  const override = shopifyCharmOverrides[charm.id];
+  if (!override) {
+    return charm;
+  }
+
+  return {
+    ...charm,
+    ...override,
+    updated_at: now,
+  };
+});

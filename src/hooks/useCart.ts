@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { CartItem, Charm } from '../types/database';
-import { charmsData } from '../data/charms';
 
 const CART_STORAGE_KEY = 'stacked-configurator-cart';
 
 interface PersistedCartItem {
-  charmId: string;
+  charm: Charm;
   quantity: number;
 }
 
@@ -25,10 +24,8 @@ function readPersistedCart(): CartItem[] {
       return [];
     }
 
-    const charmsById = new Map(charmsData.map((charm) => [charm.id, charm]));
-
     return parsed.flatMap((entry) => {
-      const charm = charmsById.get(entry.charmId);
+      const charm = entry.charm;
       const quantity = Math.max(0, Math.floor(entry.quantity));
 
       if (!charm || quantity === 0) {
@@ -51,7 +48,7 @@ export function useCart() {
     }
 
     const serialized: PersistedCartItem[] = cartItems.map((item) => ({
-      charmId: item.charm.id,
+      charm: item.charm,
       quantity: item.quantity,
     }));
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { Charm } from '../types/database';
 import { charmsData } from '../data/charms';
+import { fetchCharmsFromShopifyStore } from '../lib/shopifyCharms';
 
 export function useCharms() {
   const [charms, setCharms] = useState<Charm[]>(charmsData);
@@ -12,10 +13,13 @@ export function useCharms() {
 
   async function fetchCharms() {
     setLoading(true);
-    const sorted = [...charmsData]
-      .filter(charm => charm.in_stock)
-      .sort((a, b) => a.name.localeCompare(b.name));
-    setCharms(sorted);
+    try {
+      const dynamicCharms = await fetchCharmsFromShopifyStore(charmsData);
+      setCharms(dynamicCharms);
+    } catch {
+      const sorted = [...charmsData].sort((a, b) => a.name.localeCompare(b.name));
+      setCharms(sorted);
+    }
     setLoading(false);
   }
 
