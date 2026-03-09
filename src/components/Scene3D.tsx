@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useMemo, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, OrbitControls, useGLTF } from '@react-three/drei';
 import {
   Box3,
@@ -8,6 +8,7 @@ import {
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   Quaternion,
+  Spherical,
   Vector3,
 } from 'three';
 import type { SlotCharm } from '../types/database';
@@ -19,9 +20,10 @@ interface Scene3DProps {
   selectedSlot: number | null;
   bandModelUrl?: string;
   mobileOptimized?: boolean;
+  placements?: SlotPlacementMap;
 }
 
-interface SlotPlacement {
+export interface SlotPlacement {
   x: number;
   y: number;
   z: number;
@@ -40,10 +42,10 @@ interface BraceletSlotConfig {
   quaternion: Quaternion;
 }
 
-type SlotPlacementMap = Record<string, SlotPlacement>;
+export type SlotPlacementMap = Record<string, SlotPlacement>;
 
+const EMPTY_PLACEMENTS: SlotPlacementMap = {};
 const DEFAULT_MODEL_URL = '/models/Whoop%20With%20Clasps%202.glb';
-const DEBUG_PLACEMENTS_STORAGE_KEY = 'scene3d-slot-placements';
 const DEFAULT_MODEL_ROTATION: [number, number, number] = [0.0, -0.3, 0.0];
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 0.05, 4.4];
 const DEFAULT_TARGET_MOUNT_WIDTH = 0.0242;
@@ -86,44 +88,8 @@ const BRACELET_SLOTS: BraceletSlotConfig[] = [
   { id: 'slot-6', index: 5, position: [0, -0.0028, -0.0314], normalOffset: 0.0015, planeSize: 0.026, quaternion: createSlotQuaternion([0, -0.0028, -0.0314]) },
 ];
 
-function sanitizeNumber(value: unknown, fallback: number) {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-}
-
-function sanitizePlacement(value?: Partial<SlotPlacement>): SlotPlacement {
-  return {
-    x: sanitizeNumber(value?.x, DEFAULT_PLACEMENT.x),
-    y: sanitizeNumber(value?.y, DEFAULT_PLACEMENT.y),
-    z: sanitizeNumber(value?.z, DEFAULT_PLACEMENT.z),
-    rx: sanitizeNumber(value?.rx, DEFAULT_PLACEMENT.rx),
-    ry: sanitizeNumber(value?.ry, DEFAULT_PLACEMENT.ry),
-    rz: sanitizeNumber(value?.rz, DEFAULT_PLACEMENT.rz),
-    scale: Math.max(0.1, sanitizeNumber(value?.scale, DEFAULT_PLACEMENT.scale)),
-  };
-}
-
 function getPlacement(slotIndex: number, placements: SlotPlacementMap) {
   return placements[String(slotIndex)] ?? DEFAULT_PLACEMENT;
-}
-
-function readStoredPlacements(): SlotPlacementMap {
-  if (typeof window === 'undefined') {
-    return {};
-  }
-
-  try {
-    const rawValue = window.localStorage.getItem(DEBUG_PLACEMENTS_STORAGE_KEY);
-    if (!rawValue) {
-      return {};
-    }
-
-    const parsed = JSON.parse(rawValue) as Record<string, Partial<SlotPlacement>>;
-    return Object.fromEntries(
-      Object.entries(parsed).map(([key, value]) => [key, sanitizePlacement(value)])
-    );
-  } catch {
-    return {};
-  }
 }
 
 function degreesToRadians(value: number) {
@@ -333,29 +299,43 @@ function ConfiguratorModel({
   );
 }
 
-function DebugInput({
-  label,
-  value,
-  step,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  step: number;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <label className="flex flex-col gap-1">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500">{label}</span>
-      <input
-        type="number"
-        value={Number.isFinite(value) ? value : 0}
-        step={step}
-        onChange={(event) => onChange(Number(event.target.value))}
-        className="rounded-xl border border-neutral-200 bg-white px-2 py-1.5 text-xs text-neutral-800 outline-none transition focus:border-neutral-500"
-      />
-    </label>
-  );
+function CameraController({ selectedSlotIndex }: { selectedSlotIndex: number }) {
+  const camera = useThree((s) => s.camera);
+  const isAnimating = useRef(false);
+  const targetTheta = useRef(0);
+  const prevSide = useRef<'front' | 'back'>('front');
+
+  useEffect(() => {
+    const slot = BRACELET_SLOTS.find((s) => s.index === selectedSlotIndex);
+    if (!slot) return;
+
+    const newSide: 'front' | 'back' = slot.position[2] >= 0 ? 'front' : 'back';
+    if (newSide === prevSide.current) return;
+
+    prevSide.current = newSide;
+    targetTheta.current = newSide === 'front' ? 0 : Math.PI;
+    isAnimating.current = true;
+  }, [selectedSlotIndex]);
+
+  useFrame((_, delta) => {
+    if (!isAnimating.current) return;
+
+    const spherical = new Spherical().setFromVector3(camera.position);
+
+    let diff = targetTheta.current - spherical.theta;
+    while (diff > Math.PI) diff -= 2 * Math.PI;
+    while (diff < -Math.PI) diff += 2 * Math.PI;
+
+    if (Math.abs(diff) < 0.01) {
+      isAnimating.current = false;
+      return;
+    }
+
+    spherical.theta += diff * (1 - Math.exp(-5 * delta));
+    camera.position.setFromSpherical(spherical);
+  }, -1);
+
+  return null;
 }
 
 useGLTF.preload(DEFAULT_MODEL_URL);
@@ -366,129 +346,8 @@ export function Scene3D({
   selectedSlot,
   bandModelUrl = DEFAULT_MODEL_URL,
   mobileOptimized = false,
+  placements = EMPTY_PLACEMENTS,
 }: Scene3DProps) {
-  const [placements, setPlacements] = useState<SlotPlacementMap>(() => readStoredPlacements());
-  const [positionStep, setPositionStep] = useState(0.002);
-  const [rotationStep, setRotationStep] = useState(10);
-  const [scaleStep, setScaleStep] = useState(0.05);
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
-  const [debugPanelOpen, setDebugPanelOpen] = useState(false);
-
-  const activeSlotIndex = selectedSlot ?? 0;
-  const activeSlotConfig = BRACELET_SLOTS.find((slot) => slot.index === activeSlotIndex) ?? BRACELET_SLOTS[0];
-  const activeCharm = slots.find((slot) => slot.position === activeSlotIndex)?.charm ?? null;
-  const activePlacement = getPlacement(activeSlotIndex, placements);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-
-    window.localStorage.setItem(DEBUG_PLACEMENTS_STORAGE_KEY, JSON.stringify(placements));
-  }, [placements]);
-
-  useEffect(() => {
-    if (copyState === 'idle' || typeof window === 'undefined') {
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      setCopyState('idle');
-    }, 1800);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [copyState]);
-
-  const updatePlacement = (slotIndex: number, nextPlacement: SlotPlacement) => {
-    setPlacements((current) => ({
-      ...current,
-      [String(slotIndex)]: sanitizePlacement(nextPlacement),
-    }));
-  };
-
-  const updateActivePlacement = (updater: (current: SlotPlacement) => SlotPlacement) => {
-    updatePlacement(activeSlotIndex, updater(getPlacement(activeSlotIndex, placements)));
-  };
-
-  const setActiveField = (field: keyof SlotPlacement, value: number) => {
-    updateActivePlacement((current) => ({
-      ...current,
-      [field]: value,
-    }));
-  };
-
-  const copyActivePlacement = async () => {
-    if (typeof navigator === 'undefined') {
-      return;
-    }
-
-    const payload = JSON.stringify(
-      {
-        slotId: activeSlotConfig.id,
-        charmId: activeCharm?.id ?? null,
-        offset: [activePlacement.x, activePlacement.y, activePlacement.z],
-        rotation: [activePlacement.rx, activePlacement.ry, activePlacement.rz],
-        scale: [activePlacement.scale, activePlacement.scale, activePlacement.scale],
-      },
-      null,
-      2
-    );
-
-    try {
-      await navigator.clipboard.writeText(payload);
-      setCopyState('copied');
-    } catch {
-      setCopyState('failed');
-    }
-  };
-
-  const copyAllPlacements = async () => {
-    if (typeof navigator === 'undefined') {
-      return;
-    }
-
-    const payload = JSON.stringify(
-      BRACELET_SLOTS.map((slotConfig) => {
-        const slotCharm = slots.find((slot) => slot.position === slotConfig.index)?.charm ?? null;
-        const slotPlacement = getPlacement(slotConfig.index, placements);
-
-        return {
-          slotId: slotConfig.id,
-          charmId: slotCharm?.id ?? null,
-          offset: [slotPlacement.x, slotPlacement.y, slotPlacement.z],
-          rotation: [slotPlacement.rx, slotPlacement.ry, slotPlacement.rz],
-          scale: [slotPlacement.scale, slotPlacement.scale, slotPlacement.scale],
-        };
-      }),
-      null,
-      2
-    );
-
-    try {
-      await navigator.clipboard.writeText(payload);
-      setCopyState('copied');
-    } catch {
-      setCopyState('failed');
-    }
-  };
-
-  const resetActivePlacement = () => {
-    updatePlacement(activeSlotIndex, DEFAULT_PLACEMENT);
-  };
-
-  const activePlacementJson = JSON.stringify(
-    {
-      slotId: activeSlotConfig.id,
-      charmId: activeCharm?.id ?? null,
-      offset: [activePlacement.x, activePlacement.y, activePlacement.z],
-      rotation: [activePlacement.rx, activePlacement.ry, activePlacement.rz],
-      scale: [activePlacement.scale, activePlacement.scale, activePlacement.scale],
-    },
-    null,
-    2
-  );
 
   return (
     <div className="relative h-full w-full bg-[#f7f7f7]">
@@ -550,124 +409,9 @@ export function Scene3D({
           minPolarAngle={0.7}
           maxPolarAngle={2.2}
         />
+
+        <CameraController selectedSlotIndex={selectedSlot ?? 0} />
       </Canvas>
-
-      <button
-        type="button"
-        className="absolute left-3 top-3 z-20 rounded-xl border border-black/15 bg-white/95 px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-neutral-700 shadow-md backdrop-blur transition hover:bg-white"
-        onClick={() => setDebugPanelOpen((current) => !current)}
-      >
-        {debugPanelOpen ? 'Hide 3D Debug' : 'Show 3D Debug'}
-      </button>
-
-      {debugPanelOpen ? (
-        <div className="absolute left-3 top-14 z-20 max-h-[calc(100%-4rem)] w-[min(23rem,calc(100%-1.5rem))] overflow-auto rounded-2xl border border-black/15 bg-white/96 p-3 shadow-xl backdrop-blur">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-neutral-500">3D Debug</p>
-          <p className="mt-1 text-sm text-neutral-800">Slot {activeSlotIndex + 1} local placement</p>
-          <p className="mt-1 text-xs text-neutral-500">
-            Use the inputs to fine tune each charm and copy the JSON box when you are done.
-          </p>
-
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <DebugInput label="Pos Step" value={positionStep} step={0.0005} onChange={setPositionStep} />
-            <DebugInput label="Rot Step" value={rotationStep} step={1} onChange={setRotationStep} />
-            <DebugInput label="Scale Step" value={scaleStep} step={0.01} onChange={setScaleStep} />
-          </div>
-
-          <div className="mt-3 grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            className="rounded-xl border border-neutral-200 px-2 py-2 text-xs font-medium text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50"
-            onClick={() => updateActivePlacement((current) => ({ ...current, y: current.y + positionStep }))}
-          >
-            Up
-          </button>
-          <button
-            type="button"
-            className="rounded-xl border border-neutral-200 px-2 py-2 text-xs font-medium text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50"
-            onClick={() => updateActivePlacement((current) => ({ ...current, x: current.x - positionStep }))}
-          >
-            Left
-          </button>
-          <button
-            type="button"
-            className="rounded-xl border border-neutral-200 px-2 py-2 text-xs font-medium text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50"
-            onClick={() => updateActivePlacement((current) => ({ ...current, x: current.x + positionStep }))}
-          >
-            Right
-          </button>
-          <button
-            type="button"
-            className="rounded-xl border border-neutral-200 px-2 py-2 text-xs font-medium text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50"
-            onClick={() => updateActivePlacement((current) => ({ ...current, y: current.y - positionStep }))}
-          >
-            Down
-          </button>
-          <button
-            type="button"
-            className="rounded-xl border border-neutral-200 px-2 py-2 text-xs font-medium text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50"
-            onClick={() => updateActivePlacement((current) => ({ ...current, z: current.z - positionStep }))}
-          >
-            In
-          </button>
-          <button
-            type="button"
-            className="rounded-xl border border-neutral-200 px-2 py-2 text-xs font-medium text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50"
-            onClick={() => updateActivePlacement((current) => ({ ...current, z: current.z + positionStep }))}
-          >
-            Out
-          </button>
-          </div>
-
-          <div className="mt-3 grid grid-cols-2 gap-2">
-          <DebugInput label="Offset X" value={activePlacement.x} step={positionStep} onChange={(value) => setActiveField('x', value)} />
-          <DebugInput label="Offset Y" value={activePlacement.y} step={positionStep} onChange={(value) => setActiveField('y', value)} />
-          <DebugInput label="Offset Z" value={activePlacement.z} step={positionStep} onChange={(value) => setActiveField('z', value)} />
-          <DebugInput label="Scale" value={activePlacement.scale} step={scaleStep} onChange={(value) => setActiveField('scale', value)} />
-          <DebugInput label="Rot X" value={activePlacement.rx} step={rotationStep} onChange={(value) => setActiveField('rx', value)} />
-          <DebugInput label="Rot Y" value={activePlacement.ry} step={rotationStep} onChange={(value) => setActiveField('ry', value)} />
-          <DebugInput label="Rot Z" value={activePlacement.rz} step={rotationStep} onChange={(value) => setActiveField('rz', value)} />
-          </div>
-
-          <textarea
-            readOnly
-            value={activePlacementJson}
-            className="mt-3 h-28 w-full resize-none rounded-2xl border border-neutral-200 bg-neutral-950 px-3 py-2 font-mono text-[11px] text-neutral-100 outline-none"
-          />
-
-          <div className="mt-3 flex gap-2">
-          <button
-            type="button"
-            className="flex-1 rounded-xl border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50"
-            onClick={resetActivePlacement}
-          >
-            Reset Slot
-          </button>
-          <button
-            type="button"
-            className="flex-1 rounded-xl bg-neutral-900 px-3 py-2 text-xs font-medium text-white transition hover:bg-neutral-700"
-            onClick={copyActivePlacement}
-          >
-            Copy Slot
-          </button>
-          </div>
-
-          <button
-            type="button"
-            className="mt-2 w-full rounded-xl border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50"
-            onClick={copyAllPlacements}
-          >
-            Copy All Slots
-          </button>
-
-          <p className="mt-2 text-[11px] text-neutral-500">
-            Click a gray slot marker to switch slots in 3D.
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">
-            {copyState === 'copied' ? 'Copied to clipboard.' : copyState === 'failed' ? 'Clipboard copy failed. You can still copy from the JSON box.' : 'The input panel is fixed at the top-left of the preview.'}
-          </p>
-        </div>
-      ) : null}
     </div>
   );
 }
