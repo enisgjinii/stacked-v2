@@ -9,7 +9,7 @@ import {
   IconButton,
   Paper,
   Stack,
-  SwipeableDrawer,
+  Tooltip,
   Typography,
   useMediaQuery,
 } from '@mui/material';
@@ -20,16 +20,23 @@ import CloseFullscreenRoundedIcon from '@mui/icons-material/CloseFullscreenRound
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
-import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
+import AutorenewRoundedIcon from '@mui/icons-material/AutorenewRounded';
+import RotateLeftRoundedIcon from '@mui/icons-material/RotateLeftRounded';
+import RotateRightRoundedIcon from '@mui/icons-material/RotateRightRounded';
+import ZoomInRoundedIcon from '@mui/icons-material/ZoomInRounded';
+import ZoomOutRoundedIcon from '@mui/icons-material/ZoomOutRounded';
+import CenterFocusStrongRoundedIcon from '@mui/icons-material/CenterFocusStrongRounded';
+import FlipToFrontRoundedIcon from '@mui/icons-material/FlipToFrontRounded';
+import FlipToBackRoundedIcon from '@mui/icons-material/FlipToBackRounded';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Charm, SlotCharm } from '../types/database';
 import { useCharms } from '../hooks/useCharms';
+import { hasCharmThumbnail, IMAGE_PLACEHOLDER_SRC, sortCharmsForDisplay } from '../lib/charmCatalog';
 import { RenderErrorBoundary } from './RenderErrorBoundary';
 import { Scene3D } from './Scene3D';
 
 const SLOT_COUNT = 6;
-const IMAGE_FALLBACK_SRC = '/images/logo.png';
+const IMAGE_FALLBACK_SRC = IMAGE_PLACEHOLDER_SRC;
 const CONFIG_STORAGE_KEY = 'stacked-configurator-config';
 const CONFIG_QUERY_PARAM = 'stack';
 const SPRING = { type: 'spring', stiffness: 240, damping: 32, mass: 0.8 } as const;
@@ -366,9 +373,13 @@ function configuratorReducer(state: ConfiguratorHistoryState, action: Configurat
 }
 
 function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
+  const [imageErrored, setImageErrored] = useState(false);
+  const showThumbnail = hasCharmThumbnail(charm.thumbnail_url) && !imageErrored;
+
   return (
     <Card
       sx={{
+        width: '100%',
         borderRadius: '6px',
         position: 'relative',
         bgcolor: '#ffffff',
@@ -381,7 +392,7 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
           <Box
             sx={{
               width: '100%',
-              height: compact ? 124 : { xs: 172, sm: 156 },
+              height: compact ? 108 : { xs: 172, sm: 156 },
               display: 'block',
               bgcolor: '#f5f5f5',
               borderRadius: '4px',
@@ -389,19 +400,71 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
               overflow: 'hidden',
             }}
           >
-            <Box
-              component="img"
-              src={charm.thumbnail_url}
-              alt={charm.name}
-              onError={(event) => applyImageFallback(event.currentTarget)}
-              sx={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                display: 'block',
-                bgcolor: '#f5f5f5',
-              }}
-            />
+            {showThumbnail ? (
+              <Box
+                component="img"
+                src={charm.thumbnail_url}
+                alt={charm.name}
+                onError={() => setImageErrored(true)}
+                sx={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  display: 'block',
+                  bgcolor: '#f5f5f5',
+                }}
+              />
+            ) : (
+              <Stack
+                spacing={0.8}
+                alignItems="center"
+                justifyContent="center"
+                sx={{
+                  width: '100%',
+                  height: '100%',
+                  px: 1.2,
+                  background: 'linear-gradient(180deg, #fafafa 0%, #f0f0f0 100%)',
+                  color: '#8c8c8c',
+                }}
+              >
+                <Box
+                  sx={{
+                    width: compact ? 30 : 36,
+                    height: compact ? 30 : 36,
+                    borderRadius: '50%',
+                    border: '1px solid #d9d9d9',
+                    bgcolor: 'rgba(255,255,255,0.78)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Typography
+                    sx={{
+                      fontFamily: '"SpaceMono", monospace',
+                      fontSize: compact ? '0.8rem' : '0.95rem',
+                      color: '#666666',
+                      lineHeight: 1,
+                    }}
+                  >
+                    {charm.name.charAt(0).toUpperCase()}
+                  </Typography>
+                </Box>
+                <Typography
+                  sx={{
+                    fontFamily: '"SpaceMono", monospace',
+                    fontSize: compact ? '0.52rem' : '0.62rem',
+                    color: '#8a8a8a',
+                    lineHeight: 1.35,
+                    textAlign: 'center',
+                    textTransform: 'uppercase',
+                    letterSpacing: 0.8,
+                  }}
+                >
+                  No image yet
+                </Typography>
+              </Stack>
+            )}
           </Box>
           <motion.div
             style={{ position: 'absolute', top: compact ? 4 : 6, right: compact ? 4 : 6, zIndex: 2 }}
@@ -463,6 +526,7 @@ export function MaterialConfigurator({
 }: MaterialConfiguratorProps) {
   const { charms: fetchedCharms, loading: fetchedLoading } = useCharms();
   const charms = charmsOverride ?? fetchedCharms;
+  const sortedCharms = useMemo(() => sortCharmsForDisplay(charms), [charms]);
   const loading = loadingOverride ?? fetchedLoading;
 
   const [state, dispatch] = useReducer(configuratorReducer, undefined, () => ({
@@ -471,7 +535,6 @@ export function MaterialConfigurator({
     future: [],
   }));
   const [isFullView, setIsFullView] = useState(false);
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [hasHydratedConfig, setHasHydratedConfig] = useState(false);
   const [isSubmittingCart, setIsSubmittingCart] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
@@ -480,12 +543,19 @@ export function MaterialConfigurator({
   const [initialConfigNotice, setInitialConfigNotice] = useState<string | null>(null);
   const [dragSourceSlot, setDragSourceSlot] = useState<number | null>(null);
   const [dragOverSlot, setDragOverSlot] = useState<number | null>(null);
+  const [viewerAutoRotate, setViewerAutoRotate] = useState(false);
+  const [viewerRotateDirection, setViewerRotateDirection] = useState<1 | -1>(1);
+  const [viewerResetVersion, setViewerResetVersion] = useState(0);
+  const [viewerZoomInVersion, setViewerZoomInVersion] = useState(0);
+  const [viewerZoomOutVersion, setViewerZoomOutVersion] = useState(0);
+  const [viewerFrontVersion, setViewerFrontVersion] = useState(0);
+  const [viewerBackVersion, setViewerBackVersion] = useState(0);
   const isMobile = useMediaQuery('(max-width:899px)');
 
   const slots = state.present.slots;
   const selectedSlot = state.present.selectedSlot;
   const selectedSlotCharm = slots[selectedSlot]?.charm ?? null;
-  const charmsById = useMemo(() => new Map(charms.map((charm) => [charm.id, charm])), [charms]);
+  const charmsById = useMemo(() => new Map(sortedCharms.map((charm) => [charm.id, charm])), [sortedCharms]);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -572,12 +642,18 @@ export function MaterialConfigurator({
 
   const canUndo = state.past.length > 0;
   const canRedo = state.future.length > 0;
+  const viewerButtonSx = {
+    width: 28,
+    height: 28,
+    color: '#333',
+    border: '1px solid #d8d8d8',
+    borderRadius: '999px',
+    bgcolor: '#fff',
+    '&:hover': { bgcolor: '#f2f2f2', borderColor: '#bdbdbd' },
+  } as const;
 
   const assignCharmToSlot = (charm: Charm) => {
     dispatch({ type: 'assign_charm', charm });
-    if (isMobile) {
-      setMobileDrawerOpen(false);
-    }
   };
 
   const removeFromSlot = (position: number) => {
@@ -693,77 +769,6 @@ export function MaterialConfigurator({
         )}
       </AnimatePresence>
 
-      {isMobile && (
-        <SwipeableDrawer
-          anchor="bottom"
-          open={mobileDrawerOpen}
-          onClose={() => setMobileDrawerOpen(false)}
-          onOpen={() => setMobileDrawerOpen(true)}
-          disableSwipeToOpen={false}
-          swipeAreaWidth={20}
-          PaperProps={{
-            sx: {
-              borderTopLeftRadius: 16,
-              borderTopRightRadius: 16,
-              maxHeight: '85vh',
-              overflow: 'hidden',
-            },
-          }}
-        >
-          <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1, pb: 0.5, cursor: 'grab' }}>
-            <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: '#ccc' }} />
-          </Box>
-          <Typography
-            sx={{
-              fontFamily: '"SpaceMono", monospace',
-              fontSize: '0.72rem',
-              fontWeight: 400,
-              color: '#999',
-              letterSpacing: 1.2,
-              textTransform: 'uppercase',
-              px: 2,
-              pb: 1,
-            }}
-          >
-            Browse Charms
-          </Typography>
-          <Box
-            sx={{
-              bgcolor: '#f5f5f5',
-              p: 2,
-              display: 'flex',
-              flexDirection: 'column',
-              flex: 1,
-              overflow: 'hidden',
-            }}
-          >
-            <Box sx={{ overflowY: 'auto', flex: 1, minHeight: 0, WebkitOverflowScrolling: 'touch' }}>
-              {loading && charms.length === 0 ? (
-                <Box sx={{ py: 6, textAlign: 'center' }}>
-                  <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>
-                    Loading charms...
-                  </Typography>
-                </Box>
-              ) : charms.length === 0 ? (
-                <Box sx={{ py: 6, textAlign: 'center' }}>
-                  <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>
-                    No charms available.
-                  </Typography>
-                </Box>
-              ) : (
-                <Grid container spacing={1.2} sx={{ width: '100%', m: 0 }}>
-                  {charms.map((charm) => (
-                    <Grid key={charm.id} size={{ xs: 4, sm: 4 }}>
-                      <CharmCard charm={charm} compact onAdd={assignCharmToSlot} />
-                    </Grid>
-                  ))}
-                </Grid>
-              )}
-            </Box>
-          </Box>
-        </SwipeableDrawer>
-      )}
-
       <Box sx={{ p: { xs: 0, sm: 1, md: 1.5 }, bgcolor: '#f2f2f2', minHeight: '100dvh' }}>
         <Paper
           elevation={0}
@@ -773,12 +778,17 @@ export function MaterialConfigurator({
             bgcolor: '#ffffff',
             display: 'grid',
             gridTemplateColumns: { xs: '1fr', md: isFullView ? '1fr' : '44% 56%' },
-            minHeight: { xs: '100dvh', md: '96vh' },
+            minHeight: { xs: 'auto', md: '96vh' },
             transition: 'grid-template-columns 0.4s ease',
           }}
         >
-          <Box sx={{ display: 'flex', flexDirection: 'column', p: { xs: 1.5, sm: 2, lg: 2.5 }, bgcolor: '#ffffff', minHeight: 0 }}>
-            <Stack direction="row" alignItems="center" spacing={0.8} sx={{ mb: 1 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', p: { xs: 1.5, sm: 2, lg: 2.5 }, bgcolor: '#ffffff', minHeight: 0, alignItems: 'stretch' }}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              alignItems={{ xs: 'stretch', sm: 'center' }}
+              spacing={0.8}
+              sx={{ mb: 1, width: '100%' }}
+            >
               <Typography
                 sx={{
                   fontFamily: '"Title", sans-serif',
@@ -787,50 +797,55 @@ export function MaterialConfigurator({
                   letterSpacing: 0.2,
                   color: '#333333',
                   flex: 1,
+                  textAlign: { xs: 'center', sm: 'left' },
                 }}
               >
                 STACKED
               </Typography>
-              <Button
-                size="small"
-                variant="outlined"
-                onClick={() => {
-                  void shareCurrentConfiguration();
-                }}
-                disabled={selectedCount === 0}
-                startIcon={<ShareRoundedIcon sx={{ fontSize: 14 }} />}
-                sx={{
-                  borderRadius: '4px',
-                  fontSize: '0.68rem',
-                  px: 1,
-                  py: 0.3,
-                  minHeight: 0,
-                  borderColor: shareFeedbackIsError ? '#b42318' : shareFeedback ? '#166534' : '#cccccc',
-                  color: shareFeedbackIsError ? '#b42318' : shareFeedback ? '#166534' : '#333333',
-                  fontFamily: '"SpaceMono", monospace',
-                  '&:hover': { borderColor: shareFeedbackIsError ? '#b42318' : '#999', bgcolor: 'transparent' },
-                }}
-              >
-                {shareFeedback ?? 'Share link'}
-              </Button>
-              <Button
-                size="small"
-                variant="outlined"
-                onClick={resetAll}
-                sx={{
-                  borderRadius: '4px',
-                  fontSize: '0.68rem',
-                  px: 1,
-                  py: 0.3,
-                  minHeight: 0,
-                  borderColor: '#cccccc',
-                  color: '#333333',
-                  fontFamily: '"SpaceMono", monospace',
-                  '&:hover': { borderColor: '#999', bgcolor: 'transparent' },
-                }}
-              >
-                Reset
-              </Button>
+              <Stack direction="row" spacing={0.8} justifyContent={{ xs: 'center', sm: 'flex-end' }} sx={{ width: { xs: '100%', sm: 'auto' } }}>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => {
+                    void shareCurrentConfiguration();
+                  }}
+                  disabled={selectedCount === 0}
+                  startIcon={<ShareRoundedIcon sx={{ fontSize: 14 }} />}
+                  sx={{
+                    borderRadius: '4px',
+                    fontSize: '0.68rem',
+                    px: 1,
+                    py: 0.3,
+                    minHeight: 0,
+                    borderColor: shareFeedbackIsError ? '#b42318' : shareFeedback ? '#166534' : '#cccccc',
+                    color: shareFeedbackIsError ? '#b42318' : shareFeedback ? '#166534' : '#333333',
+                    fontFamily: '"SpaceMono", monospace',
+                    minWidth: { xs: 116, sm: 'auto' },
+                    '&:hover': { borderColor: shareFeedbackIsError ? '#b42318' : '#999', bgcolor: 'transparent' },
+                  }}
+                >
+                  {shareFeedback ?? 'Share link'}
+                </Button>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={resetAll}
+                  sx={{
+                    borderRadius: '4px',
+                    fontSize: '0.68rem',
+                    px: 1,
+                    py: 0.3,
+                    minHeight: 0,
+                    borderColor: '#cccccc',
+                    color: '#333333',
+                    fontFamily: '"SpaceMono", monospace',
+                    minWidth: { xs: 84, sm: 'auto' },
+                    '&:hover': { borderColor: '#999', bgcolor: 'transparent' },
+                  }}
+                >
+                  Reset
+                </Button>
+              </Stack>
             </Stack>
 
             <Typography
@@ -841,6 +856,7 @@ export function MaterialConfigurator({
                 color: '#333333',
                 mb: 0.4,
                 lineHeight: 1.3,
+                textAlign: { xs: 'center', md: 'left' },
               }}
             >
               Add up to 6 charms &amp; pendants
@@ -851,6 +867,7 @@ export function MaterialConfigurator({
                 fontSize: '0.6rem',
                 color: '#999',
                 mb: 0.8,
+                textAlign: { xs: 'center', md: 'left' },
               }}
             >
               Slot {selectedSlot + 1} · Saved on device · Shareable via link
@@ -862,6 +879,7 @@ export function MaterialConfigurator({
                   fontSize: '0.62rem',
                   color: '#b42318',
                   mb: 1,
+                  textAlign: { xs: 'center', md: 'left' },
                 }}
               >
                 {initialConfigNotice}
@@ -871,17 +889,17 @@ export function MaterialConfigurator({
             <motion.div
               layout
               transition={SPRING}
-              style={{ borderRadius: 16, overflow: 'hidden', flex: !isMobile && isFullView ? 1 : undefined }}
+              style={{ borderRadius: 16, overflow: 'hidden', flex: !isMobile && isFullView ? 1 : undefined, width: '100%' }}
             >
               <Box
                 sx={{
                   height: {
-                    xs: 'calc(42dvh - 20px)',
+                    xs: 370,
                     sm: 320,
                     md: isFullView ? 'calc(96vh - 180px)' : 400,
                   },
                   minHeight: { xs: 220, sm: 280 },
-                  maxHeight: { xs: 380, md: 'none' },
+                  maxHeight: { xs: 370, md: 'none' },
                   borderRadius: 4,
                   bgcolor: '#f2f2f2',
                   overflow: 'hidden',
@@ -918,50 +936,151 @@ export function MaterialConfigurator({
                       slots={slots}
                       selectedSlot={selectedSlot}
                       onSlotClick={(position) => dispatch({ type: 'select_slot', position })}
+                      autoRotate={viewerAutoRotate}
+                      autoRotateDirection={viewerRotateDirection}
+                      resetViewVersion={viewerResetVersion}
+                      zoomInVersion={viewerZoomInVersion}
+                      zoomOutVersion={viewerZoomOutVersion}
+                      frontViewVersion={viewerFrontVersion}
+                      backViewVersion={viewerBackVersion}
                     />
                   </RenderErrorBoundary>
                 </Box>
               </Box>
             </motion.div>
 
-            <Stack direction="row" alignItems="center" spacing={0.3} sx={{ mt: 0.5, mb: 0.8 }}>
-              <IconButton
-                size="small"
-                onClick={() => dispatch({ type: 'undo' })}
-                disabled={!canUndo}
-                aria-label="Undo"
-                sx={{ width: 28, height: 28, color: '#666' }}
-              >
-                <UndoRoundedIcon sx={{ fontSize: 15 }} />
-              </IconButton>
-              <IconButton
-                size="small"
-                onClick={() => dispatch({ type: 'redo' })}
-                disabled={!canRedo}
-                aria-label="Redo"
-                sx={{ width: 28, height: 28, color: '#666' }}
-              >
-                <RedoRoundedIcon sx={{ fontSize: 15 }} />
-              </IconButton>
-              <Box sx={{ flex: 1 }} />
-              {isMobile && (
+            <Stack
+              direction="row"
+              alignItems="center"
+              spacing={0.6}
+              sx={{
+                mt: 0.6,
+                mb: 0.8,
+                width: '100%',
+                overflowX: 'auto',
+                overflowY: 'hidden',
+                WebkitOverflowScrolling: 'touch',
+                scrollbarWidth: 'none',
+                '&::-webkit-scrollbar': { display: 'none' },
+              }}
+            >
+              <Stack direction="row" alignItems="center" spacing={0.3} justifyContent="center" sx={{ flexShrink: 0 }}>
                 <IconButton
                   size="small"
-                  onClick={() => setMobileDrawerOpen((open) => !open)}
-                  aria-label="Browse charms"
-                  sx={{ width: 28, height: 28, color: '#333' }}
+                  onClick={() => dispatch({ type: 'undo' })}
+                  disabled={!canUndo}
+                  aria-label="Undo"
+                  sx={{ width: 28, height: 28, color: '#666' }}
                 >
-                  {mobileDrawerOpen ? <ExpandLessRoundedIcon sx={{ fontSize: 15 }} /> : <ExpandMoreRoundedIcon sx={{ fontSize: 15 }} />}
+                  <UndoRoundedIcon sx={{ fontSize: 15 }} />
                 </IconButton>
-              )}
-              <IconButton
-                size="small"
-                onClick={() => setIsFullView((current) => !current)}
-                aria-label={isFullView ? 'Exit full view' : 'Full view'}
-                sx={{ width: 28, height: 28, color: '#333' }}
+                <IconButton
+                  size="small"
+                  onClick={() => dispatch({ type: 'redo' })}
+                  disabled={!canRedo}
+                  aria-label="Redo"
+                  sx={{ width: 28, height: 28, color: '#666' }}
+                >
+                  <RedoRoundedIcon sx={{ fontSize: 15 }} />
+                </IconButton>
+              </Stack>
+              <Stack
+                direction="row"
+                spacing={0.4}
+                sx={{
+                  flexShrink: 0,
+                  py: { xs: 0.2, sm: 0 },
+                }}
               >
-                {isFullView ? <CloseFullscreenRoundedIcon sx={{ fontSize: 15 }} /> : <OpenInFullRoundedIcon sx={{ fontSize: 15 }} />}
-              </IconButton>
+                <Tooltip title={viewerAutoRotate ? 'Stop auto rotate' : 'Start auto rotate'} arrow>
+                  <IconButton
+                    size="small"
+                    onClick={() => setViewerAutoRotate((current) => !current)}
+                    aria-label={viewerAutoRotate ? 'Stop auto rotate' : 'Start auto rotate'}
+                    sx={{
+                      ...viewerButtonSx,
+                      bgcolor: viewerAutoRotate ? '#333333' : '#ffffff',
+                      color: viewerAutoRotate ? '#ffffff' : '#333333',
+                      borderColor: viewerAutoRotate ? '#333333' : '#d8d8d8',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <AutorenewRoundedIcon sx={{ fontSize: 15 }} />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title={viewerRotateDirection === 1 ? 'Spin right' : 'Spin left'} arrow>
+                  <IconButton
+                    size="small"
+                    onClick={() => setViewerRotateDirection((current) => (current === 1 ? -1 : 1))}
+                    aria-label={viewerRotateDirection === 1 ? 'Spin right' : 'Spin left'}
+                    sx={{ ...viewerButtonSx, flexShrink: 0 }}
+                  >
+                    {viewerRotateDirection === 1 ? <RotateRightRoundedIcon sx={{ fontSize: 15 }} /> : <RotateLeftRoundedIcon sx={{ fontSize: 15 }} />}
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Front view" arrow>
+                  <IconButton
+                    size="small"
+                    onClick={() => setViewerFrontVersion((current) => current + 1)}
+                    aria-label="Front view"
+                    sx={{ ...viewerButtonSx, flexShrink: 0 }}
+                  >
+                    <FlipToFrontRoundedIcon sx={{ fontSize: 15 }} />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Back view" arrow>
+                  <IconButton
+                    size="small"
+                    onClick={() => setViewerBackVersion((current) => current + 1)}
+                    aria-label="Back view"
+                    sx={{ ...viewerButtonSx, flexShrink: 0 }}
+                  >
+                    <FlipToBackRoundedIcon sx={{ fontSize: 15 }} />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Zoom in" arrow>
+                  <IconButton
+                    size="small"
+                    onClick={() => setViewerZoomInVersion((current) => current + 1)}
+                    aria-label="Zoom in"
+                    sx={{ ...viewerButtonSx, flexShrink: 0 }}
+                  >
+                    <ZoomInRoundedIcon sx={{ fontSize: 15 }} />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Zoom out" arrow>
+                  <IconButton
+                    size="small"
+                    onClick={() => setViewerZoomOutVersion((current) => current + 1)}
+                    aria-label="Zoom out"
+                    sx={{ ...viewerButtonSx, flexShrink: 0 }}
+                  >
+                    <ZoomOutRoundedIcon sx={{ fontSize: 15 }} />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Reset camera" arrow>
+                  <IconButton
+                    size="small"
+                    onClick={() => setViewerResetVersion((current) => current + 1)}
+                    aria-label="Reset camera"
+                    sx={{ ...viewerButtonSx, flexShrink: 0 }}
+                  >
+                    <CenterFocusStrongRoundedIcon sx={{ fontSize: 15 }} />
+                  </IconButton>
+                </Tooltip>
+              </Stack>
+              <Stack direction="row" justifyContent="center" sx={{ flexShrink: 0 }}>
+                <Tooltip title={isFullView ? 'Exit full view' : 'Full view'} arrow>
+                  <IconButton
+                    size="small"
+                    onClick={() => setIsFullView((current) => !current)}
+                    aria-label={isFullView ? 'Exit full view' : 'Full view'}
+                    sx={{ ...viewerButtonSx, flexShrink: 0 }}
+                  >
+                    {isFullView ? <CloseFullscreenRoundedIcon sx={{ fontSize: 15 }} /> : <OpenInFullRoundedIcon sx={{ fontSize: 15 }} />}
+                  </IconButton>
+                </Tooltip>
+              </Stack>
             </Stack>
 
             <Typography
@@ -973,6 +1092,8 @@ export function MaterialConfigurator({
                 letterSpacing: 1.2,
                 textTransform: 'uppercase',
                 mb: 0.4,
+                textAlign: { xs: 'center', md: 'left' },
+                width: '100%',
               }}
             >
               Your Selection
@@ -989,6 +1110,8 @@ export function MaterialConfigurator({
                 scrollbarWidth: 'none',
                 '&::-webkit-scrollbar': { display: 'none' },
                 pb: 0.3,
+                width: '100%',
+                justifyContent: 'flex-start',
               }}
             >
               {slots.map((slot) => (
@@ -1089,83 +1212,158 @@ export function MaterialConfigurator({
               ))}
             </Stack>
 
-            <Box
-              sx={{
-                mt: { xs: 0, md: 'auto' },
-                position: { xs: 'sticky', md: 'static' },
-                bottom: { xs: 0, md: 'unset' },
-                bgcolor: { xs: '#ffffff', md: 'transparent' },
-                pt: { xs: 1, md: 0 },
-                pb: { xs: 1, md: 0 },
-                zIndex: { xs: 10, md: 'auto' },
-                borderTop: { xs: '1px solid #eee', md: 'none' },
-              }}
-            >
-              <motion.div key={total} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+            {!isMobile && (
+              <Box
+                sx={{
+                  mt: { xs: 0, md: 'auto' },
+                  position: { xs: 'sticky', md: 'static' },
+                  bottom: { xs: 0, md: 'unset' },
+                  bgcolor: { xs: '#ffffff', md: 'transparent' },
+                  pt: { xs: 1, md: 0 },
+                  pb: { xs: 1, md: 0 },
+                  zIndex: { xs: 10, md: 'auto' },
+                  borderTop: { xs: '1px solid #eee', md: 'none' },
+                }}
+              >
+                <motion.div key={total} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+                  <Typography
+                    sx={{
+                      fontFamily: '"SpaceMono", monospace',
+                      fontWeight: 400,
+                      color: '#333333',
+                      mb: 0.35,
+                      fontSize: { xs: '1.2rem', sm: '1.45rem' },
+                      letterSpacing: -0.5,
+                      textAlign: { xs: 'center', md: 'left' },
+                    }}
+                  >
+                    €{total.toFixed(2)}
+                  </Typography>
+                </motion.div>
                 <Typography
                   sx={{
+                    fontFamily: '"SpaceMono", monospace',
+                    fontSize: '0.66rem',
+                    color: '#888',
+                    mb: 0.8,
+                    textAlign: { xs: 'center', md: 'left' },
+                  }}
+                >
+                  {selectedCount === 0
+                    ? 'Select at least one charm to build your set.'
+                    : `${selectedCount} slot${selectedCount === 1 ? '' : 's'} selected. Ready to add these charms to Shopify cart.`}
+                </Typography>
+                {cartError ? (
+                  <Typography
+                    sx={{
+                      fontFamily: '"SpaceMono", monospace',
+                      fontSize: '0.62rem',
+                      color: '#b42318',
+                      mb: 0.8,
+                    }}
+                  >
+                    {cartError}
+                  </Typography>
+                ) : null}
+                <Button
+                  fullWidth
+                  variant="contained"
+                  disabled={selectedCount === 0 || isSubmittingCart}
+                  onClick={addAllToCart}
+                  sx={{
+                    bgcolor: '#333333',
+                    color: '#ffffff',
+                    '&:hover': { bgcolor: '#111111' },
+                    '&.Mui-disabled': { bgcolor: '#eeeeee', color: '#aaaaaa' },
+                    borderRadius: '4px',
+                    py: { xs: 1.1, sm: 1.3 },
                     fontFamily: '"SpaceMono", monospace',
                     fontWeight: 400,
-                    color: '#333333',
-                    mb: 0.35,
-                    fontSize: { xs: '1.2rem', sm: '1.45rem' },
-                    letterSpacing: -0.5,
+                    fontSize: { xs: '0.72rem', sm: '0.78rem' },
+                    letterSpacing: 0,
+                    boxShadow: 'none',
+                    '&:hover:not(:disabled)': { boxShadow: 'none' },
                   }}
                 >
-                  €{total.toFixed(2)}
-                </Typography>
-              </motion.div>
-              <Typography
+                  {selectedCount === 0
+                    ? 'Add at least one product'
+                    : isSubmittingCart
+                      ? 'Adding to cart...'
+                      : `Add ${selectedCount} item${selectedCount > 1 ? 's' : ''} to cart  ·  €${total.toFixed(0)}`}
+                </Button>
+              </Box>
+            )}
+
+            {isMobile && (
+              <Box
                 sx={{
-                  fontFamily: '"SpaceMono", monospace',
-                  fontSize: '0.66rem',
-                  color: '#888',
-                  mb: 0.8,
+                  width: '100%',
+                  mt: 1.2,
+                  pt: 1.2,
+                  borderTop: '1px solid #eeeeee',
                 }}
               >
-                {selectedCount === 0
-                  ? 'Select at least one charm to build your set.'
-                  : `${selectedCount} slot${selectedCount === 1 ? '' : 's'} selected. Ready to add these charms to Shopify cart.`}
-              </Typography>
-              {cartError ? (
                 <Typography
                   sx={{
                     fontFamily: '"SpaceMono", monospace',
-                    fontSize: '0.62rem',
-                    color: '#b42318',
-                    mb: 0.8,
+                    fontSize: '0.64rem',
+                    fontWeight: 400,
+                    color: '#999',
+                    letterSpacing: 1.2,
+                    textTransform: 'uppercase',
+                    textAlign: 'center',
+                    mb: 1.2,
                   }}
                 >
-                  {cartError}
+                  Browse Charms
                 </Typography>
-              ) : null}
-              <Button
-                fullWidth
-                variant="contained"
-                disabled={selectedCount === 0 || isSubmittingCart}
-                onClick={addAllToCart}
-                sx={{
-                  bgcolor: '#333333',
-                  color: '#ffffff',
-                  '&:hover': { bgcolor: '#111111' },
-                  '&.Mui-disabled': { bgcolor: '#eeeeee', color: '#aaaaaa' },
-                  borderRadius: '4px',
-                  py: { xs: 1.1, sm: 1.3 },
-                  fontFamily: '"SpaceMono", monospace',
-                  fontWeight: 400,
-                  fontSize: { xs: '0.72rem', sm: '0.78rem' },
-                  letterSpacing: 0,
-                  boxShadow: 'none',
-                  '&:hover:not(:disabled)': { boxShadow: 'none' },
-                }}
-              >
-                {selectedCount === 0
-                  ? 'Add at least one product'
-                  : isSubmittingCart
-                    ? 'Adding to cart...'
-                    : `Add ${selectedCount} item${selectedCount > 1 ? 's' : ''} to cart  ·  €${total.toFixed(0)}`}
-              </Button>
-            </Box>
+                {loading && sortedCharms.length === 0 ? (
+                  <Box sx={{ py: 5, textAlign: 'center' }}>
+                    <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>
+                      Loading charms...
+                    </Typography>
+                  </Box>
+                ) : sortedCharms.length === 0 ? (
+                  <Box sx={{ py: 5, textAlign: 'center' }}>
+                    <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>
+                      No charms available.
+                    </Typography>
+                  </Box>
+                ) : (
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gridAutoFlow: 'column',
+                      gridAutoColumns: '124px',
+                      gap: 1.2,
+                      overflowX: 'auto',
+                      overflowY: 'hidden',
+                      WebkitOverflowScrolling: 'touch',
+                      scrollSnapType: 'x proximity',
+                      pb: 0.8,
+                      px: 0.1,
+                      alignItems: 'start',
+                      scrollbarWidth: 'none',
+                      '&::-webkit-scrollbar': { display: 'none' },
+                    }}
+                  >
+                    {sortedCharms.map((charm) => (
+                      <Box
+                        key={charm.id}
+                        sx={{
+                          width: 124,
+                          minWidth: 124,
+                          maxWidth: 124,
+                          scrollSnapAlign: 'start',
+                        }}
+                      >
+                        <CharmCard charm={charm} compact onAdd={assignCharmToSlot} />
+                      </Box>
+                    ))}
+                  </Box>
+                )}
+              </Box>
+            )}
           </Box>
 
           {!isMobile && (
@@ -1204,7 +1402,7 @@ export function MaterialConfigurator({
                         </Box>
                       ) : (
                         <Grid container spacing={1.2} sx={{ width: '100%', m: 0 }}>
-                          {charms.map((charm, index) => (
+                          {sortedCharms.map((charm, index) => (
                             <Grid key={charm.id} size={{ xs: 6, sm: 4, md: 6, lg: 4 }}>
                               <motion.div
                                 initial={{ opacity: 0, y: 12 }}

@@ -3,7 +3,6 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, OrbitControls, useGLTF } from '@react-three/drei';
 import {
   Box3,
-  DoubleSide,
   Mesh,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
@@ -20,6 +19,13 @@ interface Scene3DProps {
   selectedSlot: number | null;
   bandModelUrl?: string;
   mobileOptimized?: boolean;
+  autoRotate?: boolean;
+  autoRotateDirection?: 1 | -1;
+  resetViewVersion?: number;
+  zoomInVersion?: number;
+  zoomOutVersion?: number;
+  frontViewVersion?: number;
+  backViewVersion?: number;
 }
 
 interface BraceletSlotConfig {
@@ -121,64 +127,49 @@ function CharmMount({ modelUrl }: { modelUrl: string }) {
   );
 }
 
-function ActiveSlotIndicator({ slot }: { slot: BraceletSlotConfig }) {
-  const indicatorRef = useRef<THREE.Group>(null);
+function EmptySlotMarker({ active }: { active: boolean }) {
+  return (
+    <mesh position={[0, 0, 0.00024]} scale={active ? 1.1 : 1}>
+      <sphereGeometry args={[0.00145, 18, 18]} />
+      <meshStandardMaterial
+        color={active ? '#161616' : '#9a9a9a'}
+        roughness={0.4}
+        metalness={0.12}
+        transparent
+        opacity={active ? 0.92 : 0.62}
+      />
+    </mesh>
+  );
+}
 
-  useFrame(({ clock }) => {
-    const indicator = indicatorRef.current;
-    if (!indicator) {
+function AnimatedCharmMount({
+  modelUrl,
+  slot,
+}: {
+  modelUrl: string;
+  slot: BraceletSlotConfig;
+}) {
+  const mountRef = useRef<THREE.Group>(null);
+  const animationProgress = useRef(0);
+
+  useFrame((_, delta) => {
+    const mount = mountRef.current;
+    if (!mount) {
       return;
     }
 
-    const pulse = 1 + Math.sin(clock.elapsedTime * 1.8) * 0.012;
-    indicator.scale.setScalar(pulse);
+    animationProgress.current = Math.min(1, animationProgress.current + delta * 4.8);
+    const eased = 1 - ((1 - animationProgress.current) ** 3);
+    const travel = (1 - eased) * 0.013;
+    const scale = 0.78 + (0.22 * eased);
+
+    mount.position.set(0, 0, slot.normalOffset + travel);
+    mount.scale.setScalar(scale);
   });
 
   return (
-    <group ref={indicatorRef} position={[0, 0, slot.normalOffset + 0.001]} renderOrder={2}>
-      <mesh position={[0, 0, -0.00014]}>
-        <circleGeometry args={[slot.planeSize * 0.135, 36]} />
-        <meshBasicMaterial
-          color="#d7f9ff"
-          transparent
-          opacity={0.1}
-          side={DoubleSide}
-          depthWrite={false}
-        />
-      </mesh>
-
-      <mesh>
-        <ringGeometry args={[slot.planeSize * 0.152, slot.planeSize * 0.168, 64]} />
-        <meshBasicMaterial
-          color="#8feeff"
-          transparent
-          opacity={0.62}
-          side={DoubleSide}
-          depthWrite={false}
-        />
-      </mesh>
-
-      <mesh position={[0, 0, 0.0001]}>
-        <ringGeometry args={[slot.planeSize * 0.205, slot.planeSize * 0.214, 64]} />
-        <meshBasicMaterial
-          color="#e8fdff"
-          transparent
-          opacity={0.18}
-          side={DoubleSide}
-          depthWrite={false}
-        />
-      </mesh>
-
-      <mesh position={[slot.planeSize * 0.115, slot.planeSize * 0.115, 0.00018]}>
-        <circleGeometry args={[slot.planeSize * 0.013, 18]} />
-        <meshBasicMaterial
-          color="#f1fdff"
-          transparent
-          opacity={0.8}
-          side={DoubleSide}
-          depthWrite={false}
-        />
-      </mesh>
+    <group ref={mountRef}>
+      <CharmMount modelUrl={modelUrl} />
     </group>
   );
 }
@@ -196,27 +187,27 @@ function BraceletSlotObject({
 }) {
   return (
     <group position={slot.position} quaternion={slot.quaternion}>
-      <mesh
+      <group
         position={[0, 0, slot.normalOffset]}
-        onClick={(event) => {
-          event.stopPropagation();
-          onSelectSlot(slot.index);
-        }}
-        onPointerOver={() => {
-          document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={() => {
-          document.body.style.cursor = 'auto';
-        }}
         visible={!modelUrl}
       >
-        <sphereGeometry args={[0.0017, 16, 16]} />
-        <meshStandardMaterial
-          color={active ? '#111111' : '#7f7f7f'}
-          transparent
-          opacity={active ? 0.9 : 0.45}
-        />
-      </mesh>
+        <mesh
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelectSlot(slot.index);
+          }}
+          onPointerOver={() => {
+            document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={() => {
+            document.body.style.cursor = 'auto';
+          }}
+        >
+          <cylinderGeometry args={[0.0062, 0.0062, 0.0032, 24]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+        <EmptySlotMarker active={active} />
+      </group>
 
       {modelUrl ? (
         <mesh position={[0, 0, slot.normalOffset]} visible={false} onClick={(event) => {
@@ -228,14 +219,8 @@ function BraceletSlotObject({
         </mesh>
       ) : null}
 
-      {active ? (
-        <ActiveSlotIndicator slot={slot} />
-      ) : null}
-
       {modelUrl ? (
-        <group position={[0, 0, slot.normalOffset]}>
-          <CharmMount modelUrl={modelUrl} />
-        </group>
+        <AnimatedCharmMount key={modelUrl} modelUrl={modelUrl} slot={slot} />
       ) : null}
     </group>
   );
@@ -337,6 +322,114 @@ function CameraController({ selectedSlotIndex }: { selectedSlotIndex: number }) 
   return null;
 }
 
+function ViewerCommandController({
+  resetViewVersion = 0,
+  zoomInVersion = 0,
+  zoomOutVersion = 0,
+  frontViewVersion = 0,
+  backViewVersion = 0,
+}: {
+  resetViewVersion?: number;
+  zoomInVersion?: number;
+  zoomOutVersion?: number;
+  frontViewVersion?: number;
+  backViewVersion?: number;
+}) {
+  const camera = useThree((s) => s.camera);
+  const targetTheta = useRef<number | null>(null);
+  const targetPhi = useRef<number | null>(null);
+  const targetRadius = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (frontViewVersion === 0) {
+      return;
+    }
+
+    targetTheta.current = 0;
+  }, [frontViewVersion]);
+
+  useEffect(() => {
+    if (backViewVersion === 0) {
+      return;
+    }
+
+    targetTheta.current = Math.PI;
+  }, [backViewVersion]);
+
+  useEffect(() => {
+    if (resetViewVersion === 0) {
+      return;
+    }
+
+    const spherical = new Spherical().setFromVector3(new Vector3(...DEFAULT_CAMERA_POSITION));
+    targetTheta.current = spherical.theta;
+    targetPhi.current = spherical.phi;
+    targetRadius.current = spherical.radius;
+  }, [resetViewVersion]);
+
+  useEffect(() => {
+    if (zoomInVersion === 0) {
+      return;
+    }
+
+    const spherical = new Spherical().setFromVector3(camera.position);
+    targetRadius.current = Math.max(2.2, spherical.radius * 0.84);
+  }, [camera.position, zoomInVersion]);
+
+  useEffect(() => {
+    if (zoomOutVersion === 0) {
+      return;
+    }
+
+    const spherical = new Spherical().setFromVector3(camera.position);
+    targetRadius.current = Math.min(7.5, spherical.radius * 1.16);
+  }, [camera.position, zoomOutVersion]);
+
+  useFrame((_, delta) => {
+    const spherical = new Spherical().setFromVector3(camera.position);
+    let changed = false;
+
+    if (targetTheta.current !== null) {
+      let diff = targetTheta.current - spherical.theta;
+      while (diff > Math.PI) diff -= 2 * Math.PI;
+      while (diff < -Math.PI) diff += 2 * Math.PI;
+
+      if (Math.abs(diff) < 0.006) {
+        targetTheta.current = null;
+      } else {
+        spherical.theta += diff * (1 - Math.exp(-5 * delta));
+        changed = true;
+      }
+    }
+
+    if (targetPhi.current !== null) {
+      const diff = targetPhi.current - spherical.phi;
+      if (Math.abs(diff) < 0.006) {
+        targetPhi.current = null;
+      } else {
+        spherical.phi += diff * (1 - Math.exp(-5 * delta));
+        changed = true;
+      }
+    }
+
+    if (targetRadius.current !== null) {
+      const diff = targetRadius.current - spherical.radius;
+      if (Math.abs(diff) < 0.01) {
+        targetRadius.current = null;
+      } else {
+        spherical.radius += diff * (1 - Math.exp(-7 * delta));
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      camera.position.setFromSpherical(spherical);
+    }
+  }, -2);
+
+  return null;
+}
+
 useGLTF.preload(DEFAULT_MODEL_URL);
 
 export function Scene3D({
@@ -345,8 +438,14 @@ export function Scene3D({
   selectedSlot,
   bandModelUrl = DEFAULT_MODEL_URL,
   mobileOptimized = false,
+  autoRotate = false,
+  autoRotateDirection = 1,
+  resetViewVersion = 0,
+  zoomInVersion = 0,
+  zoomOutVersion = 0,
+  frontViewVersion = 0,
+  backViewVersion = 0,
 }: Scene3DProps) {
-
   return (
     <div className="relative h-full w-full bg-[#f7f7f7]">
       <Canvas
@@ -398,6 +497,8 @@ export function Scene3D({
           enablePan={false}
           enableZoom
           zoomSpeed={0.9}
+          autoRotate={autoRotate}
+          autoRotateSpeed={autoRotateDirection * 1.8}
           minDistance={2.2}
           maxDistance={7.5}
           enableDamping
@@ -408,6 +509,13 @@ export function Scene3D({
         />
 
         <CameraController selectedSlotIndex={selectedSlot ?? 0} />
+        <ViewerCommandController
+          resetViewVersion={resetViewVersion}
+          zoomInVersion={zoomInVersion}
+          zoomOutVersion={zoomOutVersion}
+          frontViewVersion={frontViewVersion}
+          backViewVersion={backViewVersion}
+        />
       </Canvas>
     </div>
   );

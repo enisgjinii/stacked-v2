@@ -1,4 +1,5 @@
 import type { Charm } from '../types/database';
+import { IMAGE_PLACEHOLDER_SRC, sortCharmsForDisplay } from './charmCatalog';
 
 interface ShopifyProductImage {
   src?: string | null;
@@ -185,7 +186,7 @@ function toCharm(product: ShopifyStoreProduct, fallback: Charm | undefined): Cha
     description: product.body_html ?? fallback?.description ?? '',
     price: readProductPrice(product) || fallback?.price || 0,
     model_url: fallback?.model_url ?? '',
-    thumbnail_url: normalizeImageUrl(readProductImage(product) || fallback?.thumbnail_url || '/images/logo.png'),
+    thumbnail_url: normalizeImageUrl(readProductImage(product) || fallback?.thumbnail_url || IMAGE_PLACEHOLDER_SRC),
     category: fallback?.category ?? readProductCategory(product),
     in_stock: readProductStock(product),
     created_at: fallback?.created_at ?? now,
@@ -196,7 +197,7 @@ function toCharm(product: ShopifyStoreProduct, fallback: Charm | undefined): Cha
 export async function fetchCharmsFromShopifyStore(seedCharms: Charm[]): Promise<Charm[]> {
   const products = await fetchAllStoreProducts();
   if (products.length === 0) {
-    return [...seedCharms].sort((a, b) => a.name.localeCompare(b.name));
+    return sortCharmsForDisplay(seedCharms);
   }
 
   const seedLookup = buildSeedLookup(seedCharms);
@@ -208,7 +209,5 @@ export async function fetchCharmsFromShopifyStore(seedCharms: Charm[]): Promise<
     return toCharm(product, fallback);
   });
 
-  return mapped
-    .filter((charm) => charm.in_stock)
-    .sort((a, b) => a.name.localeCompare(b.name));
+  return sortCharmsForDisplay(mapped.filter((charm) => charm.in_stock));
 }

@@ -106,7 +106,7 @@ export function BandConfigurator() {
               </div>
               <div className="p-4 bg-gradient-to-r from-blue-500 to-blue-600 text-white">
                 <p className="text-sm md:text-base">
-                  <strong>Tip:</strong> Click on the slots (colored spheres) on the band to add or change charms. Rotate the view by dragging.
+                  <strong>Tip:</strong> Click on the slot markers on the band to add or change charms. Rotate the view by dragging.
                 </p>
               </div>
             </div>
