@@ -130,38 +130,51 @@ function ActiveSlotIndicator({ slot }: { slot: BraceletSlotConfig }) {
       return;
     }
 
-    const pulse = 1 + Math.sin(clock.elapsedTime * 2.6) * 0.05;
+    const pulse = 1 + Math.sin(clock.elapsedTime * 1.8) * 0.012;
     indicator.scale.setScalar(pulse);
   });
 
   return (
-    <group ref={indicatorRef} position={[0, 0, slot.normalOffset + 0.0009]} renderOrder={2}>
+    <group ref={indicatorRef} position={[0, 0, slot.normalOffset + 0.001]} renderOrder={2}>
+      <mesh position={[0, 0, -0.00014]}>
+        <circleGeometry args={[slot.planeSize * 0.135, 36]} />
+        <meshBasicMaterial
+          color="#d7f9ff"
+          transparent
+          opacity={0.1}
+          side={DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+
       <mesh>
-        <ringGeometry args={[slot.planeSize * 0.18, slot.planeSize * 0.26, 48]} />
+        <ringGeometry args={[slot.planeSize * 0.152, slot.planeSize * 0.168, 64]} />
         <meshBasicMaterial
-          color="#38d6ff"
+          color="#8feeff"
           transparent
-          opacity={0.72}
+          opacity={0.62}
           side={DoubleSide}
           depthWrite={false}
         />
       </mesh>
-      <mesh position={[0, 0, -0.00015]}>
-        <circleGeometry args={[slot.planeSize * 0.16, 40]} />
+
+      <mesh position={[0, 0, 0.0001]}>
+        <ringGeometry args={[slot.planeSize * 0.205, slot.planeSize * 0.214, 64]} />
         <meshBasicMaterial
-          color="#d8f8ff"
+          color="#e8fdff"
           transparent
-          opacity={0.16}
+          opacity={0.18}
           side={DoubleSide}
           depthWrite={false}
         />
       </mesh>
-      <mesh position={[0, 0, 0.00015]}>
-        <ringGeometry args={[slot.planeSize * 0.29, slot.planeSize * 0.32, 48]} />
+
+      <mesh position={[slot.planeSize * 0.115, slot.planeSize * 0.115, 0.00018]}>
+        <circleGeometry args={[slot.planeSize * 0.013, 18]} />
         <meshBasicMaterial
-          color="#9cecff"
+          color="#f1fdff"
           transparent
-          opacity={0.28}
+          opacity={0.8}
           side={DoubleSide}
           depthWrite={false}
         />

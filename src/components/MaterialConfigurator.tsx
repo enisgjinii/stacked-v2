@@ -1021,9 +1021,9 @@ export function MaterialConfigurator({
                     setDragOverSlot(null);
                   }}
                   sx={{
-                    width: { xs: 38, sm: 42, md: 44 },
-                    height: { xs: 34, sm: 38, md: 40 },
-                    borderRadius: '6px',
+                    width: { xs: 52, sm: 58, md: 62 },
+                    height: { xs: 44, sm: 50, md: 54 },
+                    borderRadius: '8px',
                     border:
                       dragOverSlot === slot.position && dragSourceSlot !== null
                         ? '2px solid #36d3ff'
@@ -1060,17 +1060,17 @@ export function MaterialConfigurator({
                         }}
                         sx={{
                           position: 'absolute',
-                          top: 1,
-                          right: 1,
-                          width: 14,
-                          height: 14,
+                          top: 2,
+                          right: 2,
+                          width: 18,
+                          height: 18,
                           bgcolor: 'rgba(0,0,0,0.55)',
                           color: '#fff',
                           '&:hover': { bgcolor: 'rgba(0,0,0,0.8)' },
                           zIndex: 2,
                         }}
                       >
-                        <ClearRoundedIcon sx={{ fontSize: 9 }} />
+                        <ClearRoundedIcon sx={{ fontSize: 11 }} />
                       </IconButton>
                     </>
                   ) : (
