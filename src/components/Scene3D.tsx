@@ -20,17 +20,6 @@ interface Scene3DProps {
   selectedSlot: number | null;
   bandModelUrl?: string;
   mobileOptimized?: boolean;
-  placements?: SlotPlacementMap;
-}
-
-export interface SlotPlacement {
-  x: number;
-  y: number;
-  z: number;
-  rx: number;
-  ry: number;
-  rz: number;
-  scale: number;
 }
 
 interface BraceletSlotConfig {
@@ -41,10 +30,6 @@ interface BraceletSlotConfig {
   planeSize: number;
   quaternion: Quaternion;
 }
-
-export type SlotPlacementMap = Record<string, SlotPlacement>;
-
-const EMPTY_PLACEMENTS: SlotPlacementMap = {};
 const DEFAULT_MODEL_URL = '/models/Whoop%20With%20Clasps%202.glb';
 const DEFAULT_MODEL_ROTATION: [number, number, number] = [0.0, -0.3, 0.0];
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 0.05, 4.4];
@@ -54,16 +39,6 @@ const WORLD_BASIS = {
   yAxis: new Vector3(0, 1, 0),
   zAxis: new Vector3(0, 0, 1),
 };
-const DEFAULT_PLACEMENT: SlotPlacement = {
-  x: 0,
-  y: 0,
-  z: 0,
-  rx: 0,
-  ry: 0,
-  rz: 0,
-  scale: 1,
-};
-
 function createSlotQuaternion(position: [number, number, number]) {
   const outward = new Vector3(0, position[1], position[2]);
   if (outward.lengthSq() <= 1e-8) {
@@ -76,7 +51,13 @@ function createSlotQuaternion(position: [number, number, number]) {
   const yAxis = outward.clone().cross(xAxis).normalize();
   const zAxis = xAxis.clone().cross(yAxis).normalize();
 
-  return buildQuaternion(WORLD_BASIS, { xAxis, yAxis, zAxis });
+  const quaternion = buildQuaternion(WORLD_BASIS, { xAxis, yAxis, zAxis });
+
+  if (position[2] < 0) {
+    quaternion.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI));
+  }
+
+  return quaternion;
 }
 
 const BRACELET_SLOTS: BraceletSlotConfig[] = [
@@ -87,14 +68,6 @@ const BRACELET_SLOTS: BraceletSlotConfig[] = [
   { id: 'slot-5', index: 4, position: [0, 0.0090, -0.0309], normalOffset: 0.0015, planeSize: 0.026, quaternion: createSlotQuaternion([0, 0.0090, -0.0309]) },
   { id: 'slot-6', index: 5, position: [0, -0.0028, -0.0314], normalOffset: 0.0015, planeSize: 0.026, quaternion: createSlotQuaternion([0, -0.0028, -0.0314]) },
 ];
-
-function getPlacement(slotIndex: number, placements: SlotPlacementMap) {
-  return placements[String(slotIndex)] ?? DEFAULT_PLACEMENT;
-}
-
-function degreesToRadians(value: number) {
-  return (value * Math.PI) / 180;
-}
 
 function enhanceModelMaterial(mesh: Mesh) {
   const { material } = mesh;
@@ -148,40 +121,66 @@ function CharmMount({ modelUrl }: { modelUrl: string }) {
   );
 }
 
-function SlotPlacementObject({
+function ActiveSlotIndicator({ slot }: { slot: BraceletSlotConfig }) {
+  const indicatorRef = useRef<THREE.Group>(null);
+
+  useFrame(({ clock }) => {
+    const indicator = indicatorRef.current;
+    if (!indicator) {
+      return;
+    }
+
+    const pulse = 1 + Math.sin(clock.elapsedTime * 2.6) * 0.05;
+    indicator.scale.setScalar(pulse);
+  });
+
+  return (
+    <group ref={indicatorRef} position={[0, 0, slot.normalOffset + 0.0009]} renderOrder={2}>
+      <mesh>
+        <ringGeometry args={[slot.planeSize * 0.18, slot.planeSize * 0.26, 48]} />
+        <meshBasicMaterial
+          color="#38d6ff"
+          transparent
+          opacity={0.72}
+          side={DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh position={[0, 0, -0.00015]}>
+        <circleGeometry args={[slot.planeSize * 0.16, 40]} />
+        <meshBasicMaterial
+          color="#d8f8ff"
+          transparent
+          opacity={0.16}
+          side={DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh position={[0, 0, 0.00015]}>
+        <ringGeometry args={[slot.planeSize * 0.29, slot.planeSize * 0.32, 48]} />
+        <meshBasicMaterial
+          color="#9cecff"
+          transparent
+          opacity={0.28}
+          side={DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+function BraceletSlotObject({
   slot,
-  placement,
   modelUrl,
   active,
   onSelectSlot,
 }: {
   slot: BraceletSlotConfig;
-  placement: SlotPlacement;
   modelUrl: string | null;
   active: boolean;
   onSelectSlot: (position: number) => void;
 }) {
-  const placementPosition = [
-    placement.x,
-    placement.y,
-    slot.normalOffset + placement.z,
-  ] as [number, number, number];
-
-  const placementRotation = [
-    degreesToRadians(placement.rx),
-    degreesToRadians(placement.ry),
-    degreesToRadians(placement.rz),
-  ] as [number, number, number];
-  const placementNode = (
-    <group
-      position={placementPosition}
-      rotation={placementRotation}
-      scale={[placement.scale, placement.scale, placement.scale]}
-    >
-      {modelUrl ? <CharmMount modelUrl={modelUrl} /> : null}
-    </group>
-  );
-
   return (
     <group position={slot.position} quaternion={slot.quaternion}>
       <mesh
@@ -217,19 +216,14 @@ function SlotPlacementObject({
       ) : null}
 
       {active ? (
-        <mesh position={[0, 0, slot.normalOffset]} renderOrder={1}>
-          <planeGeometry args={[slot.planeSize, slot.planeSize]} />
-          <meshBasicMaterial
-            color="#36d3ff"
-            transparent
-            opacity={0.16}
-            side={DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
+        <ActiveSlotIndicator slot={slot} />
       ) : null}
 
-      {modelUrl ? placementNode : null}
+      {modelUrl ? (
+        <group position={[0, 0, slot.normalOffset]}>
+          <CharmMount modelUrl={modelUrl} />
+        </group>
+      ) : null}
     </group>
   );
 }
@@ -237,13 +231,11 @@ function SlotPlacementObject({
 function ConfiguratorModel({
   slots,
   selectedSlot,
-  placements,
   onSlotClick,
   bandModelUrl,
 }: {
   slots: SlotCharm[];
   selectedSlot: number | null;
-  placements: SlotPlacementMap;
   onSlotClick: (position: number) => void;
   bandModelUrl: string;
 }) {
@@ -285,9 +277,8 @@ function ConfiguratorModel({
 
         return (
           <Suspense key={slotConfig.id} fallback={null}>
-            <SlotPlacementObject
+            <BraceletSlotObject
               slot={slotConfig}
-              placement={getPlacement(slotConfig.index, placements)}
               modelUrl={slotCharm?.model_url ?? null}
               active={selectedSlot === slotConfig.index}
               onSelectSlot={onSlotClick}
@@ -303,17 +294,12 @@ function CameraController({ selectedSlotIndex }: { selectedSlotIndex: number }) 
   const camera = useThree((s) => s.camera);
   const isAnimating = useRef(false);
   const targetTheta = useRef(0);
-  const prevSide = useRef<'front' | 'back'>('front');
 
   useEffect(() => {
     const slot = BRACELET_SLOTS.find((s) => s.index === selectedSlotIndex);
     if (!slot) return;
 
-    const newSide: 'front' | 'back' = slot.position[2] >= 0 ? 'front' : 'back';
-    if (newSide === prevSide.current) return;
-
-    prevSide.current = newSide;
-    targetTheta.current = newSide === 'front' ? 0 : Math.PI;
+    targetTheta.current = slot.position[2] >= 0 ? 0 : Math.PI;
     isAnimating.current = true;
   }, [selectedSlotIndex]);
 
@@ -346,7 +332,6 @@ export function Scene3D({
   selectedSlot,
   bandModelUrl = DEFAULT_MODEL_URL,
   mobileOptimized = false,
-  placements = EMPTY_PLACEMENTS,
 }: Scene3DProps) {
 
   return (
@@ -381,7 +366,6 @@ export function Scene3D({
           <ConfiguratorModel
             slots={slots}
             selectedSlot={selectedSlot}
-            placements={placements}
             onSlotClick={onSlotClick}
             bandModelUrl={bandModelUrl}
           />

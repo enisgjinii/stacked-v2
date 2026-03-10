@@ -8,7 +8,6 @@ import {
   Grid,
   IconButton,
   Paper,
-  Slider,
   Stack,
   SwipeableDrawer,
   Typography,
@@ -27,7 +26,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { Charm, SlotCharm } from '../types/database';
 import { useCharms } from '../hooks/useCharms';
 import { RenderErrorBoundary } from './RenderErrorBoundary';
-import { Scene3D, type SlotPlacementMap } from './Scene3D';
+import { Scene3D } from './Scene3D';
 
 const SLOT_COUNT = 6;
 const IMAGE_FALLBACK_SRC = '/images/logo.png';
@@ -35,28 +34,7 @@ const CONFIG_STORAGE_KEY = 'stacked-configurator-config';
 const CONFIG_QUERY_PARAM = 'stack';
 const SPRING = { type: 'spring', stiffness: 240, damping: 32, mass: 0.8 } as const;
 
-const PLACEMENTS_STORAGE_KEY = 'stacked-configurator-placements';
-
-interface CharmPlacement {
-  spin: number;
-  tilt: number;
-  scale: number;
-  offsetY: number;
-}
-
-const DEFAULT_CHARM_PLACEMENT: CharmPlacement = {
-  spin: 0,
-  tilt: 0,
-  scale: 1,
-  offsetY: 0,
-};
-
-const PLACEMENT_CONTROLS = [
-  { label: 'Spin', field: 'spin' as const, min: -180, max: 180, step: 1, fmt: (v: number) => `${v}°` },
-  { label: 'Tilt', field: 'tilt' as const, min: -30, max: 30, step: 1, fmt: (v: number) => `${v}°` },
-  { label: 'Size', field: 'scale' as const, min: 0.5, max: 2, step: 0.05, fmt: (v: number) => `${Math.round(v * 100)}%` },
-  { label: 'Height', field: 'offsetY' as const, min: -0.004, max: 0.004, step: 0.0002, fmt: (v: number) => (v > 0.0001 ? '+' : v < -0.0001 ? '−' : '·') },
-];
+const LEGACY_PLACEMENTS_STORAGE_KEY = 'stacked-configurator-placements';
 
 interface ConfigSnapshot {
   slots: SlotCharm[];
@@ -502,23 +480,12 @@ export function MaterialConfigurator({
   const [initialConfigNotice, setInitialConfigNotice] = useState<string | null>(null);
   const [dragSourceSlot, setDragSourceSlot] = useState<number | null>(null);
   const [dragOverSlot, setDragOverSlot] = useState<number | null>(null);
-  const [placements, setPlacements] = useState<Record<number, CharmPlacement>>({});
   const isMobile = useMediaQuery('(max-width:899px)');
 
   const slots = state.present.slots;
   const selectedSlot = state.present.selectedSlot;
   const selectedSlotCharm = slots[selectedSlot]?.charm ?? null;
   const charmsById = useMemo(() => new Map(charms.map((charm) => [charm.id, charm])), [charms]);
-
-  const currentPlacement = placements[selectedSlot] ?? DEFAULT_CHARM_PLACEMENT;
-
-  const scenePlacements = useMemo<SlotPlacementMap>(() => {
-    const map: SlotPlacementMap = {};
-    for (const [pos, p] of Object.entries(placements)) {
-      map[pos] = { x: 0, y: p.offsetY, z: 0, rx: p.tilt, ry: 0, rz: p.spin, scale: p.scale };
-    }
-    return map;
-  }, [placements]);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -556,13 +523,7 @@ export function MaterialConfigurator({
     setHasHydratedConfig(true);
 
     try {
-      const rawPlacements = window.localStorage.getItem(PLACEMENTS_STORAGE_KEY);
-      if (rawPlacements) {
-        const parsed = JSON.parse(rawPlacements);
-        if (typeof parsed === 'object' && parsed !== null) {
-          setPlacements(parsed as Record<number, CharmPlacement>);
-        }
-      }
+      window.localStorage.removeItem(LEGACY_PLACEMENTS_STORAGE_KEY);
     } catch { /* ignore */ }
   }, [charms.length, charmsById, hasHydratedConfig]);
 
@@ -573,26 +534,6 @@ export function MaterialConfigurator({
 
     window.localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(serializeSnapshot(state.present)));
   }, [hasHydratedConfig, state.present]);
-
-  useEffect(() => {
-    if (!hasHydratedConfig || typeof window === 'undefined') return;
-    window.localStorage.setItem(PLACEMENTS_STORAGE_KEY, JSON.stringify(placements));
-  }, [hasHydratedConfig, placements]);
-
-  useEffect(() => {
-    setPlacements((prev) => {
-      const next = { ...prev };
-      let changed = false;
-      for (const key of Object.keys(next)) {
-        const position = Number(key);
-        if (!slots[position]?.charm) {
-          delete next[position];
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [slots]);
 
   useEffect(() => {
     if (!hasHydratedConfig || typeof window === 'undefined') {
@@ -631,21 +572,6 @@ export function MaterialConfigurator({
 
   const canUndo = state.past.length > 0;
   const canRedo = state.future.length > 0;
-
-  const updatePlacement = (field: keyof CharmPlacement, value: number) => {
-    setPlacements((prev) => ({
-      ...prev,
-      [selectedSlot]: { ...(prev[selectedSlot] ?? DEFAULT_CHARM_PLACEMENT), [field]: value },
-    }));
-  };
-
-  const resetPlacement = () => {
-    setPlacements((prev) => {
-      const next = { ...prev };
-      delete next[selectedSlot];
-      return next;
-    });
-  };
 
   const assignCharmToSlot = (charm: Charm) => {
     dispatch({ type: 'assign_charm', charm });
@@ -992,7 +918,6 @@ export function MaterialConfigurator({
                       slots={slots}
                       selectedSlot={selectedSlot}
                       onSlotClick={(position) => dispatch({ type: 'select_slot', position })}
-                      placements={scenePlacements}
                     />
                   </RenderErrorBoundary>
                 </Box>
@@ -1163,87 +1088,6 @@ export function MaterialConfigurator({
                 </Box>
               ))}
             </Stack>
-
-            <AnimatePresence>
-              {selectedSlotCharm && (
-                <motion.div
-                  key="placement-controls"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  style={{ overflow: 'hidden' }}
-                >
-                  <Box sx={{ mb: 1, pt: 0.3 }}>
-                    <Stack direction="row" alignItems="center" sx={{ mb: 0.3 }}>
-                      <Typography
-                        sx={{
-                          fontFamily: '"SpaceMono", monospace',
-                          fontSize: '0.58rem',
-                          fontWeight: 400,
-                          color: '#999999',
-                          letterSpacing: 1.2,
-                          textTransform: 'uppercase',
-                        }}
-                      >
-                        Placement
-                      </Typography>
-                      <Box sx={{ flex: 1 }} />
-                      <Button
-                        size="small"
-                        onClick={resetPlacement}
-                        sx={{
-                          fontFamily: '"SpaceMono", monospace',
-                          fontSize: '0.54rem',
-                          color: '#999',
-                          textTransform: 'none',
-                          minWidth: 0,
-                          px: 0.8,
-                          py: 0,
-                          '&:hover': { color: '#333', bgcolor: 'transparent' },
-                        }}
-                      >
-                        Reset
-                      </Button>
-                    </Stack>
-                    <Grid container spacing={1.5} sx={{ px: 0.2 }}>
-                      {PLACEMENT_CONTROLS.map((ctrl) => (
-                        <Grid key={ctrl.field} size={{ xs: 6 }}>
-                          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: -0.5 }}>
-                            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.54rem', color: '#777' }}>
-                              {ctrl.label}
-                            </Typography>
-                            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.5rem', color: '#aaa' }}>
-                              {ctrl.fmt(currentPlacement[ctrl.field])}
-                            </Typography>
-                          </Stack>
-                          <Slider
-                            value={currentPlacement[ctrl.field]}
-                            min={ctrl.min}
-                            max={ctrl.max}
-                            step={ctrl.step}
-                            onChange={(_, val) => updatePlacement(ctrl.field, val as number)}
-                            size="small"
-                            sx={{
-                              color: '#333',
-                              height: 3,
-                              '& .MuiSlider-thumb': {
-                                width: 10,
-                                height: 10,
-                                bgcolor: '#333',
-                                '&:hover, &.Mui-focusVisible': { boxShadow: '0 0 0 5px rgba(51,51,51,0.12)' },
-                              },
-                              '& .MuiSlider-track': { border: 'none' },
-                              '& .MuiSlider-rail': { bgcolor: '#e0e0e0' },
-                            }}
-                          />
-                        </Grid>
-                      ))}
-                    </Grid>
-                  </Box>
-                </motion.div>
-              )}
-            </AnimatePresence>
 
             <Box
               sx={{
