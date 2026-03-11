@@ -363,10 +363,11 @@ function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): Sho
 
   return filledSlots.map((slot) => {
     const charm = slot.charm;
-    const variantId = Number(charm.shopify_variant_id);
+    const variantId = charm.shopify_variant_id ? Number(charm.shopify_variant_id) : null;
 
-    if (!Number.isFinite(variantId)) {
-      throw new Error(`Missing Shopify variant ID for ${charm.name}.`);
+    if (!variantId || !Number.isFinite(variantId)) {
+      console.error(`Missing or invalid Shopify variant ID for ${charm.name}. Skipping from cart.`, charm);
+      return null;
     }
 
     const properties: Record<string, string> = {
@@ -394,7 +395,7 @@ function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): Sho
       quantity: 1,
       properties,
     };
-  });
+  }).filter((item): item is ShopifyCartItemRequest => item !== null);
 }
 
 function requestParentCartAdd(items: ShopifyCartItemRequest[]) {

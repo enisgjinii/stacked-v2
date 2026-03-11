@@ -14,6 +14,12 @@ function normalizeShop(value?: string) {
     : cleaned;
 }
 
+function extractGlobalIdNumericPart(globalId: string): string {
+  // Extract numeric ID from format like "gid://shopify/ProductVariant/12345"
+  const match = globalId.match(/\/(\d+)$/);
+  return match?.[1] ?? globalId;
+}
+
 const PRODUCTS_QUERY = `#graphql
   query ProductsPage($first: Int!, $after: String) {
     products(first: $first, after: $after) {
@@ -91,7 +97,11 @@ async function fetchAllProducts(shop: string, accessToken: string) {
       if (!node) continue;
 
       const variants = Array.isArray(node.variants?.edges)
-        ? node.variants.edges.map((e: any) => ({ id: e?.node?.id, price: e?.node?.price, available: e?.node?.availableForSale === true }))
+        ? node.variants.edges.map((e: any) => ({
+            id: extractGlobalIdNumericPart(e?.node?.id ?? ''),
+            price: e?.node?.price,
+            available: e?.node?.availableForSale === true,
+          }))
         : [];
 
       const images = Array.isArray(node.images?.edges)
