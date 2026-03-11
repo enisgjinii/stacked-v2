@@ -90,7 +90,29 @@ interface CharmCardProps {
 interface MaterialConfiguratorProps {
   charmsOverride?: Charm[];
   loadingOverride?: boolean;
-  addSelectionToCart?: (charms: Charm[]) => Promise<void>;
+  addSelectionToCart?: (slots: SlotCharm[]) => Promise<void>;
+}
+
+interface ShopifyCartItemRequest {
+  id: number;
+  quantity: number;
+  properties: Record<string, string>;
+}
+
+interface ParentCartRequestMessage {
+  type: 'stacked:add-to-cart';
+  source: 'stacked-configurator';
+  requestId: string;
+  items: ShopifyCartItemRequest[];
+  redirectToCart: boolean;
+  cartUrl?: string;
+}
+
+interface ParentCartResultMessage {
+  type: 'stacked:add-to-cart:result';
+  requestId: string;
+  ok: boolean;
+  error?: string;
 }
 
 function createEmptySlots(): SlotCharm[] {
@@ -332,6 +354,96 @@ function postShareUrlToParent(shareUrl: string) {
     source: 'stacked-configurator',
     shareUrl,
   }, '*');
+}
+
+function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): ShopifyCartItemRequest[] {
+  const filledSlots = slots.filter((slot): slot is SlotCharm & { charm: Charm } => slot.charm !== null);
+  const selectionSummary = filledSlots.map((slot) => `S${slot.position + 1}:${slot.charm.name}`).join(' | ');
+  const selectionCount = String(filledSlots.length);
+
+  return filledSlots.map((slot) => {
+    const charm = slot.charm;
+    const variantId = Number(charm.shopify_variant_id);
+
+    if (!Number.isFinite(variantId)) {
+      throw new Error(`Missing Shopify variant ID for ${charm.name}.`);
+    }
+
+    const properties: Record<string, string> = {
+      'Stacked Slot': String(slot.position + 1),
+      'Stacked Charm': charm.name,
+      'Stacked Charm ID': charm.id,
+      'Stacked Selection Count': selectionCount,
+      'Stacked Selection Summary': selectionSummary,
+    };
+
+    if (charm.thumbnail_url) {
+      properties['Stacked Thumbnail'] = charm.thumbnail_url;
+    }
+
+    if (charm.model_url) {
+      properties['Stacked Model'] = charm.model_url;
+    }
+
+    if (shareUrl) {
+      properties['Stacked Builder Link'] = shareUrl;
+    }
+
+    return {
+      id: variantId,
+      quantity: 1,
+      properties,
+    };
+  });
+}
+
+function requestParentCartAdd(items: ShopifyCartItemRequest[]) {
+  if (typeof window === 'undefined' || window.parent === window) {
+    throw new Error('Cart action is unavailable in this view.');
+  }
+
+  const requestId = `stacked-cart-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+  return new Promise<void>((resolve, reject) => {
+    const timeoutId = window.setTimeout(() => {
+      window.removeEventListener('message', handleMessage);
+      reject(new Error('Shopify cart request timed out.'));
+    }, 15000);
+
+    function handleMessage(event: MessageEvent) {
+      if (event.source !== window.parent) {
+        return;
+      }
+
+      const data = event.data as ParentCartResultMessage | undefined;
+      if (!data || data.type !== 'stacked:add-to-cart:result' || data.requestId !== requestId) {
+        return;
+      }
+
+      window.clearTimeout(timeoutId);
+      window.removeEventListener('message', handleMessage);
+
+      if (!data.ok) {
+        reject(new Error(data.error || 'Unable to add charms to Shopify cart.'));
+        return;
+      }
+
+      resolve();
+    }
+
+    window.addEventListener('message', handleMessage);
+
+    const message: ParentCartRequestMessage = {
+      type: 'stacked:add-to-cart',
+      source: 'stacked-configurator',
+      requestId,
+      items,
+      redirectToCart: true,
+      cartUrl: '/cart',
+    };
+
+    window.parent.postMessage(message, '*');
+  });
 }
 
 function applyImageFallback(image: HTMLImageElement) {
@@ -844,21 +956,22 @@ export function MaterialConfigurator({
   };
 
   const addAllToCart = () => {
-    const selectedCharms = slots.flatMap((slot) => (slot.charm ? [slot.charm] : []));
+    const filledSlots = slots.filter((slot) => slot.charm !== null);
 
-    if (selectedCharms.length === 0) {
-      return;
-    }
-
-    if (!addSelectionToCart) {
-      setCartError('Cart action is unavailable in this view.');
+    if (filledSlots.length === 0) {
       return;
     }
 
     setCartError(null);
     setIsSubmittingCart(true);
 
-    void addSelectionToCart(selectedCharms)
+    const shareUrl = buildShareUrl(state.present);
+
+    const cartAction = addSelectionToCart
+      ? addSelectionToCart(filledSlots)
+      : requestParentCartAdd(buildShopifyCartItems(filledSlots, shareUrl));
+
+    void cartAction
       .catch((error: unknown) => {
         setCartError(error instanceof Error ? error.message : 'Unable to add charms to cart right now.');
       })

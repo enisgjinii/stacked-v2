@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ThemeProvider } from '@mui/material/styles';
 import { MaterialConfigurator } from '../components/MaterialConfigurator';
 import { configuratorTheme } from '../configuratorTheme';
-import type { Charm } from '../types/database';
+import type { Charm, SlotCharm } from '../types/database';
 import '../index.css';
 
 export interface ThemeMountConfig {
@@ -32,8 +32,12 @@ function readConfig(rootElement: HTMLElement): ThemeMountConfig | null {
   }
 }
 
-async function addSelectionToShopifyCart(charms: Charm[], config: ThemeMountConfig) {
-  const items = charms.map((charm, index) => {
+async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountConfig) {
+  const filledSlots = slots.filter((slot): slot is SlotCharm & { charm: Charm } => slot.charm !== null);
+  const selectionSummary = filledSlots.map((slot) => `S${slot.position + 1}:${slot.charm.name}`).join(' | ');
+
+  const items = filledSlots.map((slot) => {
+    const charm = slot.charm;
     const variantId = charm.shopify_variant_id;
 
     if (!variantId) {
@@ -44,7 +48,13 @@ async function addSelectionToShopifyCart(charms: Charm[], config: ThemeMountConf
       id: Number(variantId),
       quantity: 1,
       properties: {
-        'Stacked Slot': String(index + 1),
+        'Stacked Slot': String(slot.position + 1),
+        'Stacked Charm': charm.name,
+        'Stacked Charm ID': charm.id,
+        'Stacked Selection Count': String(filledSlots.length),
+        'Stacked Selection Summary': selectionSummary,
+        ...(charm.thumbnail_url ? { 'Stacked Thumbnail': charm.thumbnail_url } : {}),
+        ...(charm.model_url ? { 'Stacked Model': charm.model_url } : {}),
       },
     };
   });
@@ -79,7 +89,7 @@ export function mountThemeConfigurator(rootElement: HTMLElement) {
       <ThemeProvider theme={configuratorTheme}>
         <MaterialConfigurator
           loadingOverride={false}
-          addSelectionToCart={(charms) => addSelectionToShopifyCart(charms, config)}
+          addSelectionToCart={(slots) => addSelectionToShopifyCart(slots, config)}
         />
       </ThemeProvider>
     </StrictMode>
