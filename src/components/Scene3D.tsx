@@ -40,11 +40,21 @@ const DEFAULT_MODEL_URL = '/models/Whoop%20With%20Clasps%202.glb';
 const DEFAULT_MODEL_ROTATION: [number, number, number] = [0.0, -0.3, 0.0];
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 0.05, 4.4];
 const DEFAULT_TARGET_MOUNT_WIDTH = 0.0242;
+const WHOOP_WITH_CLASPS_NAME_FRAGMENT = 'whoop with clasps';
+const HIDDEN_BAND_MESH_NAMES = new Set(['mesh_1']);
 const WORLD_BASIS = {
   xAxis: new Vector3(1, 0, 0),
   yAxis: new Vector3(0, 1, 0),
   zAxis: new Vector3(0, 0, 1),
 };
+
+function normalizeModelUrl(url: string) {
+  try {
+    return decodeURIComponent(url).toLowerCase();
+  } catch {
+    return url.toLowerCase();
+  }
+}
 function createSlotQuaternion(position: [number, number, number]) {
   const outward = new Vector3(0, position[1], position[2]);
   if (outward.lengthSq() <= 1e-8) {
@@ -238,6 +248,8 @@ function ConfiguratorModel({
   bandModelUrl: string;
 }) {
   const { scene } = useGLTF(bandModelUrl);
+  const normalizedBandModelUrl = normalizeModelUrl(bandModelUrl);
+  const hideMesh1ForWhoopWithClasps = normalizedBandModelUrl.includes(WHOOP_WITH_CLASPS_NAME_FRAGMENT);
 
   const { model, scale, centeredPosition } = useMemo(() => {
     const cloned = scene.clone(true);
@@ -245,6 +257,11 @@ function ConfiguratorModel({
     cloned.traverse((object) => {
       const mesh = object as Mesh;
       if (!mesh.isMesh) {
+        return;
+      }
+
+      if (hideMesh1ForWhoopWithClasps && HIDDEN_BAND_MESH_NAMES.has(mesh.name.toLowerCase())) {
+        mesh.visible = false;
         return;
       }
 
@@ -264,7 +281,7 @@ function ConfiguratorModel({
       scale: fitScale,
       centeredPosition: [-center.x * fitScale, -center.y * fitScale, -center.z * fitScale] as [number, number, number],
     };
-  }, [scene]);
+  }, [hideMesh1ForWhoopWithClasps, scene]);
 
   return (
     <group scale={scale} position={centeredPosition} rotation={DEFAULT_MODEL_ROTATION}>

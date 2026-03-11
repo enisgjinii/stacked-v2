@@ -376,6 +376,7 @@ function configuratorReducer(state: ConfiguratorHistoryState, action: Configurat
 function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
   const [imageErrored, setImageErrored] = useState(false);
   const showThumbnail = hasCharmThumbnail(charm.thumbnail_url) && !imageErrored;
+  const hasModel3D = charm.model_url.trim().length > 0;
 
   return (
     <Card
@@ -467,6 +468,7 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
               </Stack>
             )}
           </Box>
+          {/* + button — top right */}
           <motion.div
             style={{ position: 'absolute', top: compact ? 4 : 6, right: compact ? 4 : 6, zIndex: 2 }}
             whileHover={compact ? undefined : { scale: 1.18 }}
@@ -489,32 +491,79 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
               <AddRoundedIcon sx={{ fontSize: 14 }} />
             </IconButton>
           </motion.div>
+
+          {/* 3D model badge — bottom left of image */}
+          <Box
+            sx={{
+              position: 'absolute',
+              bottom: compact ? 8 : 12,
+              left: compact ? 4 : 6,
+              zIndex: 2,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '3px',
+              borderRadius: '999px',
+              px: '5px',
+              py: '2px',
+              bgcolor: hasModel3D ? 'rgba(20,90,50,0.82)' : 'rgba(90,90,90,0.62)',
+              backdropFilter: 'blur(6px)',
+              boxShadow: '0 1px 4px rgba(0,0,0,0.18)',
+            }}
+          >
+            <Box
+              sx={{
+                width: 5,
+                height: 5,
+                borderRadius: '50%',
+                bgcolor: hasModel3D ? '#6ef0a0' : '#c0c0c0',
+                flexShrink: 0,
+              }}
+            />
+            <Typography
+              sx={{
+                fontFamily: '"SpaceMono", monospace',
+                fontSize: '0.48rem',
+                color: '#ffffff',
+                letterSpacing: 0.3,
+                lineHeight: 1,
+                textTransform: 'uppercase',
+              }}
+            >
+              {hasModel3D ? '3D' : 'No 3D'}
+            </Typography>
+          </Box>
         </Box>
-        <Typography
-          sx={{
-            fontFamily: '"SpaceMono", monospace',
-            fontWeight: 400,
-            lineHeight: 1.3,
-            fontSize: compact ? '0.62rem' : '0.7rem',
-            color: '#333333',
-            mb: compact ? 0.15 : 0.25,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {charm.name}
-        </Typography>
-        <Typography
-          sx={{
-            fontFamily: '"SpaceMono", monospace',
-            fontWeight: 400,
-            fontSize: compact ? '0.72rem' : '0.75rem',
-            color: '#333333',
-          }}
-        >
-          €{charm.price.toFixed(0)}
-        </Typography>
+
+        {/* name + price row */}
+        <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={0.5} sx={{ mt: compact ? 0.5 : 0.6 }}>
+          <Typography
+            sx={{
+              fontFamily: '"SpaceMono", monospace',
+              fontWeight: 400,
+              lineHeight: 1.3,
+              fontSize: compact ? '0.62rem' : '0.7rem',
+              color: '#333333',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              minWidth: 0,
+              flex: 1,
+            }}
+          >
+            {charm.name}
+          </Typography>
+          <Typography
+            sx={{
+              fontFamily: '"SpaceMono", monospace',
+              fontWeight: 400,
+              fontSize: compact ? '0.68rem' : '0.72rem',
+              color: '#333333',
+              flexShrink: 0,
+            }}
+          >
+            €{charm.price.toFixed(0)}
+          </Typography>
+        </Stack>
       </CardContent>
     </Card>
   );

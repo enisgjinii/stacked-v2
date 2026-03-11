@@ -202,7 +202,6 @@ export function prepareCharmModel(scene: Group): PreparedCharmModel {
       mountMesh = mesh;
       mountCenter = center;
       mountSize = size;
-      mesh.visible = false;
       return;
     }
 
