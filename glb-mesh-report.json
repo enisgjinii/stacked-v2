@@ -1,491 +1,7 @@
 {
-  "BASKETBALL FINAL.glb": {
-    "meshCount": 3,
-    "nodeCount": 3,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      },
-      {
-        "meshIndex": 2,
-        "meshName": "mesh_2",
-        "attachedNodes": [
-          {
-            "nodeIndex": 2,
-            "nodeName": "node_2",
-            "path": "node_2"
-          }
-        ]
-      }
-    ]
-  },
-  "BOXING FINAL.glb": {
-    "meshCount": 3,
-    "nodeCount": 3,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      },
-      {
-        "meshIndex": 2,
-        "meshName": "mesh_2",
-        "attachedNodes": [
-          {
-            "nodeIndex": 2,
-            "nodeName": "node_2",
-            "path": "node_2"
-          }
-        ]
-      }
-    ]
-  },
-  "CAMERA FINAL.glb": {
-    "meshCount": 5,
-    "nodeCount": 5,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      },
-      {
-        "meshIndex": 2,
-        "meshName": "mesh_2",
-        "attachedNodes": [
-          {
-            "nodeIndex": 2,
-            "nodeName": "node_2",
-            "path": "node_2"
-          }
-        ]
-      },
-      {
-        "meshIndex": 3,
-        "meshName": "mesh_3",
-        "attachedNodes": [
-          {
-            "nodeIndex": 3,
-            "nodeName": "node_3",
-            "path": "node_3"
-          }
-        ]
-      },
-      {
-        "meshIndex": 4,
-        "meshName": "mesh_4",
-        "attachedNodes": [
-          {
-            "nodeIndex": 4,
-            "nodeName": "node_4",
-            "path": "node_4"
-          }
-        ]
-      }
-    ]
-  },
-  "CHERRY FINAL.glb": {
-    "meshCount": 4,
-    "nodeCount": 4,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      },
-      {
-        "meshIndex": 2,
-        "meshName": "mesh_2",
-        "attachedNodes": [
-          {
-            "nodeIndex": 2,
-            "nodeName": "node_2",
-            "path": "node_2"
-          }
-        ]
-      },
-      {
-        "meshIndex": 3,
-        "meshName": "mesh_3",
-        "attachedNodes": [
-          {
-            "nodeIndex": 3,
-            "nodeName": "node_3",
-            "path": "node_3"
-          }
-        ]
-      }
-    ]
-  },
-  "CLOVER FINAL.glb": {
-    "meshCount": 2,
-    "nodeCount": 2,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      }
-    ]
-  },
-  "CREDIT CARD FINAL.glb": {
-    "meshCount": 4,
-    "nodeCount": 4,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      },
-      {
-        "meshIndex": 2,
-        "meshName": "mesh_2",
-        "attachedNodes": [
-          {
-            "nodeIndex": 2,
-            "nodeName": "node_2",
-            "path": "node_2"
-          }
-        ]
-      },
-      {
-        "meshIndex": 3,
-        "meshName": "mesh_3",
-        "attachedNodes": [
-          {
-            "nodeIndex": 3,
-            "nodeName": "node_3",
-            "path": "node_3"
-          }
-        ]
-      }
-    ]
-  },
-  "F1 FINAL.glb": {
-    "meshCount": 4,
-    "nodeCount": 4,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      },
-      {
-        "meshIndex": 2,
-        "meshName": "mesh_2",
-        "attachedNodes": [
-          {
-            "nodeIndex": 2,
-            "nodeName": "node_2",
-            "path": "node_2"
-          }
-        ]
-      },
-      {
-        "meshIndex": 3,
-        "meshName": "mesh_3",
-        "attachedNodes": [
-          {
-            "nodeIndex": 3,
-            "nodeName": "node_3",
-            "path": "node_3"
-          }
-        ]
-      }
-    ]
-  },
-  "FLOWER FINAL.glb": {
-    "meshCount": 5,
-    "nodeCount": 5,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      },
-      {
-        "meshIndex": 2,
-        "meshName": "mesh_2",
-        "attachedNodes": [
-          {
-            "nodeIndex": 2,
-            "nodeName": "node_2",
-            "path": "node_2"
-          }
-        ]
-      },
-      {
-        "meshIndex": 3,
-        "meshName": "mesh_3",
-        "attachedNodes": [
-          {
-            "nodeIndex": 3,
-            "nodeName": "node_3",
-            "path": "node_3"
-          }
-        ]
-      },
-      {
-        "meshIndex": 4,
-        "meshName": "mesh_4",
-        "attachedNodes": [
-          {
-            "nodeIndex": 4,
-            "nodeName": "node_4",
-            "path": "node_4"
-          }
-        ]
-      }
-    ]
-  },
-  "FOOTBALL FINAL.glb": {
-    "meshCount": 3,
-    "nodeCount": 3,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      },
-      {
-        "meshIndex": 2,
-        "meshName": "mesh_2",
-        "attachedNodes": [
-          {
-            "nodeIndex": 2,
-            "nodeName": "node_2",
-            "path": "node_2"
-          }
-        ]
-      }
-    ]
-  },
-  "GOLF BALL FINAL.glb": {
-    "meshCount": 3,
-    "nodeCount": 3,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      },
-      {
-        "meshIndex": 2,
-        "meshName": "mesh_2",
-        "attachedNodes": [
-          {
-            "nodeIndex": 2,
-            "nodeName": "node_2",
-            "path": "node_2"
-          }
-        ]
-      }
-    ]
-  },
-  "HEART FINAL.glb": {
-    "meshCount": 2,
-    "nodeCount": 2,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      }
-    ]
-  },
-  "HORSE FINAL.glb": {
-    "meshCount": 6,
-    "nodeCount": 6,
+  "basketball-final-1.glb": {
+    "meshCount": 7,
+    "nodeCount": 7,
     "meshes": [
       {
         "meshIndex": 0,
@@ -552,12 +68,23 @@
             "path": "node_5"
           }
         ]
+      },
+      {
+        "meshIndex": 6,
+        "meshName": "mesh_6",
+        "attachedNodes": [
+          {
+            "nodeIndex": 6,
+            "nodeName": "node_6",
+            "path": "node_6"
+          }
+        ]
       }
     ]
   },
-  "LADYBUG FINAL.glb": {
-    "meshCount": 5,
-    "nodeCount": 5,
+  "shapr3d-export-feb-23-2026.glb": {
+    "meshCount": 11,
+    "nodeCount": 11,
     "meshes": [
       {
         "meshIndex": 0,
@@ -613,288 +140,76 @@
             "path": "node_4"
           }
         ]
-      }
-    ]
-  },
-  "MATCHA FINAL.glb": {
-    "meshCount": 5,
-    "nodeCount": 5,
-    "meshes": [
+      },
       {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
+        "meshIndex": 5,
+        "meshName": "mesh_5",
         "attachedNodes": [
           {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
+            "nodeIndex": 5,
+            "nodeName": "node_5",
+            "path": "node_5"
           }
         ]
       },
       {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
+        "meshIndex": 6,
+        "meshName": "mesh_6",
         "attachedNodes": [
           {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
+            "nodeIndex": 6,
+            "nodeName": "node_6",
+            "path": "node_6"
           }
         ]
       },
       {
-        "meshIndex": 2,
-        "meshName": "mesh_2",
+        "meshIndex": 7,
+        "meshName": "mesh_7",
         "attachedNodes": [
           {
-            "nodeIndex": 2,
-            "nodeName": "node_2",
-            "path": "node_2"
+            "nodeIndex": 7,
+            "nodeName": "node_7",
+            "path": "node_7"
           }
         ]
       },
       {
-        "meshIndex": 3,
-        "meshName": "mesh_3",
+        "meshIndex": 8,
+        "meshName": "mesh_8",
         "attachedNodes": [
           {
-            "nodeIndex": 3,
-            "nodeName": "node_3",
-            "path": "node_3"
+            "nodeIndex": 8,
+            "nodeName": "node_8",
+            "path": "node_8"
           }
         ]
       },
       {
-        "meshIndex": 4,
-        "meshName": "mesh_4",
+        "meshIndex": 9,
+        "meshName": "mesh_9",
         "attachedNodes": [
           {
-            "nodeIndex": 4,
-            "nodeName": "node_4",
-            "path": "node_4"
-          }
-        ]
-      }
-    ]
-  },
-  "PADEL FINAL.glb": {
-    "meshCount": 3,
-    "nodeCount": 3,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
+            "nodeIndex": 9,
+            "nodeName": "node_9",
+            "path": "node_9"
           }
         ]
       },
       {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
+        "meshIndex": 10,
+        "meshName": "mesh_10",
         "attachedNodes": [
           {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      },
-      {
-        "meshIndex": 2,
-        "meshName": "mesh_2",
-        "attachedNodes": [
-          {
-            "nodeIndex": 2,
-            "nodeName": "node_2",
-            "path": "node_2"
+            "nodeIndex": 10,
+            "nodeName": "node_10",
+            "path": "node_10"
           }
         ]
       }
     ]
   },
-  "PALM TREE FINAL.glb": {
-    "meshCount": 5,
-    "nodeCount": 5,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      },
-      {
-        "meshIndex": 2,
-        "meshName": "mesh_2",
-        "attachedNodes": [
-          {
-            "nodeIndex": 2,
-            "nodeName": "node_2",
-            "path": "node_2"
-          }
-        ]
-      },
-      {
-        "meshIndex": 3,
-        "meshName": "mesh_3",
-        "attachedNodes": [
-          {
-            "nodeIndex": 3,
-            "nodeName": "node_3",
-            "path": "node_3"
-          }
-        ]
-      },
-      {
-        "meshIndex": 4,
-        "meshName": "mesh_4",
-        "attachedNodes": [
-          {
-            "nodeIndex": 4,
-            "nodeName": "node_4",
-            "path": "node_4"
-          }
-        ]
-      }
-    ]
-  },
-  "PASSPORT FINAL.glb": {
-    "meshCount": 4,
-    "nodeCount": 4,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      },
-      {
-        "meshIndex": 2,
-        "meshName": "mesh_2",
-        "attachedNodes": [
-          {
-            "nodeIndex": 2,
-            "nodeName": "node_2",
-            "path": "node_2"
-          }
-        ]
-      },
-      {
-        "meshIndex": 3,
-        "meshName": "mesh_3",
-        "attachedNodes": [
-          {
-            "nodeIndex": 3,
-            "nodeName": "node_3",
-            "path": "node_3"
-          }
-        ]
-      }
-    ]
-  },
-  "STAR FINAL.glb": {
-    "meshCount": 2,
-    "nodeCount": 2,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      }
-    ]
-  },
-  "TENNIS BALL FINAL.glb": {
-    "meshCount": 3,
-    "nodeCount": 3,
-    "meshes": [
-      {
-        "meshIndex": 0,
-        "meshName": "mesh_0",
-        "attachedNodes": [
-          {
-            "nodeIndex": 0,
-            "nodeName": "node_0",
-            "path": "node_0"
-          }
-        ]
-      },
-      {
-        "meshIndex": 1,
-        "meshName": "mesh_1",
-        "attachedNodes": [
-          {
-            "nodeIndex": 1,
-            "nodeName": "node_1",
-            "path": "node_1"
-          }
-        ]
-      },
-      {
-        "meshIndex": 2,
-        "meshName": "mesh_2",
-        "attachedNodes": [
-          {
-            "nodeIndex": 2,
-            "nodeName": "node_2",
-            "path": "node_2"
-          }
-        ]
-      }
-    ]
-  },
-  "TENNIS RACKET FINAL.glb": {
+  "Whoop With Clasps 2.glb": {
     "meshCount": 4,
     "nodeCount": 4,
     "meshes": [

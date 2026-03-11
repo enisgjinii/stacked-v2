@@ -77,12 +77,12 @@ function createSlotQuaternion(position: [number, number, number]) {
 }
 
 const BRACELET_SLOTS: BraceletSlotConfig[] = [
-  { id: 'slot-1', index: 0, position: [0, 0.0204, 0.0248], normalOffset: 0.0015, planeSize: 0.026, quaternion: createSlotQuaternion([0, 0.0204, 0.0248]) },
-  { id: 'slot-2', index: 1, position: [0, 0.0090, 0.0306], normalOffset: 0.0015, planeSize: 0.026, quaternion: createSlotQuaternion([0, 0.0090, 0.0306]) },
-  { id: 'slot-3', index: 2, position: [0, -0.0028, 0.0314], normalOffset: 0.0015, planeSize: 0.026, quaternion: createSlotQuaternion([0, -0.0028, 0.0314]) },
-  { id: 'slot-4', index: 3, position: [0, 0.0203, -0.0258], normalOffset: 0.0015, planeSize: 0.026, quaternion: createSlotQuaternion([0, 0.0203, -0.0258]) },
-  { id: 'slot-5', index: 4, position: [0, 0.0090, -0.0309], normalOffset: 0.0015, planeSize: 0.026, quaternion: createSlotQuaternion([0, 0.0090, -0.0309]) },
-  { id: 'slot-6', index: 5, position: [0, -0.0028, -0.0314], normalOffset: 0.0015, planeSize: 0.026, quaternion: createSlotQuaternion([0, -0.0028, -0.0314]) },
+  { id: 'slot-1', index: 0, position: [0, 0.0204, 0.0248], normalOffset: 0.0004, planeSize: 0.026, quaternion: createSlotQuaternion([0, 0.0204, 0.0248]) },
+  { id: 'slot-2', index: 1, position: [0, 0.0090, 0.0306], normalOffset: 0.0004, planeSize: 0.026, quaternion: createSlotQuaternion([0, 0.0090, 0.0306]) },
+  { id: 'slot-3', index: 2, position: [0, -0.0028, 0.0314], normalOffset: 0.0004, planeSize: 0.026, quaternion: createSlotQuaternion([0, -0.0028, 0.0314]) },
+  { id: 'slot-4', index: 3, position: [0, 0.0203, -0.0258], normalOffset: 0.0004, planeSize: 0.026, quaternion: createSlotQuaternion([0, 0.0203, -0.0258]) },
+  { id: 'slot-5', index: 4, position: [0, 0.0090, -0.0309], normalOffset: 0.0004, planeSize: 0.026, quaternion: createSlotQuaternion([0, 0.0090, -0.0309]) },
+  { id: 'slot-6', index: 5, position: [0, -0.0028, -0.0314], normalOffset: 0.0004, planeSize: 0.026, quaternion: createSlotQuaternion([0, -0.0028, -0.0314]) },
 ];
 
 function enhanceModelMaterial(mesh: Mesh) {
