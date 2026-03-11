@@ -122,22 +122,21 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
       <Paper
         elevation={0}
         sx={{
-          borderRadius: '24px',
+          borderRadius: '6px',
           overflow: 'hidden',
-          bgcolor: 'rgba(255,255,255,0.9)',
-          border: '1px solid rgba(29, 24, 20, 0.08)',
-          boxShadow: '0 16px 30px rgba(70, 54, 33, 0.08)',
+          bgcolor: '#ffffff',
+          border: '1px solid #ececec',
+          boxShadow: 'none',
         }}
       >
         <Box sx={{ p: 1.2 }}>
           <Box
             sx={{
               position: 'relative',
-              borderRadius: '18px',
+              borderRadius: '6px',
               overflow: 'hidden',
-              height: 148,
-              bgcolor: '#efe5d7',
-              background: 'radial-gradient(circle at top, rgba(255,255,255,0.9), rgba(239,229,215,0.92) 68%)',
+              aspectRatio: '4 / 5',
+              bgcolor: '#f6f6f6',
             }}
           >
             {showThumbnail ? (
@@ -146,7 +145,15 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
                 src={charm.thumbnail_url}
                 alt={charm.name}
                 onError={() => setImageErrored(true)}
-                sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                sx={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  transition: 'transform .25s ease',
+                  '.MuiPaper-root:hover &': {
+                    transform: 'scale(1.02)',
+                  },
+                }}
               />
             ) : (
               <Stack
@@ -156,7 +163,7 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
                   width: '100%',
                   height: '100%',
                   px: 2,
-                  color: '#7b6e60',
+                  color: '#7b7b7b',
                   textAlign: 'center',
                 }}
               >
@@ -167,8 +174,8 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
                     borderRadius: '50%',
                     display: 'grid',
                     placeItems: 'center',
-                    bgcolor: 'rgba(255,255,255,0.78)',
-                    border: '1px solid rgba(29,24,20,0.08)',
+                    bgcolor: 'rgba(255,255,255,0.85)',
+                    border: '1px solid #d9d9d9',
                     mb: 1,
                   }}
                 >
@@ -177,7 +184,7 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
                   </Typography>
                 </Box>
                 <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.58rem', textTransform: 'uppercase', letterSpacing: 1 }}>
-                  Preview coming soon
+                  No image yet
                 </Typography>
               </Stack>
             )}
@@ -190,8 +197,8 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
                 px: 1.1,
                 py: 0.45,
                 borderRadius: '999px',
-                bgcolor: 'rgba(255,249,240,0.92)',
-                border: '1px solid rgba(29,24,20,0.08)',
+                bgcolor: 'rgba(255,255,255,0.92)',
+                border: '1px solid #e2e2e2',
               }}
             >
               <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.5rem', letterSpacing: 0.8, textTransform: 'uppercase' }}>
@@ -200,20 +207,23 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
             </Box>
           </Box>
 
-          <Stack spacing={0.4} sx={{ pt: 1.25, pb: 0.4 }}>
+          <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={1} sx={{ pt: 1.05, pb: 0.2 }}>
             <Typography
               sx={{
                 fontFamily: '"SpaceMono", monospace',
-                fontSize: '0.7rem',
-                color: '#251f1a',
+                fontSize: '0.72rem',
+                color: '#333333',
                 lineHeight: 1.4,
-                minHeight: '2.2em',
+                minWidth: 0,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
               }}
             >
               {charm.name}
             </Typography>
-            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.82rem', color: '#251f1a' }}>
-              EUR {charm.price.toFixed(0)}
+            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#333333', flexShrink: 0 }}>
+              €{charm.price.toFixed(0)}
             </Typography>
           </Stack>
 
@@ -223,14 +233,18 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
             onClick={() => onAdd(charm)}
             sx={{
               mt: 0.6,
-              minHeight: 42,
-              borderRadius: '14px',
-              bgcolor: '#1f1915',
-              color: '#fff7ef',
-              '&:hover': { bgcolor: '#0f0b08' },
+              minHeight: 38,
+              borderRadius: '6px',
+              bgcolor: '#2b2b2b',
+              color: '#ffffff',
+              fontFamily: '"SpaceMono", monospace',
+              fontSize: '0.66rem',
+              letterSpacing: 0.4,
+              textTransform: 'uppercase',
+              '&:hover': { bgcolor: '#111111' },
             }}
           >
-            Add to slot
+            Add
           </Button>
         </Box>
       </Paper>

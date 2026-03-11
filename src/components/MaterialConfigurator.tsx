@@ -389,6 +389,7 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
         bgcolor: '#ffffff',
         boxShadow: 'none',
         overflow: 'hidden',
+        border: '1px solid #ececec',
       }}
     >
       <CardContent sx={{ p: compact ? 0.8 : 1.2, pb: compact ? '8px !important' : '10px !important' }}>
@@ -396,10 +397,10 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
           <Box
             sx={{
               width: '100%',
-              height: compact ? 108 : { xs: 172, sm: 156 },
+              aspectRatio: '4 / 5',
               display: 'block',
-              bgcolor: '#f5f5f5',
-              borderRadius: '4px',
+              bgcolor: '#f6f6f6',
+              borderRadius: '6px',
               mb: compact ? 0.6 : 0.8,
               overflow: 'hidden',
             }}
@@ -415,7 +416,11 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
                   height: '100%',
                   objectFit: 'cover',
                   display: 'block',
-                  bgcolor: '#f5f5f5',
+                  bgcolor: '#f6f6f6',
+                  transition: 'transform .25s ease',
+                  '.MuiCard-root:hover &': {
+                    transform: 'scale(1.02)',
+                  },
                 }}
               />
             ) : (
@@ -427,7 +432,7 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
                   width: '100%',
                   height: '100%',
                   px: 1.2,
-                  background: 'linear-gradient(180deg, #fafafa 0%, #f0f0f0 100%)',
+                  background: '#f6f6f6',
                   color: '#8c8c8c',
                 }}
               >
@@ -483,11 +488,11 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
               sx={{
                 width: 26,
                 height: 26,
-                bgcolor: '#333333',
+                bgcolor: '#2b2b2b',
                 color: '#ffffff',
                 borderRadius: '50%',
                 '&:hover': { bgcolor: '#111111' },
-                boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.16)',
               }}
             >
               <AddRoundedIcon sx={{ fontSize: 14 }} />
@@ -509,7 +514,7 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
               py: '2px',
               bgcolor: hasModel3D ? 'rgba(20,90,50,0.82)' : 'rgba(90,90,90,0.62)',
               backdropFilter: 'blur(6px)',
-              boxShadow: '0 1px 4px rgba(0,0,0,0.18)',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.14)',
             }}
           >
             <Box
@@ -543,7 +548,7 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
               fontFamily: '"SpaceMono", monospace',
               fontWeight: 400,
               lineHeight: 1.3,
-              fontSize: compact ? '0.62rem' : '0.7rem',
+              fontSize: compact ? '0.62rem' : '0.72rem',
               color: '#333333',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
