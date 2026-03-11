@@ -84,7 +84,7 @@ function ViewerFallback({ charm }: { charm: Charm | null }) {
         height: '100%',
         display: 'grid',
         placeItems: 'center',
-        p: 3,
+        p: 2,
       }}
     >
       {charm ? (
@@ -99,8 +99,8 @@ function ViewerFallback({ charm }: { charm: Charm | null }) {
         <Typography
           sx={{
             fontFamily: '"SpaceMono", monospace',
-            fontSize: '0.78rem',
-            color: '#6d6358',
+            fontSize: '0.72rem',
+            color: '#6a6a6a',
             textAlign: 'center',
             maxWidth: 240,
             lineHeight: 1.6,
@@ -122,21 +122,21 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
       <Paper
         elevation={0}
         sx={{
-          borderRadius: '6px',
+          borderRadius: '12px',
           overflow: 'hidden',
           bgcolor: '#ffffff',
-          border: '1px solid #ececec',
-          boxShadow: 'none',
+          border: '1px solid #ebebeb',
+          boxShadow: '0 1px 6px rgba(0,0,0,0.04)',
         }}
       >
-        <Box sx={{ p: 1.2 }}>
+        <Box sx={{ p: 0.8 }}>
           <Box
             sx={{
               position: 'relative',
-              borderRadius: '6px',
+              borderRadius: '10px',
               overflow: 'hidden',
               aspectRatio: '4 / 5',
-              bgcolor: '#f6f6f6',
+              bgcolor: '#f4f4f4',
             }}
           >
             {showThumbnail ? (
@@ -148,7 +148,8 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
                 sx={{
                   width: '100%',
                   height: '100%',
-                  objectFit: 'cover',
+                  objectFit: 'contain',
+                  p: 0.8,
                   transition: 'transform .25s ease',
                   '.MuiPaper-root:hover &': {
                     transform: 'scale(1.02)',
@@ -163,7 +164,7 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
                   width: '100%',
                   height: '100%',
                   px: 2,
-                  color: '#7b7b7b',
+                  color: '#7a7a7a',
                   textAlign: 'center',
                 }}
               >
@@ -192,27 +193,27 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
             <Box
               sx={{
                 position: 'absolute',
-                left: 10,
-                top: 10,
-                px: 1.1,
-                py: 0.45,
+                left: 8,
+                top: 8,
+                px: 0.9,
+                py: 0.3,
                 borderRadius: '999px',
                 bgcolor: 'rgba(255,255,255,0.92)',
                 border: '1px solid #e2e2e2',
               }}
             >
-              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.5rem', letterSpacing: 0.8, textTransform: 'uppercase' }}>
+              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.46rem', letterSpacing: 0.7, textTransform: 'uppercase', color: '#5f5f5f' }}>
                 Slot {selectedSlot + 1}
               </Typography>
             </Box>
           </Box>
 
-          <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={1} sx={{ pt: 1.05, pb: 0.2 }}>
+          <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={0.8} sx={{ pt: 0.8, pb: 0.1 }}>
             <Typography
               sx={{
                 fontFamily: '"SpaceMono", monospace',
-                fontSize: '0.72rem',
-                color: '#333333',
+                fontSize: '0.66rem',
+                color: '#2c2c2c',
                 lineHeight: 1.4,
                 minWidth: 0,
                 overflow: 'hidden',
@@ -222,7 +223,7 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
             >
               {charm.name}
             </Typography>
-            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#333333', flexShrink: 0 }}>
+            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.66rem', color: '#2c2c2c', flexShrink: 0 }}>
               €{charm.price.toFixed(0)}
             </Typography>
           </Stack>
@@ -232,16 +233,16 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
             variant="contained"
             onClick={() => onAdd(charm)}
             sx={{
-              mt: 0.6,
-              minHeight: 38,
-              borderRadius: '6px',
-              bgcolor: '#2b2b2b',
+              mt: 0.45,
+              minHeight: 32,
+              borderRadius: '7px',
+              bgcolor: '#2f2f2f',
               color: '#ffffff',
               fontFamily: '"SpaceMono", monospace',
-              fontSize: '0.66rem',
-              letterSpacing: 0.4,
+              fontSize: '0.58rem',
+              letterSpacing: 0.35,
               textTransform: 'uppercase',
-              '&:hover': { bgcolor: '#111111' },
+              '&:hover': { bgcolor: '#171717' },
             }}
           >
             Add
@@ -320,26 +321,26 @@ export function MobileMaterialConfigurator({
               position: 'fixed',
               inset: 0,
               zIndex: 1400,
-              background: 'linear-gradient(180deg, #f4ebdf 0%, #f8f5ee 100%)',
-              padding: '18px 16px calc(20px + env(safe-area-inset-bottom))',
+              background: '#f3f3f3',
+              padding: '14px 12px calc(16px + env(safe-area-inset-bottom))',
               display: 'flex',
               flexDirection: 'column',
-              gap: 12,
+              gap: 8,
             }}
           >
             <Stack direction="row" justifyContent="space-between" alignItems="center">
               <Box>
-                <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '1.2rem', color: '#1f1915' }}>
+                <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '1rem', color: '#2c2c2c' }}>
                   Full viewer
                 </Typography>
-                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.62rem', color: '#74695d' }}>
+                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.56rem', color: '#707070' }}>
                   Slot {selectedSlot + 1} active
                 </Typography>
               </Box>
               <Button
                 onClick={onToggleFullView}
                 endIcon={<CloseFullscreenRoundedIcon sx={{ fontSize: 16 }} />}
-                sx={{ color: '#1f1915' }}
+                sx={{ color: '#2c2c2c' }}
               >
                 Close
               </Button>
@@ -350,10 +351,10 @@ export function MobileMaterialConfigurator({
               sx={{
                 flex: 1,
                 minHeight: 0,
-                borderRadius: '28px',
+                borderRadius: '16px',
                 overflow: 'hidden',
-                bgcolor: 'rgba(255,255,255,0.82)',
-                border: '1px solid rgba(29,24,20,0.08)',
+                bgcolor: '#ffffff',
+                border: '1px solid #e9e9e9',
               }}
             >
               <RenderErrorBoundary fallback={<ViewerFallback charm={selectedSlotCharm} />}>
@@ -382,27 +383,27 @@ export function MobileMaterialConfigurator({
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
-          background: 'linear-gradient(180deg, #f6ecdf 0%, #f8f5ef 22%, #ffffff 54%, #f2eee9 100%)',
+          background: '#f2f2f2',
         }}
       >
         {/* ── TOP HALF: Viewer + Slot Rail ── */}
-        <Box sx={{ flex: '0 0 50%', display: 'flex', flexDirection: 'column', overflow: 'hidden', px: 1.5, pt: 1 }}>
+        <Box sx={{ flex: '0 0 46%', display: 'flex', flexDirection: 'column', overflow: 'hidden', px: 1, pt: 0.6 }}>
 
           {/* Compact header */}
-          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5, flexShrink: 0 }}>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.35, flexShrink: 0 }}>
             <Stack direction="row" alignItems="center" spacing={0.8}>
-              <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '1rem', letterSpacing: 0.4, color: '#1f1915' }}>
+              <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '0.9rem', letterSpacing: 0.35, color: '#2c2c2c' }}>
                 STACKED
               </Typography>
               <Box
                 sx={{
-                  px: 0.8,
-                  py: 0.25,
+                  px: 0.7,
+                  py: 0.2,
                   borderRadius: '999px',
-                  bgcolor: 'rgba(31,25,21,0.08)',
+                  bgcolor: '#e6e6e6',
                 }}
               >
-                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.52rem', textTransform: 'uppercase', letterSpacing: 0.9, color: '#1f1915' }}>
+                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.48rem', textTransform: 'uppercase', letterSpacing: 0.8, color: '#4a4a4a' }}>
                   {selectedCount}/6
                 </Typography>
               </Box>
@@ -411,27 +412,27 @@ export function MobileMaterialConfigurator({
               <IconButton
                 size="small"
                 onClick={onShare}
-                sx={{ width: 32, height: 32, color: shareFeedbackIsError ? '#b42318' : '#1f1915' }}
+                sx={{ width: 28, height: 28, color: shareFeedbackIsError ? '#8f2d2d' : '#4a4a4a' }}
               >
-                <ShareRoundedIcon sx={{ fontSize: 16 }} />
+                <ShareRoundedIcon sx={{ fontSize: 14 }} />
               </IconButton>
-              <IconButton size="small" onClick={onReset} sx={{ width: 32, height: 32, color: '#1f1915' }}>
-                <ClearRoundedIcon sx={{ fontSize: 16 }} />
+              <IconButton size="small" onClick={onReset} sx={{ width: 28, height: 28, color: '#4a4a4a' }}>
+                <ClearRoundedIcon sx={{ fontSize: 14 }} />
               </IconButton>
-              <IconButton size="small" onClick={onToggleFullView} sx={{ width: 32, height: 32, color: '#1f1915' }}>
-                <OpenInFullRoundedIcon sx={{ fontSize: 16 }} />
+              <IconButton size="small" onClick={onToggleFullView} sx={{ width: 28, height: 28, color: '#4a4a4a' }}>
+                <OpenInFullRoundedIcon sx={{ fontSize: 14 }} />
               </IconButton>
             </Stack>
           </Stack>
 
           {shareFeedback ? (
-            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.56rem', color: shareFeedbackIsError ? '#b42318' : '#166534', mb: 0.3, textAlign: 'center' }}>
+            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.52rem', color: shareFeedbackIsError ? '#8f2d2d' : '#4c4c4c', mb: 0.2, textAlign: 'center' }}>
               {shareFeedback}
             </Typography>
           ) : null}
 
           {initialConfigNotice ? (
-            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.56rem', color: '#9d2d20', mb: 0.3, textAlign: 'center' }}>
+            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.52rem', color: '#7a4a4a', mb: 0.2, textAlign: 'center' }}>
               {initialConfigNotice}
             </Typography>
           ) : null}
@@ -441,9 +442,9 @@ export function MobileMaterialConfigurator({
             sx={{
               flex: 1,
               minHeight: 0,
-              borderRadius: '20px',
+              borderRadius: '12px',
               overflow: 'hidden',
-              background: 'linear-gradient(180deg, #fbf4ea 0%, #efe3d4 100%)',
+              background: '#e9e9e9',
             }}
           >
             <RenderErrorBoundary fallback={<ViewerFallback charm={selectedSlotCharm} />}>
@@ -464,10 +465,10 @@ export function MobileMaterialConfigurator({
           </Box>
 
           {/* Compact slot rail + mini tools */}
-          <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mt: 0.5, mb: 0.3, flexShrink: 0 }}>
+          <Stack direction="row" alignItems="center" spacing={0.4} sx={{ mt: 0.35, mb: 0.2, flexShrink: 0 }}>
             <Stack
               direction="row"
-              spacing={0.4}
+              spacing={0.3}
               sx={{
                 flex: 1,
                 overflowX: 'auto',
@@ -480,12 +481,12 @@ export function MobileMaterialConfigurator({
                   key={slot.position}
                   onClick={() => onSelectSlot(slot.position)}
                   sx={{
-                    width: 44,
-                    height: 38,
-                    minWidth: 44,
-                    borderRadius: '10px',
-                    border: slot.position === selectedSlot ? '2px solid #1f1915' : '1.5px solid rgba(29,24,20,0.12)',
-                    bgcolor: slot.charm ? '#fff' : '#f5f0ea',
+                    width: 38,
+                    height: 32,
+                    minWidth: 38,
+                    borderRadius: '8px',
+                    border: slot.position === selectedSlot ? '1.5px solid #2f2f2f' : '1px solid #d8d8d8',
+                    bgcolor: slot.charm ? '#ffffff' : '#efefef',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -514,8 +515,8 @@ export function MobileMaterialConfigurator({
                           position: 'absolute',
                           top: 1,
                           right: 1,
-                          width: 14,
-                          height: 14,
+                          width: 13,
+                          height: 13,
                           bgcolor: 'rgba(0,0,0,0.6)',
                           color: '#fff',
                           '&:hover': { bgcolor: 'rgba(0,0,0,0.8)' },
@@ -525,7 +526,7 @@ export function MobileMaterialConfigurator({
                       </IconButton>
                     </>
                   ) : (
-                    <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.5rem', color: '#b5a898' }}>
+                    <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.48rem', color: '#8a8a8a' }}>
                       {slot.position + 1}
                     </Typography>
                   )}
@@ -533,39 +534,39 @@ export function MobileMaterialConfigurator({
               ))}
             </Stack>
             <Stack direction="row" spacing={0.2} sx={{ flexShrink: 0 }}>
-              <IconButton size="small" onClick={onUndo} disabled={!canUndo} sx={{ width: 28, height: 28, color: '#666' }}>
-                <UndoRoundedIcon sx={{ fontSize: 14 }} />
+              <IconButton size="small" onClick={onUndo} disabled={!canUndo} sx={{ width: 24, height: 24, color: '#666' }}>
+                <UndoRoundedIcon sx={{ fontSize: 13 }} />
               </IconButton>
-              <IconButton size="small" onClick={onRedo} disabled={!canRedo} sx={{ width: 28, height: 28, color: '#666' }}>
-                <RedoRoundedIcon sx={{ fontSize: 14 }} />
+              <IconButton size="small" onClick={onRedo} disabled={!canRedo} sx={{ width: 24, height: 24, color: '#666' }}>
+                <RedoRoundedIcon sx={{ fontSize: 13 }} />
               </IconButton>
               <IconButton
                 size="small"
                 onClick={onToggleAutoRotate}
-                sx={{ width: 28, height: 28, color: viewerAutoRotate ? '#1b6f63' : '#666' }}
+                sx={{ width: 24, height: 24, color: viewerAutoRotate ? '#3f3f3f' : '#666' }}
               >
-                <AutorenewRoundedIcon sx={{ fontSize: 14 }} />
+                <AutorenewRoundedIcon sx={{ fontSize: 13 }} />
               </IconButton>
             </Stack>
           </Stack>
         </Box>
 
         {/* ── BOTTOM HALF: Charm Catalog ── */}
-        <Box sx={{ flex: '1 1 50%', display: 'flex', flexDirection: 'column', overflow: 'hidden', px: 1.5 }}>
+        <Box sx={{ flex: '1 1 54%', display: 'flex', flexDirection: 'column', overflow: 'hidden', px: 1 }}>
 
           {/* Search + category filter */}
           <Paper
             elevation={0}
             sx={{
               px: 1,
-              py: 0.4,
-              mb: 0.5,
+              py: 0.25,
+              mb: 0.35,
               display: 'flex',
               alignItems: 'center',
               gap: 0.6,
-              borderRadius: '14px',
+              borderRadius: '10px',
               bgcolor: '#ffffff',
-              border: '1px solid rgba(29,24,20,0.07)',
+              border: '1px solid #e4e4e4',
               flexShrink: 0,
             }}
           >
@@ -578,11 +579,11 @@ export function MobileMaterialConfigurator({
               sx={{
                 flex: 1,
                 fontFamily: '"SpaceMono", monospace',
-                fontSize: '0.68rem',
-                color: '#1f1915',
+                fontSize: '0.64rem',
+                color: '#2c2c2c',
               }}
             />
-            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.5rem', color: '#7d7267', flexShrink: 0 }}>
+            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.48rem', color: '#7a7a7a', flexShrink: 0 }}>
               {filteredCharms.length}
             </Typography>
           </Paper>
@@ -592,8 +593,8 @@ export function MobileMaterialConfigurator({
             spacing={0.5}
             sx={{
               overflowX: 'auto',
-              pb: 0.4,
-              mb: 0.3,
+              pb: 0.25,
+              mb: 0.2,
               flexShrink: 0,
               scrollbarWidth: 'none',
               '&::-webkit-scrollbar': { display: 'none' },
@@ -609,15 +610,15 @@ export function MobileMaterialConfigurator({
                   onClick={() => setSelectedCategory(category)}
                   sx={{
                     flexShrink: 0,
-                    minHeight: 28,
-                    px: 1.1,
+                    minHeight: 24,
+                    px: 0.9,
                     borderRadius: '999px',
-                    color: active ? '#fffaf4' : '#4e4338',
-                    bgcolor: active ? '#1f1915' : 'rgba(255,255,255,0.78)',
-                    border: `1px solid ${active ? '#1f1915' : 'rgba(29,24,20,0.07)'}`,
+                    color: active ? '#ffffff' : '#555555',
+                    bgcolor: active ? '#2f2f2f' : '#f3f3f3',
+                    border: `1px solid ${active ? '#2f2f2f' : '#dedede'}`,
                   }}
                 >
-                  <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.52rem', textTransform: 'uppercase', letterSpacing: 0.7 }}>
+                  <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.48rem', textTransform: 'uppercase', letterSpacing: 0.6 }}>
                     {label}
                   </Typography>
                 </Button>
@@ -632,7 +633,7 @@ export function MobileMaterialConfigurator({
               overflowY: 'auto',
               overflowX: 'hidden',
               minHeight: 0,
-              pb: 'calc(80px + env(safe-area-inset-bottom))',
+              pb: 'calc(72px + env(safe-area-inset-bottom))',
               scrollbarWidth: 'none',
               '&::-webkit-scrollbar': { display: 'none' },
             }}
@@ -645,7 +646,7 @@ export function MobileMaterialConfigurator({
               </Box>
             ) : filteredCharms.length === 0 ? (
               <Box sx={{ py: 5, textAlign: 'center' }}>
-                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#7d7267', lineHeight: 1.7 }}>
+                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.68rem', color: '#7d7267', lineHeight: 1.7 }}>
                   No charms match this filter.
                 </Typography>
               </Box>
@@ -654,7 +655,7 @@ export function MobileMaterialConfigurator({
                 sx={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                  gap: 0.8,
+                  gap: 0.55,
                 }}
               >
                 {filteredCharms.map((charm, index) => (
@@ -677,31 +678,30 @@ export function MobileMaterialConfigurator({
         elevation={0}
         sx={{
           position: 'fixed',
-          left: 12,
-          right: 12,
-          bottom: 'calc(8px + env(safe-area-inset-bottom))',
+          left: 10,
+          right: 10,
+          bottom: 'calc(6px + env(safe-area-inset-bottom))',
           zIndex: 1200,
-          p: 0.8,
-          borderRadius: '20px',
-          bgcolor: 'rgba(31,25,21,0.92)',
-          color: '#fff8f1',
-          border: '1px solid rgba(255,255,255,0.08)',
-          boxShadow: '0 26px 34px rgba(22, 13, 7, 0.3)',
-          backdropFilter: 'blur(16px)',
+          p: 0.55,
+          borderRadius: '12px',
+          bgcolor: '#2b2b2b',
+          color: '#f5f5f5',
+          border: '1px solid #3a3a3a',
+          boxShadow: '0 10px 18px rgba(0, 0, 0, 0.2)',
         }}
       >
-        <Stack direction="row" spacing={0.8} alignItems="center">
+        <Stack direction="row" spacing={0.6} alignItems="center">
           <Box sx={{ minWidth: 0, flex: 1 }}>
             <Stack direction="row" spacing={1} alignItems="baseline">
-              <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '1rem' }}>
+              <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '0.9rem' }}>
                 EUR {total.toFixed(2)}
               </Typography>
-              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.5rem', color: 'rgba(255,248,241,0.72)' }}>
+              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.46rem', color: '#bcbcbc' }}>
                 {selectedCount === 0 ? 'No charms' : `${selectedCount} charm${selectedCount === 1 ? '' : 's'}`}
               </Typography>
             </Stack>
             {cartError ? (
-              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.56rem', color: '#ffb4a7', mt: 0.55 }}>
+              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.52rem', color: '#ffb4a7', mt: 0.4 }}>
                 {cartError}
               </Typography>
             ) : null}
@@ -711,16 +711,16 @@ export function MobileMaterialConfigurator({
             onClick={onAddAllToCart}
             disabled={selectedCount === 0 || isSubmittingCart}
             sx={{
-              minWidth: 120,
-              minHeight: 44,
-              px: 1.5,
-              borderRadius: '14px',
-              bgcolor: '#fff7ef',
-              color: '#1f1915',
+              minWidth: 106,
+              minHeight: 36,
+              px: 1.2,
+              borderRadius: '10px',
+              bgcolor: '#efefef',
+              color: '#1f1f1f',
               '&:hover': { bgcolor: '#ffffff' },
               '&.Mui-disabled': {
-                bgcolor: 'rgba(255,255,255,0.14)',
-                color: 'rgba(255,248,241,0.42)',
+                bgcolor: 'rgba(255,255,255,0.16)',
+                color: 'rgba(255,255,255,0.38)',
               },
             }}
           >
