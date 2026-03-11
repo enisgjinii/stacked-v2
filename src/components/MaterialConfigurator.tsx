@@ -420,8 +420,17 @@ function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): Sho
 }
 
 function requestParentCartAdd(items: ShopifyCartItemRequest[]) {
-  if (typeof window === 'undefined' || window.parent === window) {
-    throw new Error('Cart action is unavailable in this view.');
+  if (typeof window === 'undefined') {
+    throw new Error('Cart action is unavailable (no window object).');
+  }
+
+  const isInIframe = window.parent !== window;
+  
+  if (!isInIframe) {
+    throw new Error(
+      'Add to cart is only available when accessing the configurator through your Shopify store. ' +
+      'Please visit the configurator from your storefront page.'
+    );
   }
 
   const requestId = `stacked-cart-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
