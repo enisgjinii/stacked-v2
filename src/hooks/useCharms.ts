@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import type { Charm } from '../types/database';
-import { charmsData } from '../data/charms';
 import { sortCharmsForDisplay } from '../lib/charmCatalog';
 import { fetchCharmsFromShopifyStore } from '../lib/shopifyCharms';
 
 export function useCharms() {
-  const [charms, setCharms] = useState<Charm[]>(charmsData);
+  const [charms, setCharms] = useState<Charm[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchCharms();
@@ -14,14 +14,16 @@ export function useCharms() {
 
   async function fetchCharms() {
     setLoading(true);
+    setError(null);
     try {
-      const dynamicCharms = await fetchCharmsFromShopifyStore(charmsData);
+      const dynamicCharms = await fetchCharmsFromShopifyStore();
       setCharms(sortCharmsForDisplay(dynamicCharms));
     } catch {
-      setCharms(sortCharmsForDisplay(charmsData));
+      setCharms([]);
+      setError('Could not load products from Shopify Admin API.');
     }
     setLoading(false);
   }
 
-  return { charms, loading, error: null, refetch: fetchCharms };
+  return { charms, loading, error, refetch: fetchCharms };
 }

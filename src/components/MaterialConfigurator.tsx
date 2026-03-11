@@ -33,6 +33,7 @@ import type { Charm, SlotCharm } from '../types/database';
 import { useCharms } from '../hooks/useCharms';
 import { hasCharmThumbnail, IMAGE_PLACEHOLDER_SRC, sortCharmsForDisplay } from '../lib/charmCatalog';
 import { RenderErrorBoundary } from './RenderErrorBoundary';
+import { MobileMaterialConfigurator } from './MobileMaterialConfigurator';
 import { Scene3D } from './Scene3D';
 
 const SLOT_COUNT = 6;
@@ -706,70 +707,61 @@ export function MaterialConfigurator({
       });
   };
 
+  if (isMobile) {
+    return (
+      <>
+        <CssBaseline />
+        <MobileMaterialConfigurator
+          slots={slots}
+          selectedSlot={selectedSlot}
+          selectedSlotCharm={selectedSlotCharm}
+          selectedCount={selectedCount}
+          total={total}
+          loading={loading}
+          charms={sortedCharms}
+          initialConfigNotice={initialConfigNotice}
+          shareFeedback={shareFeedback}
+          shareFeedbackIsError={shareFeedbackIsError}
+          cartError={cartError}
+          isSubmittingCart={isSubmittingCart}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          isFullView={isFullView}
+          viewerAutoRotate={viewerAutoRotate}
+          viewerRotateDirection={viewerRotateDirection}
+          viewerResetVersion={viewerResetVersion}
+          viewerZoomInVersion={viewerZoomInVersion}
+          viewerZoomOutVersion={viewerZoomOutVersion}
+          viewerFrontVersion={viewerFrontVersion}
+          viewerBackVersion={viewerBackVersion}
+          onSelectSlot={(position) => dispatch({ type: 'select_slot', position })}
+          onAssignCharm={assignCharmToSlot}
+          onRemoveSlot={removeFromSlot}
+          onShare={() => {
+            void shareCurrentConfiguration();
+          }}
+          onReset={resetAll}
+          onUndo={() => dispatch({ type: 'undo' })}
+          onRedo={() => dispatch({ type: 'redo' })}
+          onToggleAutoRotate={() => setViewerAutoRotate((current) => !current)}
+          onToggleRotateDirection={() => setViewerRotateDirection((current) => (current === 1 ? -1 : 1))}
+          onFrontView={() => setViewerFrontVersion((current) => current + 1)}
+          onBackView={() => setViewerBackVersion((current) => current + 1)}
+          onZoomIn={() => setViewerZoomInVersion((current) => current + 1)}
+          onZoomOut={() => setViewerZoomOutVersion((current) => current + 1)}
+          onResetView={() => setViewerResetVersion((current) => current + 1)}
+          onToggleFullView={() => setIsFullView((current) => !current)}
+          onAddAllToCart={addAllToCart}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <CssBaseline />
 
-      <AnimatePresence>
-        {isFullView && isMobile && (
-          <motion.div
-            key="mobile-fullview"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 1300,
-              background: '#f2f2f2',
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', p: 1.2 }}>
-              <Button
-                size="small"
-                variant="text"
-                endIcon={<CloseFullscreenRoundedIcon sx={{ fontSize: 13 }} />}
-                onClick={() => setIsFullView(false)}
-                sx={{ color: '#333', fontSize: '0.72rem', fontFamily: '"SpaceMono", monospace' }}
-              >
-                Exit full view
-              </Button>
-            </Box>
-            <Box sx={{ flex: 1, px: 1.5, pb: 2 }}>
-              <Box
-                sx={{
-                  width: '100%',
-                  height: '100%',
-                  borderRadius: 4,
-                  bgcolor: '#f2f2f2',
-                  display: 'grid',
-                  placeItems: 'center',
-                  p: 2,
-                }}
-              >
-                {selectedSlotCharm ? (
-                  <Box
-                    component="img"
-                    src={selectedSlotCharm.thumbnail_url}
-                    alt={selectedSlotCharm.name}
-                    onError={(event) => applyImageFallback(event.currentTarget)}
-                    sx={{ width: '100%', height: '100%', objectFit: 'contain', maxWidth: 520 }}
-                  />
-                ) : (
-                  <Typography variant="body2" color="text.secondary" align="center">
-                    Select a charm to preview it.
-                  </Typography>
-                )}
-              </Box>
-            </Box>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <Box sx={{ p: { xs: 0, sm: 1, md: 1.5 }, bgcolor: '#f2f2f2', minHeight: '100dvh' }}>
+      <Box sx={{ p: { xs: 0, sm: 1, md: 1.5 }, bgcolor: '#f2f2f2', height: '100dvh', overflow: 'hidden' }}>
         <Paper
           elevation={0}
           sx={{
@@ -777,12 +769,12 @@ export function MaterialConfigurator({
             overflow: 'hidden',
             bgcolor: '#ffffff',
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: isFullView ? '1fr' : '44% 56%' },
-            minHeight: { xs: 'auto', md: '96vh' },
+            gridTemplateColumns: { xs: '1fr', md: isFullView ? '1fr' : '50% 50%' },
+            height: { xs: 'auto', md: 'calc(100dvh - 24px)' },
             transition: 'grid-template-columns 0.4s ease',
           }}
         >
-          <Box sx={{ display: 'flex', flexDirection: 'column', p: { xs: 1.5, sm: 2, lg: 2.5 }, bgcolor: '#ffffff', minHeight: 0, alignItems: 'stretch' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', p: { xs: 1.5, sm: 2, lg: 2.5 }, bgcolor: '#ffffff', minHeight: 0, height: { md: '100%' }, overflowY: { md: 'auto' }, overflowX: 'hidden', alignItems: 'stretch' }}>
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
               alignItems={{ xs: 'stretch', sm: 'center' }}
@@ -896,9 +888,9 @@ export function MaterialConfigurator({
                   height: {
                     xs: 370,
                     sm: 320,
-                    md: isFullView ? 'calc(96vh - 180px)' : 400,
+                    md: isFullView ? 'calc(100dvh - 280px)' : 'clamp(200px, calc(100dvh - 420px), 500px)',
                   },
-                  minHeight: { xs: 220, sm: 280 },
+                  minHeight: { xs: 220, sm: 280, md: 180 },
                   maxHeight: { xs: 370, md: 'none' },
                   borderRadius: 4,
                   bgcolor: '#f2f2f2',
@@ -1375,7 +1367,7 @@ export function MaterialConfigurator({
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 48, filter: 'blur(6px)' }}
                   transition={SPRING}
-                  style={{ display: 'flex', minHeight: 0 }}
+                  style={{ display: 'flex', minHeight: 0, height: '100%' }}
                 >
                   <Box
                     sx={{
@@ -1383,11 +1375,12 @@ export function MaterialConfigurator({
                       p: { xs: 1.5, sm: 2 },
                       display: 'flex',
                       flexDirection: 'column',
-                      minHeight: { xs: 'auto', md: 0 },
+                      height: '100%',
+                      minHeight: 0,
                       width: '100%',
                     }}
                   >
-                    <Box sx={{ overflowY: { xs: 'visible', md: 'auto' }, overflowX: 'hidden', flex: { xs: 'none', md: 1 }, minHeight: 0 }}>
+                    <Box sx={{ overflowY: { xs: 'visible', md: 'auto' }, overflowX: 'hidden', flex: 1, minHeight: 0 }}>
                       {loading && charms.length === 0 ? (
                         <Box sx={{ py: 6, textAlign: 'center' }}>
                           <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>

@@ -6,16 +6,22 @@ interface ShopifyProductImage {
 }
 
 interface ShopifyProductVariant {
-  id: number;
+  id: number | string;
   price?: string;
   available?: boolean;
 }
 
 interface ShopifyStoreProduct {
-  id?: number;
+  id?: number | string;
   handle?: string;
   title?: string;
   body_html?: string;
+  model_url?: string;
+  model_sources?: Array<{
+    url?: string;
+    format?: string;
+    mimeType?: string;
+  }>;
   product_type?: string;
   tags?: string;
   available?: boolean;
@@ -27,10 +33,6 @@ interface ShopifyStoreProduct {
 interface ShopifyProductsPayload {
   products?: ShopifyStoreProduct[];
 }
-
-const PRODUCTS_PAGE_LIMIT = 250;
-const MAX_PRODUCT_PAGES = 6;
-const productRequestCache = new Map<string, Promise<ShopifyStoreProduct[]>>();
 
 function normalizeImageUrl(url: string) {
   if (url.startsWith('//')) {
@@ -63,9 +65,19 @@ function readProductImage(product: ShopifyStoreProduct): string | null {
 }
 
 function readProductPrice(product: ShopifyStoreProduct): number {
-  const firstPrice = product.variants?.[0]?.price;
-  const parsed = firstPrice ? Number(firstPrice) : Number.NaN;
-  return Number.isFinite(parsed) ? parsed : 0;
+  if (!Array.isArray(product.variants) || product.variants.length === 0) {
+    return 0;
+  }
+
+  const prices = product.variants
+    .map((variant) => Number(variant.price))
+    .filter((price) => Number.isFinite(price));
+
+  if (prices.length === 0) {
+    return 0;
+  }
+
+  return Math.min(...prices);
 }
 
 function readProductStock(product: ShopifyStoreProduct): boolean {
@@ -94,120 +106,74 @@ function readProductCategory(product: ShopifyStoreProduct): string {
   return firstTag ? slugify(firstTag) : 'shopify';
 }
 
-async function fetchProductsPage(sinceId?: number): Promise<ShopifyStoreProduct[]> {
-  const cacheKey = sinceId ? `since:${sinceId}` : 'since:0';
-  const existing = productRequestCache.get(cacheKey);
-  if (existing) {
-    return existing;
+function readProductModelUrl(product: ShopifyStoreProduct): string {
+  const sources = Array.isArray(product.model_sources) ? product.model_sources : [];
+  const validSources = sources.filter((source) => typeof source?.url === 'string' && source.url);
+
+  const preferredSource =
+    validSources.find((source) => (source.format ?? '').toLowerCase() === 'glb')
+    ?? validSources.find((source) => (source.format ?? '').toLowerCase() === 'usdz')
+    ?? validSources[0];
+
+  if (preferredSource?.url) {
+    return preferredSource.url;
   }
 
-  const request = (async () => {
-    const query = new URLSearchParams({ limit: String(PRODUCTS_PAGE_LIMIT) });
-    if (sinceId) {
-      query.set('since_id', String(sinceId));
-    }
+  return (product.model_url ?? '').trim();
+}
 
-    const response = await fetch(`/products.json?${query.toString()}`, {
-      credentials: 'same-origin',
-      headers: {
-        Accept: 'application/json',
-      },
-    });
+async function fetchAdminProducts(): Promise<ShopifyStoreProduct[]> {
+  const response = await fetch('/api/shopify/products', {
+    credentials: 'same-origin',
+    headers: {
+      Accept: 'application/json',
+    },
+  });
 
-    if (!response.ok) {
-      throw new Error(`Shopify products request failed (${response.status}).`);
-    }
+  if (!response.ok) {
+    throw new Error(`Shopify admin products request failed (${response.status}).`);
+  }
 
-    const payload = (await response.json()) as ShopifyProductsPayload;
-    return Array.isArray(payload.products) ? payload.products : [];
-  })();
-
-  productRequestCache.set(cacheKey, request);
-  return request;
+  const payload = (await response.json()) as ShopifyProductsPayload;
+  return Array.isArray(payload.products) ? payload.products : [];
 }
 
 async function fetchAllStoreProducts(): Promise<ShopifyStoreProduct[]> {
-  const all: ShopifyStoreProduct[] = [];
-  let sinceId: number | undefined;
-
-  for (let page = 0; page < MAX_PRODUCT_PAGES; page += 1) {
-    const pageProducts = await fetchProductsPage(sinceId);
-    if (pageProducts.length === 0) {
-      break;
-    }
-
-    all.push(...pageProducts);
-
-    if (pageProducts.length < PRODUCTS_PAGE_LIMIT) {
-      break;
-    }
-
-    const lastId = pageProducts[pageProducts.length - 1]?.id;
-    if (!lastId) {
-      break;
-    }
-
-    sinceId = lastId;
-  }
-
-  return all;
+  return fetchAdminProducts();
 }
 
-function buildSeedLookup(seedCharms: Charm[]) {
-  const byKey = new Map<string, Charm>();
-
-  seedCharms.forEach((charm) => {
-    const keys = [
-      charm.shopify_product_id,
-      charm.shopify_product_id.replace(/^charm-/, ''),
-      slugify(charm.name),
-    ].filter(Boolean);
-
-    keys.forEach((key) => {
-      byKey.set(key.toLowerCase(), charm);
-    });
-  });
-
-  return byKey;
-}
-
-function toCharm(product: ShopifyStoreProduct, fallback: Charm | undefined): Charm {
+function toCharm(product: ShopifyStoreProduct): Charm {
   const now = new Date().toISOString();
   const handle = (product.handle ?? '').trim();
-  const fallbackId = handle || (typeof product.id === 'number' ? String(product.id) : slugify(product.title ?? ''));
-  const firstVariantId = product.variants?.[0]?.id;
+  const fallbackId = handle || String(product.id ?? slugify(product.title ?? ''));
+  const availableVariant = product.variants?.find((variant) => variant.available === true);
+  const firstVariantId = availableVariant?.id ?? product.variants?.[0]?.id;
   const title = (product.title ?? '').trim();
+  const modelUrl = readProductModelUrl(product);
 
   return {
-    id: fallback?.id ?? `shopify-${fallbackId}`,
-    shopify_product_id: handle || fallback?.shopify_product_id || fallbackId,
-    shopify_variant_id: firstVariantId ? String(firstVariantId) : fallback?.shopify_variant_id,
-    name: title || fallback?.name || 'Untitled product',
-    description: product.body_html ?? fallback?.description ?? '',
-    price: readProductPrice(product) || fallback?.price || 0,
-    model_url: fallback?.model_url ?? '',
-    thumbnail_url: normalizeImageUrl(readProductImage(product) || fallback?.thumbnail_url || IMAGE_PLACEHOLDER_SRC),
-    category: fallback?.category ?? readProductCategory(product),
+    id: `shopify-${fallbackId}`,
+    shopify_product_id: handle || fallbackId,
+    shopify_variant_id: firstVariantId ? String(firstVariantId) : null,
+    name: title || 'Untitled product',
+    description: product.body_html ?? '',
+    price: readProductPrice(product),
+    model_url: modelUrl,
+    thumbnail_url: normalizeImageUrl(readProductImage(product) || IMAGE_PLACEHOLDER_SRC),
+    category: readProductCategory(product),
     in_stock: readProductStock(product),
-    created_at: fallback?.created_at ?? now,
+    created_at: now,
     updated_at: now,
   };
 }
 
-export async function fetchCharmsFromShopifyStore(seedCharms: Charm[]): Promise<Charm[]> {
+export async function fetchCharmsFromShopifyStore(): Promise<Charm[]> {
   const products = await fetchAllStoreProducts();
   if (products.length === 0) {
-    return sortCharmsForDisplay(seedCharms);
+    return [];
   }
 
-  const seedLookup = buildSeedLookup(seedCharms);
+  const mapped = products.map((product) => toCharm(product));
 
-  const mapped = products.map((product) => {
-    const handle = (product.handle ?? '').toLowerCase();
-    const titleKey = slugify(product.title ?? '').toLowerCase();
-    const fallback = seedLookup.get(handle) ?? seedLookup.get(titleKey);
-    return toCharm(product, fallback);
-  });
-
-  return sortCharmsForDisplay(mapped.filter((charm) => charm.in_stock));
+  return sortCharmsForDisplay(mapped);
 }
