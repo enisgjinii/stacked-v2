@@ -55,18 +55,9 @@ function readConfig(rootElement: HTMLElement): ThemeMountConfig | null {
 
 async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountConfig) {
   const filledSlots = slots.filter((slot): slot is SlotCharm & { charm: Charm } => slot.charm !== null);
-  
-  // Filter out out-of-stock items
-  const availableSlots = filledSlots.filter((slot) => slot.charm.in_stock);
-  const outOfStockNames = filledSlots.filter((slot) => !slot.charm.in_stock).map((slot) => slot.charm.name);
+  const selectionSummary = filledSlots.map((slot) => `S${slot.position + 1}:${slot.charm.name}`).join(' | ');
 
-  if (availableSlots.length === 0) {
-    throw new Error(`All selected charms are out of stock: ${outOfStockNames.join(', ')}`);
-  }
-
-  const selectionSummary = availableSlots.map((slot) => slot.charm.name).slice(0, 5).join(' | ');
-
-  const items = availableSlots.map((slot) => {
+  const items = filledSlots.map((slot) => {
     const charm = slot.charm;
     const variantId = normalizeVariantId(charm.shopify_variant_id);
 
@@ -81,7 +72,7 @@ async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountC
         'Stacked Slot': String(slot.position + 1),
         'Stacked Charm': charm.name,
         'Stacked Charm ID': charm.id,
-        'Stacked Selection Count': String(availableSlots.length),
+        'Stacked Selection Count': String(filledSlots.length),
         'Stacked Selection Summary': selectionSummary,
         ...(charm.thumbnail_url ? { 'Stacked Thumbnail': charm.thumbnail_url } : {}),
         ...(charm.model_url ? { 'Stacked Model': charm.model_url } : {}),
@@ -89,22 +80,33 @@ async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountC
     };
   });
 
-  if (outOfStockNames.length > 0) {
-    console.warn(`Out of stock charms excluded from cart: ${outOfStockNames.join(', ')}`);
+  const failures: string[] = [];
+  let addedCount = 0;
+
+  for (const item of items) {
+    const response = await fetch('/cart/add.js', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ items: [item] }),
+    });
+
+    if (!response.ok) {
+      failures.push(item.properties['Stacked Charm'] || `Variant ${item.id}`);
+      continue;
+    }
+
+    addedCount += 1;
   }
 
-  const response = await fetch('/cart/add.js', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({ items }),
-  });
+  if (addedCount === 0) {
+    throw new Error(`Unable to add selected charms to cart. Shopify rejected: ${failures.join(', ')}.`);
+  }
 
-  if (!response.ok) {
-    const errorBody = await response.text();
-    throw new Error(errorBody || 'Shopify cart request failed.');
+  if (failures.length > 0) {
+    console.warn(`Some charms were not added to cart: ${failures.join(', ')}`);
   }
 
   if (config.redirectToCart !== false) {

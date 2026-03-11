@@ -113,6 +113,7 @@ interface ParentCartResultMessage {
   requestId: string;
   ok: boolean;
   error?: string;
+  warning?: string;
 }
 
 function createEmptySlots(): SlotCharm[] {
@@ -377,38 +378,30 @@ function normalizeVariantId(variantId: string | null | undefined): number | null
   return null;
 }
 
-function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): { items: ShopifyCartItemRequest[]; outOfStock: string[] } {
+function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): { items: ShopifyCartItemRequest[]; invalid: string[] } {
   const filledSlots = slots.filter((slot): slot is SlotCharm & { charm: Charm } => slot.charm !== null);
-  const outOfStock: string[] = [];
-  
-  const selectedSummary = filledSlots.map((slot) => slot.charm.name);
+  const invalid: string[] = [];
+  const selectionSummary = filledSlots.map((slot) => `S${slot.position + 1}:${slot.charm.name}`).join(' | ');
   const selectionCount = String(filledSlots.length);
 
   const items = filledSlots
     .map((slot) => {
       const charm = slot.charm;
 
-      // Check if out of stock
-      if (!charm.in_stock) {
-        outOfStock.push(charm.name);
-        return null;
-      }
-
       const variantId = normalizeVariantId(charm.shopify_variant_id);
 
       if (!variantId) {
         console.error(`Missing or invalid Shopify variant ID for ${charm.name}. Skipping from cart.`, charm);
-        outOfStock.push(`${charm.name} (missing variant ID)`);
+        invalid.push(`${charm.name} (missing variant ID)`);
         return null;
       }
 
-      const selectionSummary = selectedSummary.filter((n) => n !== charm.name && outOfStock.indexOf(n) === -1).slice(0, 5).join(' | ');
       const properties: Record<string, string> = {
         'Stacked Slot': String(slot.position + 1),
         'Stacked Charm': charm.name,
         'Stacked Charm ID': charm.id,
         'Stacked Selection Count': selectionCount,
-        'Stacked Selection Summary': selectionSummary || charm.name,
+        'Stacked Selection Summary': selectionSummary,
       };
 
       if (charm.thumbnail_url) {
@@ -431,7 +424,7 @@ function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): { i
     })
     .filter((item): item is ShopifyCartItemRequest => item !== null);
 
-  return { items, outOfStock };
+  return { items, invalid };
 }
 
 function requestParentCartAdd(items: ShopifyCartItemRequest[]) {
@@ -1024,19 +1017,15 @@ export function MaterialConfigurator({
         });
     } else {
       // Iframe parent cart path
-      const { items: cartItems, outOfStock } = buildShopifyCartItems(filledSlots, shareUrl);
+      const { items: cartItems, invalid } = buildShopifyCartItems(filledSlots, shareUrl);
       
       if (cartItems.length === 0) {
-        const errorMsg = outOfStock.length > 0
-          ? `The following charms are out of stock and cannot be added: ${outOfStock.join(', ')}.`
+        const errorMsg = invalid.length > 0
+          ? `These charms are missing Shopify variant IDs and could not be added: ${invalid.join(', ')}.`
           : 'None of the selected charms have valid Shopify variant IDs. Please try again.';
         setCartError(errorMsg);
         setIsSubmittingCart(false);
         return;
-      }
-
-      if (outOfStock.length > 0) {
-        setCartError(`The following charms are out of stock: ${outOfStock.join(', ')}. Adding available items to cart.`);
       }
 
       void requestParentCartAdd(cartItems)
