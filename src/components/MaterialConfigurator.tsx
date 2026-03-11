@@ -42,6 +42,7 @@ const SLOT_COUNT = 6;
 const IMAGE_FALLBACK_SRC = IMAGE_PLACEHOLDER_SRC;
 const CONFIG_STORAGE_KEY = 'stacked-configurator-config';
 const CONFIG_QUERY_PARAM = 'stack';
+const SHARE_BASE_QUERY_PARAM = 'stack_share_base';
 const SPRING = { type: 'spring', stiffness: 240, damping: 32, mass: 0.8 } as const;
 
 const LEGACY_PLACEMENTS_STORAGE_KEY = 'stacked-configurator-placements';
@@ -183,21 +184,74 @@ function serializeSnapshotToUrl(snapshot: ConfigSnapshot): string {
   return snapshot.slots.map((slot) => slot.charm?.id ?? '').join(',');
 }
 
+function withSnapshotOnUrl(url: URL, snapshot: ConfigSnapshot): URL {
+  const next = new URL(url.toString());
+  const serialized = serializeSnapshotToUrl(snapshot);
+
+  if (snapshot.slots.every((slot) => slot.charm === null)) {
+    next.searchParams.delete(CONFIG_QUERY_PARAM);
+  } else {
+    next.searchParams.set(CONFIG_QUERY_PARAM, serialized);
+  }
+
+  return next;
+}
+
+function isHttpUrl(value: string): boolean {
+  return value.startsWith('http://') || value.startsWith('https://');
+}
+
+function resolveShareBaseUrl(): URL | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const current = new URL(window.location.href);
+  const encodedBase = current.searchParams.get(SHARE_BASE_QUERY_PARAM);
+
+  if (encodedBase) {
+    try {
+      const decoded = decodeURIComponent(encodedBase);
+      if (isHttpUrl(decoded)) {
+        return new URL(decoded);
+      }
+    } catch {
+      // Ignore malformed share base.
+    }
+  }
+
+  if (window.parent !== window && document.referrer) {
+    try {
+      if (isHttpUrl(document.referrer)) {
+        return new URL(document.referrer);
+      }
+    } catch {
+      // Ignore malformed referrer.
+    }
+  }
+
+  return current;
+}
+
+function buildLocalStateUrl(snapshot: ConfigSnapshot): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  return withSnapshotOnUrl(new URL(window.location.href), snapshot).toString();
+}
+
 function buildShareUrl(snapshot: ConfigSnapshot): string | null {
   if (typeof window === 'undefined') {
     return null;
   }
 
-  const url = new URL(window.location.href);
-  const serialized = serializeSnapshotToUrl(snapshot);
-
-  if (snapshot.slots.every((slot) => slot.charm === null)) {
-    url.searchParams.delete(CONFIG_QUERY_PARAM);
-  } else {
-    url.searchParams.set(CONFIG_QUERY_PARAM, serialized);
+  const baseUrl = resolveShareBaseUrl();
+  if (!baseUrl) {
+    return null;
   }
 
-  return url.toString();
+  return withSnapshotOnUrl(baseUrl, snapshot).toString();
 }
 
 function readUrlSnapshot(charmsById: Map<string, Charm>): UrlSnapshotResult | null {
@@ -266,6 +320,18 @@ async function copyTextToClipboard(value: string) {
   if (!copied) {
     throw new Error('Clipboard unavailable.');
   }
+}
+
+function postShareUrlToParent(shareUrl: string) {
+  if (typeof window === 'undefined' || window.parent === window) {
+    return;
+  }
+
+  window.parent.postMessage({
+    type: 'stacked:share-url',
+    source: 'stacked-configurator',
+    shareUrl,
+  }, '*');
 }
 
 function applyImageFallback(image: HTMLImageElement) {
@@ -686,7 +752,7 @@ export function MaterialConfigurator({
       return;
     }
 
-    const nextUrl = buildShareUrl(state.present);
+    const nextUrl = buildLocalStateUrl(state.present);
     if (!nextUrl || nextUrl === window.location.href) {
       return;
     }
@@ -749,12 +815,31 @@ export function MaterialConfigurator({
     }
 
     try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({
+          title: 'STACKED Configurator',
+          text: 'My STACKED configuration',
+          url: shareUrl,
+        });
+
+        setShareFeedback('Shared');
+        setShareFeedbackIsError(false);
+        return;
+      }
+
       await copyTextToClipboard(shareUrl);
+      postShareUrlToParent(shareUrl);
       setShareFeedback('Link copied');
       setShareFeedbackIsError(false);
     } catch {
-      setShareFeedback('Copy failed');
-      setShareFeedbackIsError(true);
+      try {
+        postShareUrlToParent(shareUrl);
+        setShareFeedback('Share link ready');
+        setShareFeedbackIsError(false);
+      } catch {
+        setShareFeedback('Copy failed');
+        setShareFeedbackIsError(true);
+      }
     }
   };
 
