@@ -377,46 +377,61 @@ function normalizeVariantId(variantId: string | null | undefined): number | null
   return null;
 }
 
-function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): ShopifyCartItemRequest[] {
+function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): { items: ShopifyCartItemRequest[]; outOfStock: string[] } {
   const filledSlots = slots.filter((slot): slot is SlotCharm & { charm: Charm } => slot.charm !== null);
-  const selectionSummary = filledSlots.map((slot) => `S${slot.position + 1}:${slot.charm.name}`).join(' | ');
+  const outOfStock: string[] = [];
+  
+  const selectedSummary = filledSlots.map((slot) => slot.charm.name);
   const selectionCount = String(filledSlots.length);
 
-  return filledSlots.map((slot) => {
-    const charm = slot.charm;
-    const variantId = normalizeVariantId(charm.shopify_variant_id);
+  const items = filledSlots
+    .map((slot) => {
+      const charm = slot.charm;
 
-    if (!variantId) {
-      console.error(`Missing or invalid Shopify variant ID for ${charm.name}. Skipping from cart.`, charm);
-      return null;
-    }
+      // Check if out of stock
+      if (!charm.in_stock) {
+        outOfStock.push(charm.name);
+        return null;
+      }
 
-    const properties: Record<string, string> = {
-      'Stacked Slot': String(slot.position + 1),
-      'Stacked Charm': charm.name,
-      'Stacked Charm ID': charm.id,
-      'Stacked Selection Count': selectionCount,
-      'Stacked Selection Summary': selectionSummary,
-    };
+      const variantId = normalizeVariantId(charm.shopify_variant_id);
 
-    if (charm.thumbnail_url) {
-      properties['Stacked Thumbnail'] = charm.thumbnail_url;
-    }
+      if (!variantId) {
+        console.error(`Missing or invalid Shopify variant ID for ${charm.name}. Skipping from cart.`, charm);
+        outOfStock.push(`${charm.name} (missing variant ID)`);
+        return null;
+      }
 
-    if (charm.model_url) {
-      properties['Stacked Model'] = charm.model_url;
-    }
+      const selectionSummary = selectedSummary.filter((n) => n !== charm.name && outOfStock.indexOf(n) === -1).slice(0, 5).join(' | ');
+      const properties: Record<string, string> = {
+        'Stacked Slot': String(slot.position + 1),
+        'Stacked Charm': charm.name,
+        'Stacked Charm ID': charm.id,
+        'Stacked Selection Count': selectionCount,
+        'Stacked Selection Summary': selectionSummary || charm.name,
+      };
 
-    if (shareUrl) {
-      properties['Stacked Builder Link'] = shareUrl;
-    }
+      if (charm.thumbnail_url) {
+        properties['Stacked Thumbnail'] = charm.thumbnail_url;
+      }
 
-    return {
-      id: variantId,
-      quantity: 1,
-      properties,
-    };
-  }).filter((item): item is ShopifyCartItemRequest => item !== null);
+      if (charm.model_url) {
+        properties['Stacked Model'] = charm.model_url;
+      }
+
+      if (shareUrl) {
+        properties['Stacked Builder Link'] = shareUrl;
+      }
+
+      return {
+        id: variantId,
+        quantity: 1,
+        properties,
+      };
+    })
+    .filter((item): item is ShopifyCartItemRequest => item !== null);
+
+  return { items, outOfStock };
 }
 
 function requestParentCartAdd(items: ShopifyCartItemRequest[]) {
@@ -1009,12 +1024,19 @@ export function MaterialConfigurator({
         });
     } else {
       // Iframe parent cart path
-      const cartItems = buildShopifyCartItems(filledSlots, shareUrl);
+      const { items: cartItems, outOfStock } = buildShopifyCartItems(filledSlots, shareUrl);
       
       if (cartItems.length === 0) {
-        setCartError('None of the selected charms have valid Shopify variant IDs. Please try again.');
+        const errorMsg = outOfStock.length > 0
+          ? `The following charms are out of stock and cannot be added: ${outOfStock.join(', ')}.`
+          : 'None of the selected charms have valid Shopify variant IDs. Please try again.';
+        setCartError(errorMsg);
         setIsSubmittingCart(false);
         return;
+      }
+
+      if (outOfStock.length > 0) {
+        setCartError(`The following charms are out of stock: ${outOfStock.join(', ')}. Adding available items to cart.`);
       }
 
       void requestParentCartAdd(cartItems)

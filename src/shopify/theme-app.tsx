@@ -55,9 +55,18 @@ function readConfig(rootElement: HTMLElement): ThemeMountConfig | null {
 
 async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountConfig) {
   const filledSlots = slots.filter((slot): slot is SlotCharm & { charm: Charm } => slot.charm !== null);
-  const selectionSummary = filledSlots.map((slot) => `S${slot.position + 1}:${slot.charm.name}`).join(' | ');
+  
+  // Filter out out-of-stock items
+  const availableSlots = filledSlots.filter((slot) => slot.charm.in_stock);
+  const outOfStockNames = filledSlots.filter((slot) => !slot.charm.in_stock).map((slot) => slot.charm.name);
 
-  const items = filledSlots.map((slot) => {
+  if (availableSlots.length === 0) {
+    throw new Error(`All selected charms are out of stock: ${outOfStockNames.join(', ')}`);
+  }
+
+  const selectionSummary = availableSlots.map((slot) => slot.charm.name).slice(0, 5).join(' | ');
+
+  const items = availableSlots.map((slot) => {
     const charm = slot.charm;
     const variantId = normalizeVariantId(charm.shopify_variant_id);
 
@@ -72,13 +81,17 @@ async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountC
         'Stacked Slot': String(slot.position + 1),
         'Stacked Charm': charm.name,
         'Stacked Charm ID': charm.id,
-        'Stacked Selection Count': String(filledSlots.length),
+        'Stacked Selection Count': String(availableSlots.length),
         'Stacked Selection Summary': selectionSummary,
         ...(charm.thumbnail_url ? { 'Stacked Thumbnail': charm.thumbnail_url } : {}),
         ...(charm.model_url ? { 'Stacked Model': charm.model_url } : {}),
       },
     };
   });
+
+  if (outOfStockNames.length > 0) {
+    console.warn(`Out of stock charms excluded from cart: ${outOfStockNames.join(', ')}`);
+  }
 
   const response = await fetch('/cart/add.js', {
     method: 'POST',
