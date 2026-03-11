@@ -1205,8 +1205,8 @@ export function MaterialConfigurator({
                     setDragOverSlot(null);
                   }}
                   sx={{
-                    width: { xs: 52, sm: 58, md: 62 },
-                    height: { xs: 44, sm: 50, md: 54 },
+                    width: { xs: 64, sm: 72, md: 78 },
+                    height: { xs: 56, sm: 64, md: 70 },
                     borderRadius: '8px',
                     border:
                       dragOverSlot === slot.position && dragSourceSlot !== null
