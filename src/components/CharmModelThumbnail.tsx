@@ -43,9 +43,6 @@ export function CharmModelThumbnail({ modelUrl }: CharmModelThumbnailProps) {
       dpr={[1, 1]}
       camera={{ position: [0, 0, 2.8], fov: 36 }}
       gl={{ antialias: false, alpha: true, powerPreference: 'low-power' }}
-      onCreated={({ gl }) => {
-        gl.useLegacyLights = false;
-      }}
     >
       <ambientLight intensity={0.85} />
       <directionalLight position={[1.9, 2.8, 1.6]} intensity={1.7} />

@@ -471,7 +471,6 @@ export function Scene3D({
         gl={{ antialias: true }}
         camera={{ position: DEFAULT_CAMERA_POSITION, fov: 42 }}
         onCreated={({ gl }) => {
-          gl.useLegacyLights = false;
           gl.toneMappingExposure = 1.08;
         }}
       >
