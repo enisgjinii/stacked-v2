@@ -7,6 +7,7 @@ import {
   CssBaseline,
   Grid,
   IconButton,
+  InputBase,
   Paper,
   Stack,
   Tooltip,
@@ -18,6 +19,7 @@ import ClearRoundedIcon from '@mui/icons-material/ClearRounded';
 import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded';
 import CloseFullscreenRoundedIcon from '@mui/icons-material/CloseFullscreenRounded';
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
+import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import AutorenewRoundedIcon from '@mui/icons-material/AutorenewRounded';
@@ -600,12 +602,30 @@ export function MaterialConfigurator({
   const [viewerZoomOutVersion, setViewerZoomOutVersion] = useState(0);
   const [viewerFrontVersion, setViewerFrontVersion] = useState(0);
   const [viewerBackVersion, setViewerBackVersion] = useState(0);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const isMobile = useMediaQuery('(max-width:899px)');
 
   const slots = state.present.slots;
   const selectedSlot = state.present.selectedSlot;
   const selectedSlotCharm = slots[selectedSlot]?.charm ?? null;
   const charmsById = useMemo(() => new Map(sortedCharms.map((charm) => [charm.id, charm])), [sortedCharms]);
+  const categories = useMemo(
+    () => ['all', ...Array.from(new Set(sortedCharms.map((charm) => charm.category).filter(Boolean)))],
+    [sortedCharms]
+  );
+  const filteredCharms = useMemo(
+    () => sortedCharms.filter((charm) => {
+      const term = searchTerm.trim().toLowerCase();
+      const matchesSearch = term.length === 0
+        || charm.name.toLowerCase().includes(term)
+        || charm.description.toLowerCase().includes(term);
+      const matchesCategory = selectedCategory === 'all' || charm.category === selectedCategory;
+
+      return matchesSearch && matchesCategory;
+    }),
+    [searchTerm, selectedCategory, sortedCharms]
+  );
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -1429,6 +1449,77 @@ export function MaterialConfigurator({
                       width: '100%',
                     }}
                   >
+                    <Paper
+                      elevation={0}
+                      sx={{
+                        px: 1.2,
+                        py: 0.8,
+                        mb: 1,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.8,
+                        borderRadius: '14px',
+                        bgcolor: '#ffffff',
+                        border: '1px solid rgba(29,24,20,0.07)',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <SearchRoundedIcon sx={{ fontSize: 18, color: '#7d7267' }} />
+                      <InputBase
+                        value={searchTerm}
+                        onChange={(event) => setSearchTerm(event.target.value)}
+                        placeholder="Search charms"
+                        inputProps={{ 'aria-label': 'Search charms' }}
+                        sx={{
+                          flex: 1,
+                          fontFamily: '"SpaceMono", monospace',
+                          fontSize: '0.72rem',
+                          color: '#1f1915',
+                        }}
+                      />
+                      <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.58rem', color: '#7d7267', flexShrink: 0 }}>
+                        {filteredCharms.length}
+                      </Typography>
+                    </Paper>
+
+                    <Stack
+                      direction="row"
+                      spacing={0.5}
+                      sx={{
+                        overflowX: 'auto',
+                        pb: 0.8,
+                        mb: 0.6,
+                        flexShrink: 0,
+                        scrollbarWidth: 'none',
+                        '&::-webkit-scrollbar': { display: 'none' },
+                      }}
+                    >
+                      {categories.map((category) => {
+                        const active = category === selectedCategory;
+                        const label = category === 'all' ? 'All' : category;
+
+                        return (
+                          <Button
+                            key={category}
+                            onClick={() => setSelectedCategory(category)}
+                            sx={{
+                              flexShrink: 0,
+                              minHeight: 30,
+                              px: 1.2,
+                              borderRadius: '999px',
+                              color: active ? '#fffaf4' : '#4e4338',
+                              bgcolor: active ? '#1f1915' : 'rgba(255,255,255,0.78)',
+                              border: `1px solid ${active ? '#1f1915' : 'rgba(29,24,20,0.07)'}`,
+                            }}
+                          >
+                            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.55rem', textTransform: 'uppercase', letterSpacing: 0.7 }}>
+                              {label}
+                            </Typography>
+                          </Button>
+                        );
+                      })}
+                    </Stack>
+
                     <Box sx={{ overflowY: { xs: 'visible', md: 'auto' }, overflowX: 'hidden', flex: 1, minHeight: 0 }}>
                       {loading && charms.length === 0 ? (
                         <Box sx={{ py: 6, textAlign: 'center' }}>
@@ -1442,9 +1533,15 @@ export function MaterialConfigurator({
                             No charms available.
                           </Typography>
                         </Box>
+                      ) : filteredCharms.length === 0 ? (
+                        <Box sx={{ py: 6, textAlign: 'center' }}>
+                          <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>
+                            No charms match this filter.
+                          </Typography>
+                        </Box>
                       ) : (
                         <Grid container spacing={1.2} sx={{ width: '100%', m: 0 }}>
-                          {sortedCharms.map((charm, index) => (
+                          {filteredCharms.map((charm, index) => (
                             <Grid key={charm.id} size={{ xs: 6, sm: 4, md: 6, lg: 4 }}>
                               <motion.div
                                 initial={{ opacity: 0, y: 12 }}
