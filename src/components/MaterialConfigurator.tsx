@@ -356,6 +356,27 @@ function postShareUrlToParent(shareUrl: string) {
   }, '*');
 }
 
+/**
+ * Extracts numeric variant ID from Shopify global ID format
+ * Converts "gid://shopify/ProductVariant/12345" to "12345"
+ */
+function normalizeVariantId(variantId: string | null | undefined): number | null {
+  if (!variantId) return null;
+  
+  // If already a plain number, return it
+  const asNumber = Number(variantId);
+  if (Number.isFinite(asNumber)) return asNumber;
+  
+  // Try to extract numeric part from global ID format
+  const match = String(variantId).match(/(\d+)$/);
+  if (match?.[1]) {
+    const extracted = Number(match[1]);
+    if (Number.isFinite(extracted)) return extracted;
+  }
+  
+  return null;
+}
+
 function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): ShopifyCartItemRequest[] {
   const filledSlots = slots.filter((slot): slot is SlotCharm & { charm: Charm } => slot.charm !== null);
   const selectionSummary = filledSlots.map((slot) => `S${slot.position + 1}:${slot.charm.name}`).join(' | ');
@@ -363,9 +384,9 @@ function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): Sho
 
   return filledSlots.map((slot) => {
     const charm = slot.charm;
-    const variantId = charm.shopify_variant_id ? Number(charm.shopify_variant_id) : null;
+    const variantId = normalizeVariantId(charm.shopify_variant_id);
 
-    if (!variantId || !Number.isFinite(variantId)) {
+    if (!variantId) {
       console.error(`Missing or invalid Shopify variant ID for ${charm.name}. Skipping from cart.`, charm);
       return null;
     }
@@ -968,17 +989,33 @@ export function MaterialConfigurator({
 
     const shareUrl = buildShareUrl(state.present);
 
-    const cartAction = addSelectionToCart
-      ? addSelectionToCart(filledSlots)
-      : requestParentCartAdd(buildShopifyCartItems(filledSlots, shareUrl));
-
-    void cartAction
-      .catch((error: unknown) => {
-        setCartError(error instanceof Error ? error.message : 'Unable to add charms to cart right now.');
-      })
-      .finally(() => {
+    if (addSelectionToCart) {
+      // Direct Shopify cart path
+      void addSelectionToCart(filledSlots)
+        .catch((error: unknown) => {
+          setCartError(error instanceof Error ? error.message : 'Unable to add charms to cart right now.');
+        })
+        .finally(() => {
+          setIsSubmittingCart(false);
+        });
+    } else {
+      // Iframe parent cart path
+      const cartItems = buildShopifyCartItems(filledSlots, shareUrl);
+      
+      if (cartItems.length === 0) {
+        setCartError('None of the selected charms have valid Shopify variant IDs. Please try again.');
         setIsSubmittingCart(false);
-      });
+        return;
+      }
+
+      void requestParentCartAdd(cartItems)
+        .catch((error: unknown) => {
+          setCartError(error instanceof Error ? error.message : 'Unable to add charms to cart right now.');
+        })
+        .finally(() => {
+          setIsSubmittingCart(false);
+        });
+    }
   };
 
   if (isMobile) {

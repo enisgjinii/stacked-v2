@@ -14,6 +14,27 @@ export interface ThemeMountConfig {
   redirectToCart?: boolean;
 }
 
+/**
+ * Extracts numeric variant ID from Shopify global ID format
+ * Converts "gid://shopify/ProductVariant/12345" to "12345"
+ */
+function normalizeVariantId(variantId: string | null | undefined): number | null {
+  if (!variantId) return null;
+  
+  // If already a plain number, return it
+  const asNumber = Number(variantId);
+  if (Number.isFinite(asNumber)) return asNumber;
+  
+  // Try to extract numeric part from global ID format
+  const match = String(variantId).match(/(\d+)$/);
+  if (match?.[1]) {
+    const extracted = Number(match[1]);
+    if (Number.isFinite(extracted)) return extracted;
+  }
+  
+  return null;
+}
+
 function readConfig(rootElement: HTMLElement): ThemeMountConfig | null {
   const configId = rootElement.dataset.configId;
   if (!configId) {
@@ -38,14 +59,14 @@ async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountC
 
   const items = filledSlots.map((slot) => {
     const charm = slot.charm;
-    const variantId = charm.shopify_variant_id;
+    const variantId = normalizeVariantId(charm.shopify_variant_id);
 
     if (!variantId) {
-      throw new Error(`Missing Shopify variant ID for ${charm.name}.`);
+      throw new Error(`Missing or invalid Shopify variant ID for ${charm.name}.`);
     }
 
     return {
-      id: Number(variantId),
+      id: variantId,
       quantity: 1,
       properties: {
         'Stacked Slot': String(slot.position + 1),
