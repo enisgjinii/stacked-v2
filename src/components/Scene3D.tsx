@@ -27,6 +27,8 @@ interface Scene3DProps {
   zoomOutVersion?: number;
   frontViewVersion?: number;
   backViewVersion?: number;
+  debugCherryOnly?: boolean;
+  debugCherryAngleDeg?: number;
 }
 
 interface BraceletSlotConfig {
@@ -44,6 +46,13 @@ const DEFAULT_TARGET_MOUNT_WIDTH = 0.0242;
 const KTX2_TRANSCODER_PATH = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/';
 const WHOOP_WITH_CLASPS_NAME_FRAGMENT = 'whoop with clasps';
 const HIDDEN_BAND_MESH_NAMES = new Set(['mesh_1']);
+const CHERRY_MODEL_URL_FRAGMENT = 'cherry';
+const CHERRY_ID_FRAGMENT = 'cherry';
+const CHERRY_NAME_FRAGMENT = 'cherry';
+const TENNIS_RACKET_ID_FRAGMENT = 'tennis-racket';
+const TENNIS_RACKET_NAME_FRAGMENT = 'tennis racket';
+const TENNIS_RACKET_MODEL_FRAGMENT = 'tennis%20racket';
+const SPECIAL_CHARM_ANGLE_DEG = -45;
 const WORLD_BASIS = {
   xAxis: new Vector3(1, 0, 0),
   yAxis: new Vector3(0, 1, 0),
@@ -56,6 +65,45 @@ function normalizeModelUrl(url: string) {
   } catch {
     return url.toLowerCase();
   }
+}
+
+function isCherryModelUrl(url: string) {
+  return normalizeModelUrl(url).includes(CHERRY_MODEL_URL_FRAGMENT);
+}
+
+function isCherrySlotCharm(charm: SlotCharm['charm']) {
+  if (!charm) {
+    return false;
+  }
+
+  const id = (charm.id ?? '').toLowerCase();
+  const name = (charm.name ?? '').toLowerCase();
+
+  return id.includes(CHERRY_ID_FRAGMENT)
+    || name.includes(CHERRY_NAME_FRAGMENT)
+    || isCherryModelUrl(charm.model_url ?? '');
+}
+
+function isTennisRacketSlotCharm(charm: SlotCharm['charm']) {
+  if (!charm) {
+    return false;
+  }
+
+  const id = (charm.id ?? '').toLowerCase();
+  const name = (charm.name ?? '').toLowerCase();
+  const modelUrl = normalizeModelUrl(charm.model_url ?? '');
+
+  return id.includes(TENNIS_RACKET_ID_FRAGMENT)
+    || name.includes(TENNIS_RACKET_NAME_FRAGMENT)
+    || modelUrl.includes(TENNIS_RACKET_MODEL_FRAGMENT);
+}
+
+function readSpecialCharmAngleDeg(charm: SlotCharm['charm']) {
+  if (isCherrySlotCharm(charm) || isTennisRacketSlotCharm(charm)) {
+    return SPECIAL_CHARM_ANGLE_DEG;
+  }
+
+  return 0;
 }
 function createSlotQuaternion(position: [number, number, number]) {
   const outward = new Vector3(0, position[1], position[2]);
@@ -128,17 +176,28 @@ function useConfiguredGLTF(modelUrl: string) {
   });
 }
 
-function CharmMount({ modelUrl }: { modelUrl: string }) {
+function CharmMount({
+  modelUrl,
+  debugAngleDeg = 0,
+}: {
+  modelUrl: string;
+  debugAngleDeg?: number;
+}) {
   const { scene } = useConfiguredGLTF(modelUrl);
 
   const { model, baseQuaternion, offset, scale } = useMemo(() => {
     const prepared = prepareCharmModel(scene);
+
     const mountLength = Math.max(prepared.mountSize.x, prepared.mountSize.y, prepared.mountSize.z) || 1;
     const baseScale = DEFAULT_TARGET_MOUNT_WIDTH / mountLength;
+    const debugAngleQuaternion = new Quaternion().setFromAxisAngle(
+      WORLD_BASIS.xAxis,
+      (debugAngleDeg * Math.PI) / 180
+    );
 
     return {
       model: prepared.model,
-      baseQuaternion: buildQuaternion(prepared.mountBasis, WORLD_BASIS),
+      baseQuaternion: buildQuaternion(prepared.mountBasis, WORLD_BASIS).multiply(debugAngleQuaternion),
       offset: [
         -prepared.mountCenter.x * baseScale,
         -prepared.mountCenter.y * baseScale,
@@ -146,7 +205,7 @@ function CharmMount({ modelUrl }: { modelUrl: string }) {
       ] as [number, number, number],
       scale: baseScale,
     };
-  }, [scene]);
+  }, [debugAngleDeg, scene]);
 
   return (
     <group quaternion={baseQuaternion}>
@@ -175,9 +234,11 @@ function EmptySlotMarker({ active }: { active: boolean }) {
 function AnimatedCharmMount({
   modelUrl,
   slot,
+  debugAngleDeg = 0,
 }: {
   modelUrl: string;
   slot: BraceletSlotConfig;
+  debugAngleDeg?: number;
 }) {
   const mountRef = useRef<THREE.Group>(null);
   const animationProgress = useRef(0);
@@ -199,7 +260,7 @@ function AnimatedCharmMount({
 
   return (
     <group ref={mountRef}>
-      <CharmMount modelUrl={modelUrl} />
+      <CharmMount modelUrl={modelUrl} debugAngleDeg={debugAngleDeg} />
     </group>
   );
 }
@@ -209,11 +270,13 @@ function BraceletSlotObject({
   modelUrl,
   active,
   onSelectSlot,
+  debugAngleDeg = 0,
 }: {
   slot: BraceletSlotConfig;
   modelUrl: string | null;
   active: boolean;
   onSelectSlot: (position: number) => void;
+  debugAngleDeg?: number;
 }) {
   return (
     <group position={slot.position} quaternion={slot.quaternion}>
@@ -250,7 +313,12 @@ function BraceletSlotObject({
       ) : null}
 
       {modelUrl ? (
-        <AnimatedCharmMount key={modelUrl} modelUrl={modelUrl} slot={slot} />
+        <AnimatedCharmMount
+          key={modelUrl}
+          modelUrl={modelUrl}
+          slot={slot}
+          debugAngleDeg={debugAngleDeg}
+        />
       ) : null}
     </group>
   );
@@ -261,11 +329,15 @@ function ConfiguratorModel({
   selectedSlot,
   onSlotClick,
   bandModelUrl,
+  debugCherryOnly = false,
+  debugCherryAngleDeg = 0,
 }: {
   slots: SlotCharm[];
   selectedSlot: number | null;
   onSlotClick: (position: number) => void;
   bandModelUrl: string;
+  debugCherryOnly?: boolean;
+  debugCherryAngleDeg?: number;
 }) {
   const { scene } = useConfiguredGLTF(bandModelUrl);
   const normalizedBandModelUrl = normalizeModelUrl(bandModelUrl);
@@ -312,12 +384,22 @@ function ConfiguratorModel({
 
         return (
           <Suspense key={slotConfig.id} fallback={null}>
+            {(() => {
+              const slotDebugAngle = Boolean(debugCherryOnly && isCherrySlotCharm(slotCharm))
+                ? debugCherryAngleDeg
+                : 0;
+              const slotSpecialAngle = readSpecialCharmAngleDeg(slotCharm);
+
+              return (
             <BraceletSlotObject
               slot={slotConfig}
               modelUrl={slotCharm?.model_url ?? null}
               active={selectedSlot === slotConfig.index}
               onSelectSlot={onSlotClick}
+              debugAngleDeg={slotSpecialAngle + slotDebugAngle}
             />
+              );
+            })()}
           </Suspense>
         );
       })}
@@ -480,6 +562,8 @@ export function Scene3D({
   zoomOutVersion = 0,
   frontViewVersion = 0,
   backViewVersion = 0,
+  debugCherryOnly = false,
+  debugCherryAngleDeg = 0,
 }: Scene3DProps) {
   return (
     <div className="relative h-full w-full bg-[#f7f7f7]">
@@ -514,6 +598,8 @@ export function Scene3D({
             selectedSlot={selectedSlot}
             onSlotClick={onSlotClick}
             bandModelUrl={bandModelUrl}
+            debugCherryOnly={debugCherryOnly}
+            debugCherryAngleDeg={debugCherryAngleDeg}
           />
           <ContactShadows
             opacity={0.3}

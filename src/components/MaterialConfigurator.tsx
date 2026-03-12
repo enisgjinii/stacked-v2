@@ -10,6 +10,7 @@ import {
   InputBase,
   Paper,
   Stack,
+  Slider,
   Tooltip,
   Typography,
   useMediaQuery,
@@ -30,6 +31,7 @@ import ZoomOutRoundedIcon from '@mui/icons-material/ZoomOutRounded';
 import CenterFocusStrongRoundedIcon from '@mui/icons-material/CenterFocusStrongRounded';
 import FlipToFrontRoundedIcon from '@mui/icons-material/FlipToFrontRounded';
 import FlipToBackRoundedIcon from '@mui/icons-material/FlipToBackRounded';
+import BugReportRoundedIcon from '@mui/icons-material/BugReportRounded';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Charm, SlotCharm } from '../types/database';
 import { useCharms } from '../hooks/useCharms';
@@ -45,6 +47,19 @@ const CONFIG_QUERY_PARAM = 'stack';
 const CONFIG_QUERY_V2_PREFIX = 'v2.';
 const SHARE_BASE_QUERY_PARAM = 'stack_share_base';
 const SPRING = { type: 'spring', stiffness: 240, damping: 32, mass: 0.8 } as const;
+const CHERRY_KEYWORD = 'cherry';
+
+function isCherryCharm(charm: Charm | null): boolean {
+  if (!charm) {
+    return false;
+  }
+
+  const id = (charm.id ?? '').toLowerCase();
+  const name = (charm.name ?? '').toLowerCase();
+  const modelUrl = (charm.model_url ?? '').toLowerCase();
+
+  return id.includes(CHERRY_KEYWORD) || name.includes(CHERRY_KEYWORD) || modelUrl.includes(CHERRY_KEYWORD);
+}
 
 const LEGACY_PLACEMENTS_STORAGE_KEY = 'stacked-configurator-placements';
 
@@ -857,6 +872,8 @@ export function MaterialConfigurator({
   const [viewerZoomOutVersion, setViewerZoomOutVersion] = useState(0);
   const [viewerFrontVersion, setViewerFrontVersion] = useState(0);
   const [viewerBackVersion, setViewerBackVersion] = useState(0);
+  const [cherryDebugEnabled, setCherryDebugEnabled] = useState(false);
+  const [cherryDebugAngle, setCherryDebugAngle] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const isMobile = useMediaQuery('(max-width:899px)');
@@ -864,6 +881,10 @@ export function MaterialConfigurator({
   const slots = state.present.slots;
   const selectedSlot = state.present.selectedSlot;
   const selectedSlotCharm = slots[selectedSlot]?.charm ?? null;
+  const hasCherryInSelection = useMemo(
+    () => slots.some((slot) => isCherryCharm(slot.charm)),
+    [slots]
+  );
   const charmsById = useMemo(() => new Map(sortedCharms.map((charm) => [charm.id, charm])), [sortedCharms]);
   const categories = useMemo(
     () => ['all', ...Array.from(new Set(sortedCharms.map((charm) => charm.category).filter(Boolean)))],
@@ -955,6 +976,13 @@ export function MaterialConfigurator({
 
     return () => window.clearTimeout(timeoutId);
   }, [shareFeedback]);
+
+  useEffect(() => {
+    if (!hasCherryInSelection) {
+      setCherryDebugEnabled(false);
+      setCherryDebugAngle(0);
+    }
+  }, [hasCherryInSelection]);
 
   const selectedCount = useMemo(
     () => slots.filter((slot) => slot.charm !== null).length,
@@ -1097,6 +1125,8 @@ export function MaterialConfigurator({
           viewerZoomOutVersion={viewerZoomOutVersion}
           viewerFrontVersion={viewerFrontVersion}
           viewerBackVersion={viewerBackVersion}
+          cherryDebugEnabled={cherryDebugEnabled}
+          isCherryDebugVisible={hasCherryInSelection}
           onSelectSlot={(position) => dispatch({ type: 'select_slot', position })}
           onAssignCharm={assignCharmToSlot}
           onRemoveSlot={removeFromSlot}
@@ -1113,6 +1143,7 @@ export function MaterialConfigurator({
           onZoomIn={() => setViewerZoomInVersion((current) => current + 1)}
           onZoomOut={() => setViewerZoomOutVersion((current) => current + 1)}
           onResetView={() => setViewerResetVersion((current) => current + 1)}
+          onToggleCherryDebug={() => setCherryDebugEnabled((current) => !current)}
           onToggleFullView={() => setIsFullView((current) => !current)}
           onAddAllToCart={addAllToCart}
         />
@@ -1298,6 +1329,8 @@ export function MaterialConfigurator({
                       zoomOutVersion={viewerZoomOutVersion}
                       frontViewVersion={viewerFrontVersion}
                       backViewVersion={viewerBackVersion}
+                      debugCherryOnly={cherryDebugEnabled}
+                      debugCherryAngleDeg={cherryDebugAngle}
                     />
                   </RenderErrorBoundary>
                 </Box>
@@ -1453,6 +1486,90 @@ export function MaterialConfigurator({
             >
               Your Selection
             </Typography>
+            {hasCherryInSelection ? (
+              <Stack sx={{ mb: 0.6, width: '100%' }}>
+                <Stack direction="row" justifyContent={{ xs: 'center', md: 'flex-start' }}>
+                  <Button
+                    size="small"
+                    variant={cherryDebugEnabled ? 'contained' : 'outlined'}
+                    onClick={() => setCherryDebugEnabled((current) => !current)}
+                    startIcon={<BugReportRoundedIcon sx={{ fontSize: 14 }} />}
+                    sx={{
+                      borderRadius: '999px',
+                      px: 1.1,
+                      py: 0.25,
+                      minHeight: 24,
+                      fontFamily: '"SpaceMono", monospace',
+                      fontSize: '0.54rem',
+                      textTransform: 'uppercase',
+                      letterSpacing: 0.6,
+                      borderColor: '#3f1b9b',
+                      color: cherryDebugEnabled ? '#ffffff' : '#3f1b9b',
+                      bgcolor: cherryDebugEnabled ? '#3f1b9b' : 'transparent',
+                      '&:hover': {
+                        borderColor: '#3f1b9b',
+                        bgcolor: cherryDebugEnabled ? '#341584' : 'rgba(63, 27, 155, 0.08)',
+                      },
+                    }}
+                  >
+                    {cherryDebugEnabled ? 'Cherry Debug On' : 'Cherry Debug'}
+                  </Button>
+                </Stack>
+                {cherryDebugEnabled ? (
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    alignItems="center"
+                    sx={{
+                      mt: 0.6,
+                      px: { xs: 0.4, md: 0 },
+                      width: { xs: '100%', md: 250 },
+                    }}
+                  >
+                    <Typography
+                      sx={{
+                        minWidth: 70,
+                        fontFamily: '"SpaceMono", monospace',
+                        fontSize: '0.54rem',
+                        color: '#5d5d5d',
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.6,
+                      }}
+                    >
+                      Angle
+                    </Typography>
+                    <Slider
+                      size="small"
+                      value={cherryDebugAngle}
+                      min={-180}
+                      max={180}
+                      step={1}
+                      onChange={(_, value) => {
+                        if (typeof value === 'number') {
+                          setCherryDebugAngle(value);
+                        }
+                      }}
+                      sx={{
+                        color: '#3f1b9b',
+                        py: 0,
+                        '& .MuiSlider-thumb': { width: 12, height: 12 },
+                      }}
+                    />
+                    <Typography
+                      sx={{
+                        minWidth: 44,
+                        textAlign: 'right',
+                        fontFamily: '"SpaceMono", monospace',
+                        fontSize: '0.54rem',
+                        color: '#4b4b4b',
+                      }}
+                    >
+                      {cherryDebugAngle}deg
+                    </Typography>
+                  </Stack>
+                ) : null}
+              </Stack>
+            ) : null}
             <Stack
               direction="row"
               spacing={0.5}
