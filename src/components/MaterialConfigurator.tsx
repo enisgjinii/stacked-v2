@@ -95,7 +95,7 @@ interface MaterialConfiguratorProps {
 }
 
 interface ShopifyCartItemRequest {
-  id: number;
+  id: string;
   quantity: number;
   properties: Record<string, string>;
 }
@@ -433,21 +433,20 @@ function postShareUrlToParent(shareUrl: string) {
  * Extracts numeric variant ID from Shopify global ID format
  * Converts "gid://shopify/ProductVariant/12345" to "12345"
  */
-function normalizeVariantId(variantId: string | null | undefined): number | null {
+function normalizeVariantId(variantId: string | null | undefined): string | null {
   if (!variantId) return null;
-  
-  // If already a plain number, return it
-  const asNumber = Number(variantId);
-  if (Number.isFinite(asNumber)) return asNumber;
-  
-  // Try to extract numeric part from global ID format
-  const match = String(variantId).match(/(\d+)$/);
-  if (match?.[1]) {
-    const extracted = Number(match[1]);
-    if (Number.isFinite(extracted)) return extracted;
+
+  const raw = String(variantId).trim();
+  if (!raw) return null;
+
+  // If already a plain numeric ID string, keep it as-is.
+  if (/^\d+$/.test(raw)) {
+    return raw;
   }
-  
-  return null;
+
+  // Extract numeric part from global ID format.
+  const match = raw.match(/(\d+)$/);
+  return match?.[1] ?? null;
 }
 
 function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): { items: ShopifyCartItemRequest[]; invalid: string[] } {
@@ -456,7 +455,7 @@ function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): { i
   const selectionSummary = filledSlots.map((slot) => `S${slot.position + 1}:${slot.charm.name}`).join(' | ');
   const selectionCount = String(filledSlots.length);
 
-  const grouped = new Map<number, ShopifyCartItemRequest & { slotPositions: number[] }>();
+  const grouped = new Map<string, ShopifyCartItemRequest & { slotPositions: number[] }>();
 
   for (const slot of filledSlots) {
     const charm = slot.charm;
@@ -495,7 +494,7 @@ function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): { i
     }
 
     grouped.set(variantId, {
-      id: variantId,
+        id: variantId,
       quantity: 1,
       properties,
       slotPositions: [slot.position + 1],

@@ -18,21 +18,20 @@ export interface ThemeMountConfig {
  * Extracts numeric variant ID from Shopify global ID format
  * Converts "gid://shopify/ProductVariant/12345" to "12345"
  */
-function normalizeVariantId(variantId: string | null | undefined): number | null {
+function normalizeVariantId(variantId: string | null | undefined): string | null {
   if (!variantId) return null;
-  
-  // If already a plain number, return it
-  const asNumber = Number(variantId);
-  if (Number.isFinite(asNumber)) return asNumber;
-  
-  // Try to extract numeric part from global ID format
-  const match = String(variantId).match(/(\d+)$/);
-  if (match?.[1]) {
-    const extracted = Number(match[1]);
-    if (Number.isFinite(extracted)) return extracted;
+
+  const raw = String(variantId).trim();
+  if (!raw) return null;
+
+  // If already a plain numeric ID string, keep it as-is.
+  if (/^\d+$/.test(raw)) {
+    return raw;
   }
-  
-  return null;
+
+  // Extract numeric part from global ID format.
+  const match = raw.match(/(\d+)$/);
+  return match?.[1] ?? null;
 }
 
 function readConfig(rootElement: HTMLElement): ThemeMountConfig | null {
@@ -57,8 +56,8 @@ async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountC
   const filledSlots = slots.filter((slot): slot is SlotCharm & { charm: Charm } => slot.charm !== null);
   const selectionSummary = filledSlots.map((slot) => `S${slot.position + 1}:${slot.charm.name}`).join(' | ');
 
-  const grouped = new Map<number, {
-    id: number;
+  const grouped = new Map<string, {
+    id: string;
     quantity: number;
     properties: Record<string, string>;
     slotPositions: number[];
@@ -94,7 +93,7 @@ async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountC
     });
   }
 
-  const items: Array<{ id: number; quantity: number; properties: Record<string, string> }> = Array.from(grouped.values()).map(({ slotPositions, ...item }) => ({
+  const items: Array<{ id: string; quantity: number; properties: Record<string, string> }> = Array.from(grouped.values()).map(({ slotPositions, ...item }) => ({
     ...item,
     properties: {
       ...item.properties,
@@ -118,7 +117,24 @@ async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountC
     });
 
     if (!response.ok) {
-      failures.push(item.properties['Stacked Charm'] || `Variant ${item.id}`);
+      const charmName = item.properties['Stacked Charm'] || `Variant ${item.id}`;
+      let reason = `HTTP ${response.status}`;
+
+      try {
+        const payload = await response.json() as { description?: string; message?: string };
+        reason = payload.description || payload.message || reason;
+      } catch {
+        try {
+          const text = (await response.text()).trim();
+          if (text) {
+            reason = text;
+          }
+        } catch {
+          // keep default reason
+        }
+      }
+
+      failures.push(`${charmName} (${reason})`);
       continue;
     }
 

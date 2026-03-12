@@ -6,6 +6,12 @@ interface TokenResponse {
   access_token?: string;
 }
 
+type RuntimeEnv = Record<string, string | undefined>;
+
+function readEnv(name: string): string | undefined {
+  return (globalThis as { process?: { env?: RuntimeEnv } }).process?.env?.[name];
+}
+
 function normalizeShop(value?: string) {
   if (!value) return '';
   const cleaned = value.trim().replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -46,11 +52,11 @@ const PRODUCTS_QUERY = `#graphql
 `;
 
 async function getAccessToken(shop: string): Promise<string> {
-  const staticToken = process.env.SHOPIFY_ADMIN_ACCESS_TOKEN;
+  const staticToken = readEnv('SHOPIFY_ADMIN_ACCESS_TOKEN');
   if (staticToken) return staticToken;
 
-  const clientId = process.env.SHOPIFY_CLIENT_ID;
-  const clientSecret = process.env.SHOPIFY_CLIENT_SECRET;
+  const clientId = readEnv('SHOPIFY_CLIENT_ID');
+  const clientSecret = readEnv('SHOPIFY_CLIENT_SECRET');
   if (!clientId || !clientSecret) {
     throw new Error('Missing Shopify credentials. Set SHOPIFY_ADMIN_ACCESS_TOKEN or SHOPIFY_CLIENT_ID + SHOPIFY_CLIENT_SECRET.');
   }
@@ -141,7 +147,7 @@ async function fetchAllProducts(shop: string, accessToken: string) {
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
   try {
-    const shop = normalizeShop(process.env.SHOPIFY_SHOP);
+    const shop = normalizeShop(readEnv('SHOPIFY_SHOP'));
     if (!shop) {
       return res.status(500).json({ error: 'Missing SHOPIFY_SHOP environment variable.' });
     }
