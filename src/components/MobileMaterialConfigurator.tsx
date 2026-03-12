@@ -9,7 +9,6 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import AutorenewRoundedIcon from '@mui/icons-material/AutorenewRounded';
 import ClearRoundedIcon from '@mui/icons-material/ClearRounded';
 import CloseFullscreenRoundedIcon from '@mui/icons-material/CloseFullscreenRounded';
 import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
@@ -57,7 +56,6 @@ interface MobileMaterialConfiguratorProps {
   onReset: () => void;
   onUndo: () => void;
   onRedo: () => void;
-  onToggleAutoRotate: () => void;
   onToggleRotateDirection: () => void;
   onFrontView: () => void;
   onBackView: () => void;
@@ -286,7 +284,6 @@ export function MobileMaterialConfigurator({
   onReset,
   onUndo,
   onRedo,
-  onToggleAutoRotate,
   onToggleFullView,
   onAddAllToCart,
 }: MobileMaterialConfiguratorProps) {
@@ -449,6 +446,7 @@ export function MobileMaterialConfigurator({
         <Box sx={{ px: 1.5, pb: 1, flexShrink: 0 }}>
           <Box
             sx={{
+              position: 'relative',
               width: '100%',
               aspectRatio: '4 / 3',
               borderRadius: '14px',
@@ -471,24 +469,33 @@ export function MobileMaterialConfigurator({
                 backViewVersion={viewerBackVersion}
               />
             </RenderErrorBoundary>
-          </Box>
 
-          {/* Mini toolbar under viewer */}
-          <Stack direction="row" justifyContent="center" spacing={0.5} sx={{ mt: 0.6 }}>
-            <IconButton size="small" onClick={onUndo} disabled={!canUndo} sx={{ width: 32, height: 32, color: '#666' }}>
-              <UndoRoundedIcon sx={{ fontSize: 16 }} />
-            </IconButton>
-            <IconButton size="small" onClick={onRedo} disabled={!canRedo} sx={{ width: 32, height: 32, color: '#666' }}>
-              <RedoRoundedIcon sx={{ fontSize: 16 }} />
-            </IconButton>
-            <IconButton
-              size="small"
-              onClick={onToggleAutoRotate}
-              sx={{ width: 32, height: 32, color: viewerAutoRotate ? '#3f3f3f' : '#666' }}
+            <Stack
+              direction="row"
+              spacing={0.6}
+              sx={{
+                position: 'absolute',
+                left: '50%',
+                bottom: 10,
+                transform: 'translateX(-50%)',
+                zIndex: 2,
+                px: 0.8,
+                py: 0.5,
+                borderRadius: '999px',
+                bgcolor: 'rgba(255,255,255,0.88)',
+                border: '1px solid rgba(0,0,0,0.08)',
+                backdropFilter: 'blur(6px)',
+                WebkitBackdropFilter: 'blur(6px)',
+              }}
             >
-              <AutorenewRoundedIcon sx={{ fontSize: 16 }} />
-            </IconButton>
-          </Stack>
+              <IconButton size="small" onClick={onUndo} disabled={!canUndo} sx={{ width: 30, height: 30, color: '#4a4a4a' }}>
+                <UndoRoundedIcon sx={{ fontSize: 16 }} />
+              </IconButton>
+              <IconButton size="small" onClick={onRedo} disabled={!canRedo} sx={{ width: 30, height: 30, color: '#4a4a4a' }}>
+                <RedoRoundedIcon sx={{ fontSize: 16 }} />
+              </IconButton>
+            </Stack>
+          </Box>
         </Box>
 
         {/* ── SCROLLABLE BODY ── */}

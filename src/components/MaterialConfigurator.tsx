@@ -1121,7 +1121,6 @@ export function MaterialConfigurator({
           onReset={resetAll}
           onUndo={() => dispatch({ type: 'undo' })}
           onRedo={() => dispatch({ type: 'redo' })}
-          onToggleAutoRotate={() => setViewerAutoRotate((current) => !current)}
           onToggleRotateDirection={() => setViewerRotateDirection((current) => (current === 1 ? -1 : 1))}
           onFrontView={() => setViewerFrontVersion((current) => current + 1)}
           onBackView={() => setViewerBackVersion((current) => current + 1)}
