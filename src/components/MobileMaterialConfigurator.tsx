@@ -78,6 +78,14 @@ function applyImageFallback(image: HTMLImageElement) {
   image.src = IMAGE_PLACEHOLDER_SRC;
 }
 
+function confirmResetStack() {
+  if (typeof window === 'undefined') {
+    return true;
+  }
+
+  return window.confirm('Are you sure you want to reset your stack?');
+}
+
 function ViewerFallback({ charm }: { charm: Charm | null }) {
   return (
     <Box
@@ -422,7 +430,17 @@ export function MobileMaterialConfigurator({
             >
               <ReplyRoundedIcon sx={{ fontSize: 18, transform: 'scaleX(-1)' }} />
             </IconButton>
-            <IconButton size="small" onClick={onReset} sx={{ width: 34, height: 34, color: '#4a4a4a' }}>
+            <IconButton
+              size="small"
+              onClick={() => {
+                if (!confirmResetStack()) {
+                  return;
+                }
+
+                onReset();
+              }}
+              sx={{ width: 34, height: 34, color: '#4a4a4a' }}
+            >
               <RestartAltRoundedIcon sx={{ fontSize: 18 }} />
             </IconButton>
             <IconButton size="small" onClick={onToggleFullView} sx={{ width: 34, height: 34, color: '#4a4a4a' }}>
