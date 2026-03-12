@@ -595,8 +595,6 @@ function configuratorReducer(state: ConfiguratorHistoryState, action: Configurat
 function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
   const [imageErrored, setImageErrored] = useState(false);
   const showThumbnail = hasCharmThumbnail(charm.thumbnail_url) && !imageErrored;
-  const hasModel3D = charm.model_url.trim().length > 0;
-
   return (
     <Card
       sx={{
@@ -609,16 +607,16 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
         border: '1px solid #efefef',
       }}
     >
-      <CardContent sx={{ p: compact ? 0.8 : 1.2, pb: compact ? '8px !important' : '10px !important' }}>
+      <CardContent sx={{ p: compact ? 0.65 : 1, pb: compact ? '7px !important' : '9px !important' }}>
         <Box sx={{ position: 'relative' }}>
           <Box
             sx={{
               width: '100%',
-              aspectRatio: '4 / 5',
+              aspectRatio: compact ? '1 / 1' : '1 / 1',
               display: 'block',
               bgcolor: '#f3f3f3',
               borderRadius: '14px',
-              mb: compact ? 0.6 : 0.8,
+              mb: compact ? 0.4 : 0.5,
               overflow: 'hidden',
             }}
           >
@@ -631,13 +629,15 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
                 sx={{
                   width: '100%',
                   height: '100%',
-                  objectFit: 'contain',
+                  objectFit: 'cover',
+                  objectPosition: 'center',
                   display: 'block',
                   bgcolor: '#f3f3f3',
-                  p: compact ? 0.75 : 1,
+                  p: 0,
+                  transform: compact ? 'scale(1.34)' : 'scale(1.28)',
                   transition: 'transform .25s ease',
                   '.MuiCard-root:hover &': {
-                    transform: 'scale(1.02)',
+                    transform: compact ? 'scale(1.4)' : 'scale(1.34)',
                   },
                 }}
               />
@@ -717,46 +717,6 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
             </IconButton>
           </motion.div>
 
-          {/* 3D model badge — bottom left of image */}
-          <Box
-            sx={{
-              position: 'absolute',
-              bottom: compact ? 8 : 12,
-              left: compact ? 4 : 6,
-              zIndex: 2,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '3px',
-              borderRadius: '999px',
-              px: '5px',
-              py: '2px',
-              bgcolor: hasModel3D ? 'rgba(20,90,50,0.82)' : 'rgba(90,90,90,0.62)',
-              backdropFilter: 'blur(6px)',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.14)',
-            }}
-          >
-            <Box
-              sx={{
-                width: 5,
-                height: 5,
-                borderRadius: '50%',
-                bgcolor: hasModel3D ? '#6ef0a0' : '#c0c0c0',
-                flexShrink: 0,
-              }}
-            />
-            <Typography
-              sx={{
-                fontFamily: '"SpaceMono", monospace',
-                fontSize: '0.48rem',
-                color: '#ffffff',
-                letterSpacing: 0.3,
-                lineHeight: 1,
-                textTransform: 'uppercase',
-              }}
-            >
-              {hasModel3D ? '3D' : 'No 3D'}
-            </Typography>
-          </Box>
         </Box>
 
         {/* name + price row */}
@@ -1657,7 +1617,7 @@ export function MaterialConfigurator({
                     sx={{
                       display: 'grid',
                       gridAutoFlow: 'column',
-                      gridAutoColumns: '124px',
+                      gridAutoColumns: '142px',
                       gap: 1.2,
                       overflowX: 'auto',
                       overflowY: 'hidden',
@@ -1674,9 +1634,9 @@ export function MaterialConfigurator({
                       <Box
                         key={charm.id}
                         sx={{
-                          width: 124,
-                          minWidth: 124,
-                          maxWidth: 124,
+                          width: 142,
+                          minWidth: 142,
+                          maxWidth: 142,
                           scrollSnapAlign: 'start',
                         }}
                       >
@@ -1804,7 +1764,7 @@ export function MaterialConfigurator({
                       ) : (
                         <Grid container spacing={1.2} sx={{ width: '100%', m: 0 }}>
                           {filteredCharms.map((charm, index) => (
-                            <Grid key={charm.id} size={{ xs: 6, sm: 4, md: 6, lg: 4 }}>
+                            <Grid key={charm.id} size={{ xs: 6, sm: 6, md: 6, lg: 4 }}>
                               <motion.div
                                 initial={{ opacity: 0, y: 12 }}
                                 animate={{ opacity: 1, y: 0 }}

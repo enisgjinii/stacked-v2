@@ -50,6 +50,13 @@ function slugify(value: string) {
     .replace(/^-+|-+$/g, '');
 }
 
+function readTagList(tags: string | undefined): string[] {
+  return (tags ?? '')
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+}
+
 function readProductImage(product: ShopifyStoreProduct): string | null {
   const direct = product.image?.src;
   if (typeof direct === 'string' && direct) {
@@ -93,15 +100,26 @@ function readProductStock(product: ShopifyStoreProduct): boolean {
 }
 
 function readProductCategory(product: ShopifyStoreProduct): string {
+  const tags = readTagList(product.tags);
+
+  const explicitCategoryTag = tags
+    .map((tag) => {
+      const match = tag.match(/^(category|filter)\s*:\s*(.+)$/i);
+      return match?.[2]?.trim() ?? '';
+    })
+    .find(Boolean);
+
+  const fromExplicitTag = slugify(explicitCategoryTag ?? '');
+  if (fromExplicitTag) {
+    return fromExplicitTag;
+  }
+
   const fromType = slugify(product.product_type ?? '');
   if (fromType) {
     return fromType;
   }
 
-  const firstTag = (product.tags ?? '')
-    .split(',')
-    .map((tag) => tag.trim())
-    .filter(Boolean)[0];
+  const firstTag = tags[0];
 
   return firstTag ? slugify(firstTag) : 'shopify';
 }

@@ -11,6 +11,7 @@ import {
 
 const RAIL_REFERENCE_SIZE = new Vector3(0.0258, 0.0019, 0.0046);
 const RAIL_TOLERANCE = 0.0008;
+const RAIL_SHAPE_TOLERANCE = 0.17;
 const WORLD_RIGHT = new Vector3(1, 0, 0);
 
 export interface BasisVectors {
@@ -29,11 +30,29 @@ export interface PreparedCharmModel {
 }
 
 function isMountRailSize(size: Vector3) {
-  return (
-    Math.abs(size.x - RAIL_REFERENCE_SIZE.x) <= RAIL_TOLERANCE
-    && Math.abs(size.y - RAIL_REFERENCE_SIZE.y) <= RAIL_TOLERANCE
-    && Math.abs(size.z - RAIL_REFERENCE_SIZE.z) <= RAIL_TOLERANCE
-  );
+  const dimensions = [Math.abs(size.x), Math.abs(size.y), Math.abs(size.z)].sort((a, b) => a - b);
+  const referenceDimensions = [
+    Math.abs(RAIL_REFERENCE_SIZE.x),
+    Math.abs(RAIL_REFERENCE_SIZE.y),
+    Math.abs(RAIL_REFERENCE_SIZE.z),
+  ].sort((a, b) => a - b);
+
+  const directMatch = dimensions.every((value, index) => Math.abs(value - referenceDimensions[index]) <= RAIL_TOLERANCE);
+  if (directMatch) {
+    return true;
+  }
+
+  // Some exports preserve the same rail shape but with different axis alignment or global unit scale.
+  const largestDimension = dimensions[2];
+  const referenceLargest = referenceDimensions[2];
+  if (largestDimension <= 1e-8 || referenceLargest <= 1e-8) {
+    return false;
+  }
+
+  const normalized = dimensions.map((value) => value / largestDimension);
+  const normalizedReference = referenceDimensions.map((value) => value / referenceLargest);
+
+  return normalized.every((value, index) => Math.abs(value - normalizedReference[index]) <= RAIL_SHAPE_TOLERANCE);
 }
 
 function normalizeSafe(vector: Vector3, fallback: Vector3) {
