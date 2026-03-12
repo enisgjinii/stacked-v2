@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+    "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Unique label — must match the filename (without .plist) -->
+    <key>Label</key>
+    <string>com.stacked.shopify-token-refresh</string>
+
+    <!-- Run node with the refresh script directly (no shell needed) -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/node</string>
+        <string>/Users/enisgjini/Desktop/stacked-v2/scripts/refresh-shopify-token.mjs</string>
+        <!-- Remove the line below if you do NOT want Vercel sync on every run -->
+        <string>--vercel</string>
+    </array>
+
+    <!-- Run every 23 hours (a bit under 24h so the token never actually expires) -->
+    <key>StartInterval</key>
+    <integer>82800</integer>
+
+    <!-- Also run once immediately when the agent is loaded -->
+    <key>RunAtLoad</key>
+    <true/>
+
+    <!-- Redirect stdout / stderr so you can inspect logs -->
+    <key>StandardOutPath</key>
+    <string>/Users/enisgjini/Desktop/stacked-v2/token-refresh.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/enisgjini/Desktop/stacked-v2/token-refresh.log</string>
+
+    <!-- Keep the job alive if it exits non-zero -->
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/enisgjini/Desktop/stacked-v2</string>
+</dict>
+</plist>
