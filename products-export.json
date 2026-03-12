@@ -1,0 +1,427 @@
+{
+  "shop": "stackd-7295.myshopify.com",
+  "apiVersion": "2025-01",
+  "fetchedAt": "2026-03-12T13:16:26.686Z",
+  "startedAt": "2026-03-12T13:16:26.334Z",
+  "count": 16,
+  "products": [
+    {
+      "id": "gid://shopify/Product/15613871915382",
+      "title": "Ladybug Whoop Charm",
+      "handle": "ladybug-whoop-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-02-16T02:09:13Z",
+      "updatedAt": "2026-03-11T21:47:10Z",
+      "totalInventory": 1,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0215_84c932c5-1d56-407d-ad19-1b44abb7b0a1.png?v=1771285383",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300174864758",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15613872374134",
+      "title": "Matcha Whoop Charm",
+      "handle": "matcha-whoop-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-02-16T02:13:27Z",
+      "updatedAt": "2026-03-11T21:49:58Z",
+      "totalInventory": 1,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0228_0ca2dc3b-5d02-4104-8103-a1441c74bd0e.png?v=1771285364",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300180042102",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15613872472438",
+      "title": "Palm Tree Whoop Charm",
+      "handle": "palm-tree-whoop-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-02-16T02:14:33Z",
+      "updatedAt": "2026-03-11T21:49:51Z",
+      "totalInventory": 1,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0229_e869bb0d-6acf-47a3-bf96-58e95b0eaaa4.png?v=1771285305",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300181549430",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15613872537974",
+      "title": "Tennis Ball Whoop Charm",
+      "handle": "tennis-ball-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-02-16T02:15:02Z",
+      "updatedAt": "2026-03-11T21:49:46Z",
+      "totalInventory": 1,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0223_c4fcf29d-1e9f-45c0-836b-c2def6196b26.png?v=1771285281",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300182368630",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15613872570742",
+      "title": "Soccer Ball Whoop Charm",
+      "handle": "football-soccer-ball-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-02-16T02:15:32Z",
+      "updatedAt": "2026-03-11T21:49:40Z",
+      "totalInventory": 1,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0224_1ef2857a-44a8-4374-aee1-ed3d964f4e41.png?v=1771285252",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300183220598",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15613872603510",
+      "title": "Camera Whoop Charm",
+      "handle": "camera-whoop-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-02-16T02:16:19Z",
+      "updatedAt": "2026-03-11T21:49:34Z",
+      "totalInventory": 1,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0225_7b3def54-6ecf-4206-998a-f5b33b87e5dc.png?v=1771285230",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300184367478",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15613872636278",
+      "title": "Golf Ball Whoop Charm",
+      "handle": "golf-ball-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-02-16T02:16:45Z",
+      "updatedAt": "2026-03-11T21:49:24Z",
+      "totalInventory": 1,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0226_c0177bb7-db92-4fd4-9542-4c8f7f673cbb.png?v=1771285172",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300184858998",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15613872669046",
+      "title": "Passport Whoop Charm",
+      "handle": "passport-whoop-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-02-16T02:17:36Z",
+      "updatedAt": "2026-03-11T21:49:17Z",
+      "totalInventory": 1,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0227_3c6da405-4c1f-4a23-aca8-d8f386ec9750.png?v=1771285150",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300185907574",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15613872734582",
+      "title": "Cherry Whoop Charm",
+      "handle": "cherry-whoop-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-02-16T02:18:03Z",
+      "updatedAt": "2026-03-11T21:49:07Z",
+      "totalInventory": 1,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0218_8329b825-3181-4a37-a52b-c50d6f917134.png?v=1771285089",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300187316598",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15613872767350",
+      "title": "Tennis Racket Whoop Charm",
+      "handle": "tennis-racket-whoop-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-02-16T02:18:25Z",
+      "updatedAt": "2026-03-11T21:49:00Z",
+      "totalInventory": 1,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0219_13f48b27-7585-4880-9cf9-1470b2ce5723.png?v=1771285048",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300187906422",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15613872800118",
+      "title": "Heart Whoop Charm",
+      "handle": "heart-whoop-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-02-16T02:18:49Z",
+      "updatedAt": "2026-03-11T21:48:45Z",
+      "totalInventory": 1,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0220_fcdd303e-e74f-473a-978b-9b1e07d415d6.png?v=1771285027",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300188365174",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15613872832886",
+      "title": "Race Car Whoop Charm",
+      "handle": "race-car-whoop-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-02-16T02:19:11Z",
+      "updatedAt": "2026-03-11T21:48:32Z",
+      "totalInventory": 1,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0221_d2ebc3c8-b38f-4920-8412-3412e9950b65.png?v=1771285011",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300188856694",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15613872931190",
+      "title": "Star Whoop Charm",
+      "handle": "star-whoop-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-02-16T02:19:53Z",
+      "updatedAt": "2026-03-11T15:41:33Z",
+      "totalInventory": 1,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0222_b5556540-e9c9-4ec1-9b41-4275b8b72ef3.png?v=1771284992",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300189839734",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 1
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15613873029494",
+      "title": "Padel Racket Whoop Charm",
+      "handle": "padel-racket-whoop-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [
+        "new"
+      ],
+      "createdAt": "2026-02-16T02:20:19Z",
+      "updatedAt": "2026-03-12T13:10:23Z",
+      "totalInventory": 6,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0217_decf9526-25d7-4a49-8d3c-56da0203516b.png?v=1771284971",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300190364022",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 6
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15613873095030",
+      "title": "Basketball Whoop Charm",
+      "handle": "basketball-whoop-charm",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-02-16T02:20:41Z",
+      "updatedAt": "2026-03-12T13:04:02Z",
+      "totalInventory": 6,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0216_71051396-aa26-4be6-82da-10cbea582d46.png?v=1771284897",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57300190757238",
+          "title": "Default Title",
+          "sku": null,
+          "price": "50.00",
+          "availableForSale": true,
+          "inventoryQuantity": 6
+        }
+      ]
+    },
+    {
+      "id": "gid://shopify/Product/15644888236406",
+      "title": "Test Stack",
+      "handle": "test-stack",
+      "status": "ACTIVE",
+      "productType": "",
+      "vendor": "Stackd",
+      "tags": [],
+      "createdAt": "2026-03-10T20:18:36Z",
+      "updatedAt": "2026-03-11T00:49:25Z",
+      "totalInventory": 0,
+      "featuredImage": {
+        "url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/IMG_0368.png?v=1773173914",
+        "altText": null
+      },
+      "variants": [
+        {
+          "id": "gid://shopify/ProductVariant/57443039445366",
+          "title": "Default Title",
+          "sku": null,
+          "price": "0.00",
+          "availableForSale": false,
+          "inventoryQuantity": 0
+        }
+      ]
+    }
+  ]
+}
