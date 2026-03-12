@@ -16,7 +16,6 @@ import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
-import BugReportRoundedIcon from '@mui/icons-material/BugReportRounded';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Charm, SlotCharm } from '../types/database';
 import { hasCharmThumbnail, IMAGE_PLACEHOLDER_SRC } from '../lib/charmCatalog';
@@ -48,8 +47,6 @@ interface MobileMaterialConfiguratorProps {
   viewerZoomOutVersion: number;
   viewerFrontVersion: number;
   viewerBackVersion: number;
-  cherryDebugEnabled: boolean;
-  isCherryDebugVisible: boolean;
   onSelectSlot: (position: number) => void;
   onAssignCharm: (charm: Charm) => void;
   onRemoveSlot: (position: number) => void;
@@ -64,7 +61,6 @@ interface MobileMaterialConfiguratorProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onResetView: () => void;
-  onToggleCherryDebug: () => void;
   onToggleFullView: () => void;
   onAddAllToCart: () => void;
 }
@@ -280,8 +276,6 @@ export function MobileMaterialConfigurator({
   viewerZoomOutVersion,
   viewerFrontVersion,
   viewerBackVersion,
-  cherryDebugEnabled,
-  isCherryDebugVisible,
   onSelectSlot,
   onAssignCharm,
   onRemoveSlot,
@@ -290,7 +284,6 @@ export function MobileMaterialConfigurator({
   onUndo,
   onRedo,
   onToggleAutoRotate,
-  onToggleCherryDebug,
   onToggleFullView,
   onAddAllToCart,
 }: MobileMaterialConfiguratorProps) {
@@ -377,7 +370,6 @@ export function MobileMaterialConfigurator({
                   zoomOutVersion={viewerZoomOutVersion}
                   frontViewVersion={viewerFrontVersion}
                   backViewVersion={viewerBackVersion}
-                  debugCherryOnly={cherryDebugEnabled}
                 />
               </RenderErrorBoundary>
             </Paper>
@@ -430,21 +422,6 @@ export function MobileMaterialConfigurator({
               <IconButton size="small" onClick={onToggleFullView} sx={{ width: 28, height: 28, color: '#4a4a4a' }}>
                 <OpenInFullRoundedIcon sx={{ fontSize: 14 }} />
               </IconButton>
-              {isCherryDebugVisible ? (
-                <IconButton
-                  size="small"
-                  onClick={onToggleCherryDebug}
-                  aria-label={cherryDebugEnabled ? 'Disable Cherry debug' : 'Enable Cherry debug'}
-                  sx={{
-                    width: 28,
-                    height: 28,
-                    color: cherryDebugEnabled ? '#ffffff' : '#4a4a4a',
-                    bgcolor: cherryDebugEnabled ? '#3f1b9b' : 'transparent',
-                  }}
-                >
-                  <BugReportRoundedIcon sx={{ fontSize: 14 }} />
-                </IconButton>
-              ) : null}
             </Stack>
           </Stack>
 
@@ -483,7 +460,6 @@ export function MobileMaterialConfigurator({
                 zoomOutVersion={viewerZoomOutVersion}
                 frontViewVersion={viewerFrontVersion}
                 backViewVersion={viewerBackVersion}
-                debugCherryOnly={cherryDebugEnabled}
               />
             </RenderErrorBoundary>
           </Box>
