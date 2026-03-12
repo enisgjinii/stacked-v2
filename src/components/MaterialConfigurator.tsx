@@ -1427,8 +1427,8 @@ export function MaterialConfigurator({
                     setDragOverSlot(null);
                   }}
                   sx={{
-                    width: { xs: 64, sm: 72, md: 78 },
-                    height: { xs: 56, sm: 64, md: 70 },
+                    width: { xs: 74, sm: 84, md: 92 },
+                    height: { xs: 64, sm: 72, md: 80 },
                     borderRadius: '8px',
                     border:
                       dragOverSlot === slot.position && dragSourceSlot !== null
@@ -1456,7 +1456,7 @@ export function MaterialConfigurator({
                         src={slot.charm.thumbnail_url}
                         alt={slot.charm.name}
                         onError={(event) => applyImageFallback(event.currentTarget)}
-                        sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.2)' }}
                       />
                       <IconButton
                         size="small"
@@ -1466,10 +1466,10 @@ export function MaterialConfigurator({
                         }}
                         sx={{
                           position: 'absolute',
-                          top: 2,
-                          right: 2,
-                          width: 18,
-                          height: 18,
+                          top: 3,
+                          right: 3,
+                          width: 19,
+                          height: 19,
                           bgcolor: 'rgba(0,0,0,0.55)',
                           color: '#fff',
                           '&:hover': { bgcolor: 'rgba(0,0,0,0.8)' },
