@@ -1,6 +1,7 @@
-import { Suspense, useMemo } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { Box3, Vector3 } from 'three';
 import { prepareCharmModel } from './charmModelUtils';
 
@@ -8,8 +9,28 @@ interface CharmModelThumbnailProps {
   modelUrl: string;
 }
 
+const KTX2_TRANSCODER_PATH = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/';
+
+function useConfiguredGLTF(modelUrl: string) {
+  const gl = useThree((state) => state.gl);
+  const ktx2Loader = useMemo(() => new KTX2Loader().setTranscoderPath(KTX2_TRANSCODER_PATH), []);
+
+  useEffect(() => {
+    ktx2Loader.detectSupport(gl);
+
+    return () => {
+      ktx2Loader.dispose();
+    };
+  }, [gl, ktx2Loader]);
+
+  return useGLTF(modelUrl, undefined, undefined, (loader) => {
+    // GLTFLoader exposes setKTX2Loader at runtime.
+    (loader as unknown as { setKTX2Loader: (instance: KTX2Loader) => void }).setKTX2Loader(ktx2Loader);
+  });
+}
+
 function ThumbnailModel({ modelUrl }: CharmModelThumbnailProps) {
-  const { scene } = useGLTF(modelUrl);
+  const { scene } = useConfiguredGLTF(modelUrl);
 
   const preparedModel = useMemo(() => prepareCharmModel(scene), [scene]);
 

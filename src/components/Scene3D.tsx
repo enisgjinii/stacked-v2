@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, OrbitControls, useGLTF } from '@react-three/drei';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import {
   Box3,
   Mesh,
@@ -40,6 +41,7 @@ const DEFAULT_MODEL_URL = '/models/Whoop%20With%20Clasps%202.glb';
 const DEFAULT_MODEL_ROTATION: [number, number, number] = [0.0, -0.3, 0.0];
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 0.05, 4.4];
 const DEFAULT_TARGET_MOUNT_WIDTH = 0.0242;
+const KTX2_TRANSCODER_PATH = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/';
 const WHOOP_WITH_CLASPS_NAME_FRAGMENT = 'whoop with clasps';
 const HIDDEN_BAND_MESH_NAMES = new Set(['mesh_1']);
 const WORLD_BASIS = {
@@ -108,8 +110,26 @@ function enhanceModelMaterial(mesh: Mesh) {
   }
 }
 
+function useConfiguredGLTF(modelUrl: string) {
+  const gl = useThree((state) => state.gl);
+  const ktx2Loader = useMemo(() => new KTX2Loader().setTranscoderPath(KTX2_TRANSCODER_PATH), []);
+
+  useEffect(() => {
+    ktx2Loader.detectSupport(gl);
+
+    return () => {
+      ktx2Loader.dispose();
+    };
+  }, [gl, ktx2Loader]);
+
+  return useGLTF(modelUrl, undefined, undefined, (loader) => {
+    // GLTFLoader exposes setKTX2Loader at runtime.
+    (loader as unknown as { setKTX2Loader: (instance: KTX2Loader) => void }).setKTX2Loader(ktx2Loader);
+  });
+}
+
 function CharmMount({ modelUrl }: { modelUrl: string }) {
-  const { scene } = useGLTF(modelUrl);
+  const { scene } = useConfiguredGLTF(modelUrl);
 
   const { model, baseQuaternion, offset, scale } = useMemo(() => {
     const prepared = prepareCharmModel(scene);
@@ -247,7 +267,7 @@ function ConfiguratorModel({
   onSlotClick: (position: number) => void;
   bandModelUrl: string;
 }) {
-  const { scene } = useGLTF(bandModelUrl);
+  const { scene } = useConfiguredGLTF(bandModelUrl);
   const normalizedBandModelUrl = normalizeModelUrl(bandModelUrl);
   const hideMesh1ForWhoopWithClasps = normalizedBandModelUrl.includes(WHOOP_WITH_CLASPS_NAME_FRAGMENT);
 
@@ -446,8 +466,6 @@ function ViewerCommandController({
 
   return null;
 }
-
-useGLTF.preload(DEFAULT_MODEL_URL);
 
 export function Scene3D({
   slots,
