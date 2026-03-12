@@ -15,8 +15,9 @@ import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded';
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
+import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
+import ReplyRoundedIcon from '@mui/icons-material/ReplyRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
-import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Charm, SlotCharm } from '../types/database';
@@ -419,10 +420,10 @@ export function MobileMaterialConfigurator({
               onClick={onShare}
               sx={{ width: 34, height: 34, color: shareFeedbackIsError ? '#8f2d2d' : '#4a4a4a' }}
             >
-              <ShareRoundedIcon sx={{ fontSize: 18 }} />
+              <ReplyRoundedIcon sx={{ fontSize: 18, transform: 'scaleX(-1)' }} />
             </IconButton>
             <IconButton size="small" onClick={onReset} sx={{ width: 34, height: 34, color: '#4a4a4a' }}>
-              <ClearRoundedIcon sx={{ fontSize: 18 }} />
+              <RestartAltRoundedIcon sx={{ fontSize: 18 }} />
             </IconButton>
             <IconButton size="small" onClick={onToggleFullView} sx={{ width: 34, height: 34, color: '#4a4a4a' }}>
               <OpenInFullRoundedIcon sx={{ fontSize: 18 }} />
