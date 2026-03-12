@@ -159,10 +159,11 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
                   width: '100%',
                   height: '100%',
                   objectFit: 'contain',
-                  p: 0.5,
+                  p: 0,
+                  transform: 'scale(2)',
                   transition: 'transform .25s ease',
                   '.MuiPaper-root:hover &': {
-                    transform: 'scale(1.02)',
+                    transform: 'scale(2)',
                   },
                 }}
               />
@@ -584,9 +585,9 @@ export function MobileMaterialConfigurator({
                         key={slot.position}
                         onClick={() => onSelectSlot(slot.position)}
                         sx={{
-                          width: 56,
-                          height: 56,
-                          minWidth: 56,
+                          width: 64,
+                          height: 64,
+                          minWidth: 64,
                           borderRadius: '12px',
                           border: slot.position === selectedSlot ? '2px solid #2f2f2f' : '1.5px solid #d8d8d8',
                           bgcolor: slot.charm ? '#ffffff' : '#f5f5f5',
@@ -607,7 +608,7 @@ export function MobileMaterialConfigurator({
                               src={slot.charm.thumbnail_url}
                               alt={slot.charm.name}
                               onError={(event) => applyImageFallback(event.currentTarget)}
-                              sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.3)' }}
+                              sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(2)' }}
                             />
                             <IconButton
                               size="small"
@@ -761,8 +762,8 @@ export function MobileMaterialConfigurator({
                     <Box
                       sx={{
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                        gap: 0.75,
+                        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' },
+                        gap: 0.9,
                       }}
                     >
                       {filteredCharms.map((charm, index) => (
