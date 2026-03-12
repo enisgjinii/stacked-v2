@@ -27,8 +27,6 @@ interface Scene3DProps {
   zoomOutVersion?: number;
   frontViewVersion?: number;
   backViewVersion?: number;
-  debugCherryOnly?: boolean;
-  debugCherryAngleDeg?: number;
 }
 
 interface BraceletSlotConfig {
@@ -329,15 +327,11 @@ function ConfiguratorModel({
   selectedSlot,
   onSlotClick,
   bandModelUrl,
-  debugCherryOnly = false,
-  debugCherryAngleDeg = 0,
 }: {
   slots: SlotCharm[];
   selectedSlot: number | null;
   onSlotClick: (position: number) => void;
   bandModelUrl: string;
-  debugCherryOnly?: boolean;
-  debugCherryAngleDeg?: number;
 }) {
   const { scene } = useConfiguredGLTF(bandModelUrl);
   const normalizedBandModelUrl = normalizeModelUrl(bandModelUrl);
@@ -384,22 +378,13 @@ function ConfiguratorModel({
 
         return (
           <Suspense key={slotConfig.id} fallback={null}>
-            {(() => {
-              const slotDebugAngle = Boolean(debugCherryOnly && isCherrySlotCharm(slotCharm))
-                ? debugCherryAngleDeg
-                : 0;
-              const slotSpecialAngle = readSpecialCharmAngleDeg(slotCharm);
-
-              return (
             <BraceletSlotObject
               slot={slotConfig}
               modelUrl={slotCharm?.model_url ?? null}
               active={selectedSlot === slotConfig.index}
               onSelectSlot={onSlotClick}
-              debugAngleDeg={slotSpecialAngle + slotDebugAngle}
+              debugAngleDeg={readSpecialCharmAngleDeg(slotCharm)}
             />
-              );
-            })()}
           </Suspense>
         );
       })}
@@ -562,8 +547,6 @@ export function Scene3D({
   zoomOutVersion = 0,
   frontViewVersion = 0,
   backViewVersion = 0,
-  debugCherryOnly = false,
-  debugCherryAngleDeg = 0,
 }: Scene3DProps) {
   return (
     <div className="relative h-full w-full bg-[#f7f7f7]">
@@ -598,8 +581,6 @@ export function Scene3D({
             selectedSlot={selectedSlot}
             onSlotClick={onSlotClick}
             bandModelUrl={bandModelUrl}
-            debugCherryOnly={debugCherryOnly}
-            debugCherryAngleDeg={debugCherryAngleDeg}
           />
           <ContactShadows
             opacity={0.3}
