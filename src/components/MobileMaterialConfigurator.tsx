@@ -78,14 +78,6 @@ function applyImageFallback(image: HTMLImageElement) {
   image.src = IMAGE_PLACEHOLDER_SRC;
 }
 
-function confirmResetStack() {
-  if (typeof window === 'undefined') {
-    return true;
-  }
-
-  return window.confirm('Are you sure you want to reset your stack?');
-}
-
 function ViewerFallback({ charm }: { charm: Charm | null }) {
   return (
     <Box
@@ -300,6 +292,7 @@ export function MobileMaterialConfigurator({
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [slotsExpanded, setSlotsExpanded] = useState(true);
+  const [isResetPromptOpen, setIsResetPromptOpen] = useState(false);
 
   const categories = useMemo(() => (
     ['all', ...Array.from(new Set(charms.map((charm) => charm.category).filter(Boolean)))]
@@ -433,13 +426,7 @@ export function MobileMaterialConfigurator({
             </IconButton>
             <IconButton
               size="small"
-              onClick={() => {
-                if (!confirmResetStack()) {
-                  return;
-                }
-
-                onReset();
-              }}
+              onClick={() => setIsResetPromptOpen(true)}
               sx={{ width: 34, height: 34, color: '#4a4a4a' }}
             >
               <RestartAltRoundedIcon sx={{ fontSize: 18 }} />
@@ -847,6 +834,95 @@ export function MobileMaterialConfigurator({
           </Button>
         </Stack>
       </Paper>
+
+      <AnimatePresence>
+        {isResetPromptOpen ? (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1700,
+              background: 'rgba(10,10,10,0.36)',
+              backdropFilter: 'blur(4px)',
+              WebkitBackdropFilter: 'blur(4px)',
+              display: 'grid',
+              placeItems: 'center',
+              padding: '24px',
+            }}
+            onClick={() => setIsResetPromptOpen(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 14, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 14, scale: 0.98 }}
+              transition={{ ...MOBILE_SPRING, duration: 0.22 }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <Paper
+                elevation={0}
+                sx={{
+                  width: 'min(420px, calc(100vw - 36px))',
+                  borderRadius: '16px',
+                  p: 2,
+                  bgcolor: '#f9f9f9',
+                  border: '1px solid #dfdfdf',
+                  boxShadow: '0 18px 36px rgba(0,0,0,0.20)',
+                }}
+              >
+                <Stack spacing={1.1}>
+                  <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '1.05rem', color: '#1f1f1f' }}>
+                    Reset stack?
+                  </Typography>
+                  <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.73rem', lineHeight: 1.55, color: '#4f4f4f' }}>
+                    Are you sure you want to reset your stack?
+                  </Typography>
+                  <Stack direction="row" spacing={0.8} sx={{ pt: 0.4 }}>
+                    <Button
+                      fullWidth
+                      onClick={() => setIsResetPromptOpen(false)}
+                      sx={{
+                        minHeight: 40,
+                        borderRadius: '10px',
+                        border: '1px solid #d6d6d6',
+                        color: '#4a4a4a',
+                        bgcolor: '#ffffff',
+                        fontFamily: '"SpaceMono", monospace',
+                        fontSize: '0.68rem',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      fullWidth
+                      onClick={() => {
+                        onReset();
+                        setIsResetPromptOpen(false);
+                      }}
+                      sx={{
+                        minHeight: 40,
+                        borderRadius: '10px',
+                        color: '#ffffff',
+                        bgcolor: '#2b2b2b',
+                        fontFamily: '"SpaceMono", monospace',
+                        fontSize: '0.68rem',
+                        textTransform: 'uppercase',
+                        '&:hover': { bgcolor: '#151515' },
+                      }}
+                    >
+                      Reset stack
+                    </Button>
+                  </Stack>
+                </Stack>
+              </Paper>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </>
   );
 }
