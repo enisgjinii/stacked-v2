@@ -57,7 +57,14 @@ async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountC
   const filledSlots = slots.filter((slot): slot is SlotCharm & { charm: Charm } => slot.charm !== null);
   const selectionSummary = filledSlots.map((slot) => `S${slot.position + 1}:${slot.charm.name}`).join(' | ');
 
-  const items = filledSlots.map((slot) => {
+  const grouped = new Map<number, {
+    id: number;
+    quantity: number;
+    properties: Record<string, string>;
+    slotPositions: number[];
+  }>();
+
+  for (const slot of filledSlots) {
     const charm = slot.charm;
     const variantId = normalizeVariantId(charm.shopify_variant_id);
 
@@ -65,11 +72,17 @@ async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountC
       throw new Error(`Missing or invalid Shopify variant ID for ${charm.name}.`);
     }
 
-    return {
+    const existing = grouped.get(variantId);
+    if (existing) {
+      existing.quantity += 1;
+      existing.slotPositions.push(slot.position + 1);
+      continue;
+    }
+
+    grouped.set(variantId, {
       id: variantId,
       quantity: 1,
       properties: {
-        'Stacked Slot': String(slot.position + 1),
         'Stacked Charm': charm.name,
         'Stacked Charm ID': charm.id,
         'Stacked Selection Count': String(filledSlots.length),
@@ -77,8 +90,19 @@ async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountC
         ...(charm.thumbnail_url ? { 'Stacked Thumbnail': charm.thumbnail_url } : {}),
         ...(charm.model_url ? { 'Stacked Model': charm.model_url } : {}),
       },
-    };
-  });
+      slotPositions: [slot.position + 1],
+    });
+  }
+
+  const items: Array<{ id: number; quantity: number; properties: Record<string, string> }> = Array.from(grouped.values()).map(({ slotPositions, ...item }) => ({
+    ...item,
+    properties: {
+      ...item.properties,
+      ...(slotPositions.length === 1
+        ? { 'Stacked Slot': String(slotPositions[0]) }
+        : { 'Stacked Slots': slotPositions.join(', ') }),
+    },
+  }));
 
   const failures: string[] = [];
   let addedCount = 0;

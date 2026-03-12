@@ -456,45 +456,61 @@ function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): { i
   const selectionSummary = filledSlots.map((slot) => `S${slot.position + 1}:${slot.charm.name}`).join(' | ');
   const selectionCount = String(filledSlots.length);
 
-  const items = filledSlots
-    .map((slot) => {
-      const charm = slot.charm;
+  const grouped = new Map<number, ShopifyCartItemRequest & { slotPositions: number[] }>();
 
-      const variantId = normalizeVariantId(charm.shopify_variant_id);
+  for (const slot of filledSlots) {
+    const charm = slot.charm;
+    const variantId = normalizeVariantId(charm.shopify_variant_id);
 
-      if (!variantId) {
-        console.error(`Missing or invalid Shopify variant ID for ${charm.name}. Skipping from cart.`, charm);
-        invalid.push(`${charm.name} (missing variant ID)`);
-        return null;
-      }
+    if (!variantId) {
+      console.error(`Missing or invalid Shopify variant ID for ${charm.name}. Skipping from cart.`, charm);
+      invalid.push(`${charm.name} (missing variant ID)`);
+      continue;
+    }
 
-      const properties: Record<string, string> = {
-        'Stacked Slot': String(slot.position + 1),
-        'Stacked Charm': charm.name,
-        'Stacked Charm ID': charm.id,
-        'Stacked Selection Count': selectionCount,
-        'Stacked Selection Summary': selectionSummary,
-      };
+    const existing = grouped.get(variantId);
+    if (existing) {
+      existing.quantity += 1;
+      existing.slotPositions.push(slot.position + 1);
+      continue;
+    }
 
-      if (charm.thumbnail_url) {
-        properties['Stacked Thumbnail'] = charm.thumbnail_url;
-      }
+    const properties: Record<string, string> = {
+      'Stacked Charm': charm.name,
+      'Stacked Charm ID': charm.id,
+      'Stacked Selection Count': selectionCount,
+      'Stacked Selection Summary': selectionSummary,
+    };
 
-      if (charm.model_url) {
-        properties['Stacked Model'] = charm.model_url;
-      }
+    if (charm.thumbnail_url) {
+      properties['Stacked Thumbnail'] = charm.thumbnail_url;
+    }
 
-      if (shareUrl) {
-        properties['Stacked Builder Link'] = shareUrl;
-      }
+    if (charm.model_url) {
+      properties['Stacked Model'] = charm.model_url;
+    }
 
-      return {
-        id: variantId,
-        quantity: 1,
-        properties,
-      };
-    })
-    .filter((item): item is ShopifyCartItemRequest => item !== null);
+    if (shareUrl) {
+      properties['Stacked Builder Link'] = shareUrl;
+    }
+
+    grouped.set(variantId, {
+      id: variantId,
+      quantity: 1,
+      properties,
+      slotPositions: [slot.position + 1],
+    });
+  }
+
+  const items = Array.from(grouped.values()).map(({ slotPositions, ...item }) => ({
+    ...item,
+    properties: {
+      ...item.properties,
+      ...(slotPositions.length === 1
+        ? { 'Stacked Slot': String(slotPositions[0]) }
+        : { 'Stacked Slots': slotPositions.join(', ') }),
+    },
+  }));
 
   return { items, invalid };
 }
