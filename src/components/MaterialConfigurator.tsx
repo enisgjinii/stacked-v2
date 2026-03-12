@@ -42,6 +42,7 @@ const SLOT_COUNT = 6;
 const IMAGE_FALLBACK_SRC = IMAGE_PLACEHOLDER_SRC;
 const CONFIG_STORAGE_KEY = 'stacked-configurator-config';
 const CONFIG_QUERY_PARAM = 'stack';
+const CONFIG_QUERY_V2_PREFIX = 'v2.';
 const SHARE_BASE_QUERY_PARAM = 'stack_share_base';
 const SPRING = { type: 'spring', stiffness: 240, damping: 32, mass: 0.8 } as const;
 
@@ -203,8 +204,21 @@ function readPersistedSnapshot(charmsById: Map<string, Charm>): ConfigSnapshot |
   }
 }
 
+function readCharmShareToken(charm: Charm): string {
+  return (charm.shopify_product_id ?? '').trim() || charm.id;
+}
+
 function serializeSnapshotToUrl(snapshot: ConfigSnapshot): string {
-  return snapshot.slots.map((slot) => slot.charm?.id ?? '').join(',');
+  const encodedEntries = snapshot.slots
+    .filter((slot): slot is SlotCharm & { charm: Charm } => slot.charm !== null)
+    .map((slot) => `${slot.position.toString(36)}-${encodeURIComponent(readCharmShareToken(slot.charm))}`);
+
+  if (encodedEntries.length === 0) {
+    return '';
+  }
+
+  // v2 compact format: "v2.<slot>-<token>.<slot>-<token>"
+  return `${CONFIG_QUERY_V2_PREFIX}${encodedEntries.join('.')}`;
 }
 
 function withSnapshotOnUrl(url: URL, snapshot: ConfigSnapshot): URL {
@@ -287,6 +301,64 @@ function readUrlSnapshot(charmsById: Map<string, Charm>): UrlSnapshotResult | nu
     return null;
   }
 
+  const charmByShareToken = new Map<string, Charm>();
+  charmsById.forEach((charm) => {
+    charmByShareToken.set(charm.id, charm);
+
+    const productId = (charm.shopify_product_id ?? '').trim();
+    if (productId) {
+      charmByShareToken.set(productId, charm);
+    }
+  });
+
+  if (serialized.startsWith(CONFIG_QUERY_V2_PREFIX)) {
+    const encoded = serialized.slice(CONFIG_QUERY_V2_PREFIX.length);
+    const entries = encoded.split('.').map((entry) => entry.trim()).filter(Boolean);
+    const missingCharmIds: string[] = [];
+    const restoredSlots = createEmptySlots();
+
+    entries.forEach((entry) => {
+      const dashIndex = entry.indexOf('-');
+      if (dashIndex <= 0) {
+        return;
+      }
+
+      const positionText = entry.slice(0, dashIndex);
+      const tokenText = entry.slice(dashIndex + 1);
+      const position = Number.parseInt(positionText, 36);
+
+      if (!Number.isInteger(position) || position < 0 || position >= SLOT_COUNT || !tokenText) {
+        return;
+      }
+
+      let token = tokenText;
+      try {
+        token = decodeURIComponent(tokenText);
+      } catch {
+        token = tokenText;
+      }
+
+      const charm = charmByShareToken.get(token) ?? null;
+      if (!charm) {
+        missingCharmIds.push(token);
+        return;
+      }
+
+      restoredSlots[position] = {
+        position,
+        charm,
+      };
+    });
+
+    return {
+      snapshot: {
+        slots: restoredSlots,
+        selectedSlot: getDefaultSelectedSlot(restoredSlots),
+      },
+      missingCharmIds,
+    };
+  }
+
   const charmIds = serialized.split(',').slice(0, SLOT_COUNT).map((value) => value.trim());
   const missingCharmIds: string[] = [];
   const restoredSlots = createEmptySlots().map((slot) => {
@@ -296,7 +368,7 @@ function readUrlSnapshot(charmsById: Map<string, Charm>): UrlSnapshotResult | nu
       return slot;
     }
 
-    const charm = charmsById.get(charmId) ?? null;
+    const charm = charmByShareToken.get(charmId) ?? null;
     if (!charm) {
       missingCharmIds.push(charmId);
     }
@@ -1427,8 +1499,8 @@ export function MaterialConfigurator({
                     setDragOverSlot(null);
                   }}
                   sx={{
-                    width: { xs: 74, sm: 84, md: 92 },
-                    height: { xs: 64, sm: 72, md: 80 },
+                    width: { xs: 64, sm: 72, md: 78 },
+                    height: { xs: 56, sm: 64, md: 70 },
                     borderRadius: '8px',
                     border:
                       dragOverSlot === slot.position && dragSourceSlot !== null
@@ -1456,7 +1528,7 @@ export function MaterialConfigurator({
                         src={slot.charm.thumbnail_url}
                         alt={slot.charm.name}
                         onError={(event) => applyImageFallback(event.currentTarget)}
-                        sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.2)' }}
+                        sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.38)' }}
                       />
                       <IconButton
                         size="small"
@@ -1466,10 +1538,10 @@ export function MaterialConfigurator({
                         }}
                         sx={{
                           position: 'absolute',
-                          top: 3,
-                          right: 3,
-                          width: 19,
-                          height: 19,
+                          top: 2,
+                          right: 2,
+                          width: 18,
+                          height: 18,
                           bgcolor: 'rgba(0,0,0,0.55)',
                           color: '#fff',
                           '&:hover': { bgcolor: 'rgba(0,0,0,0.8)' },

@@ -481,9 +481,9 @@ export function MobileMaterialConfigurator({
                   key={slot.position}
                   onClick={() => onSelectSlot(slot.position)}
                   sx={{
-                    width: 46,
-                    height: 38,
-                    minWidth: 46,
+                    width: 38,
+                    height: 32,
+                    minWidth: 38,
                     borderRadius: '8px',
                     border: slot.position === selectedSlot ? '1.5px solid #2f2f2f' : '1px solid #d8d8d8',
                     bgcolor: slot.charm ? '#ffffff' : '#efefef',
@@ -503,7 +503,7 @@ export function MobileMaterialConfigurator({
                         src={slot.charm.thumbnail_url}
                         alt={slot.charm.name}
                         onError={(event) => applyImageFallback(event.currentTarget)}
-                        sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.2)' }}
+                        sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.38)' }}
                       />
                       <IconButton
                         size="small"
@@ -513,8 +513,8 @@ export function MobileMaterialConfigurator({
                         }}
                         sx={{
                           position: 'absolute',
-                          top: 2,
-                          right: 2,
+                          top: 1,
+                          right: 1,
                           width: 13,
                           height: 13,
                           bgcolor: 'rgba(0,0,0,0.6)',
