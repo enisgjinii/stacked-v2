@@ -14,6 +14,7 @@ import CloseFullscreenRoundedIcon from '@mui/icons-material/CloseFullscreenRound
 import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import ReplyRoundedIcon from '@mui/icons-material/ReplyRounded';
@@ -121,137 +122,102 @@ function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
 
   return (
     <motion.div layout transition={MOBILE_SPRING}>
-      <Paper
-        elevation={0}
+      <Box
         sx={{
-          borderRadius: '14px',
+          position: 'relative',
+          borderRadius: '18px',
           overflow: 'hidden',
-          bgcolor: '#ffffff',
-          border: '1px solid #ebebeb',
-          boxShadow: '0 1px 6px rgba(0,0,0,0.04)',
+          bgcolor: '#F7F7F7',
+          boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
+          display: 'flex',
+          flexDirection: 'column',
         }}
       >
-        <Box sx={{ p: 0.5 }}>
-          <Box
-            sx={{
-              position: 'relative',
-              borderRadius: '10px',
-              overflow: 'hidden',
-              aspectRatio: '1 / 1',
-              bgcolor: '#f4f4f4',
-            }}
-          >
-            {showThumbnail ? (
-              <Box
-                component="img"
-                src={charm.thumbnail_url}
-                alt={charm.name}
-                onError={() => setImageErrored(true)}
-                sx={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'contain',
-                  p: 0,
-                  transform: 'scale(2)',
-                  transition: 'transform .25s ease',
-                  '.MuiPaper-root:hover &': {
-                    transform: 'scale(2)',
-                  },
-                }}
-              />
-            ) : (
-              <Stack
-                alignItems="center"
-                justifyContent="center"
-                sx={{
-                  width: '100%',
-                  height: '100%',
-                  px: 2,
-                  color: '#7a7a7a',
-                  textAlign: 'center',
-                }}
-              >
-                <Box
-                  sx={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: '50%',
-                    display: 'grid',
-                    placeItems: 'center',
-                    bgcolor: 'rgba(255,255,255,0.85)',
-                    border: '1px solid #d9d9d9',
-                    mb: 1,
-                  }}
-                >
-                  <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '1.1rem' }}>
-                    {charm.name.charAt(0).toUpperCase()}
-                  </Typography>
-                </Box>
-                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.65rem', textTransform: 'uppercase', letterSpacing: 1 }}>
-                  No image yet
-                </Typography>
-              </Stack>
-            )}
-
+        {/* Image area — full bleed, 1:1 */}
+        <Box
+          sx={{
+            position: 'relative',
+            aspectRatio: '1 / 1',
+            overflow: 'hidden',
+            bgcolor: '#F7F7F7',
+            flexShrink: 0,
+          }}
+        >
+          {showThumbnail ? (
             <Box
+              component="img"
+              src={charm.thumbnail_url}
+              alt={charm.name}
+              onError={() => setImageErrored(true)}
               sx={{
-                position: 'absolute',
-                left: 8,
-                top: 8,
-                px: 1,
-                py: 0.4,
-                borderRadius: '999px',
-                bgcolor: 'rgba(255,255,255,0.92)',
-                border: '1px solid #e2e2e2',
+                width: '100%',
+                height: '100%',
+                objectFit: 'contain',
+                objectPosition: 'center',
+                transform: 'scale(1.5)',
+                transformOrigin: 'center',
+                transition: 'transform 350ms ease',
               }}
+            />
+          ) : (
+            <Stack
+              alignItems="center"
+              justifyContent="center"
+              sx={{ width: '100%', height: '100%', color: '#7a7a7a' }}
             >
-              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.6rem', letterSpacing: 0.7, textTransform: 'uppercase', color: '#5f5f5f' }}>
-                Slot {selectedSlot + 1}
+              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '1.1rem' }}>
+                {charm.name.charAt(0).toUpperCase()}
               </Typography>
-            </Box>
-          </Box>
+            </Stack>
+          )}
+        </Box>
 
-          <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={1} sx={{ pt: 1, pb: 0.2 }}>
-            <Typography
-              sx={{
-                fontFamily: '"SpaceMono", monospace',
-                fontSize: '0.78rem',
-                color: '#2c2c2c',
-                lineHeight: 1.4,
-                minWidth: 0,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {charm.name}
-            </Typography>
-            <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.78rem', color: '#2c2c2c', flexShrink: 0 }}>
-              €{charm.price.toFixed(0)}
-            </Typography>
-          </Stack>
-
-          <Button
-            fullWidth
-            variant="contained"
-            onClick={() => onAdd(charm)}
+        {/* Info area */}
+        <Box sx={{ px: 1.2, pt: 0.8, pb: 1 }}>
+          <Typography
             sx={{
-              mt: 0.6,
-              minHeight: 38,
-              borderRadius: '8px',
-              bgcolor: '#2f2f2f',
-              color: '#ffffff',
               fontFamily: '"SpaceMono", monospace',
               fontSize: '0.7rem',
-              letterSpacing: 0.35,
-              textTransform: 'uppercase',
-              '&:hover': { bgcolor: '#171717' },
+              color: '#121212',
+              lineHeight: 1.3,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
             }}
           >
-            Add
-          </Button>
+            {charm.name}
+          </Typography>
+          <Typography
+            sx={{
+              fontFamily: '"SpaceMono", monospace',
+              fontSize: '0.68rem',
+              color: '#121212',
+              mt: 0.3,
+            }}
+          >
+            €{charm.price.toFixed(0)}
+          </Typography>
         </Box>
-      </Paper>
+
+        {/* Floating + button */}
+        <IconButton
+          onClick={() => onAdd(charm)}
+          sx={{
+            position: 'absolute',
+            top: 6,
+            right: 6,
+            width: 32,
+            height: 32,
+            bgcolor: '#2f2f2f',
+            color: '#ffffff',
+            '&:hover': { bgcolor: '#1a1a1a', transform: 'scale(1.08)' },
+            transition: 'background-color 0.2s ease, transform 0.15s ease',
+            zIndex: 4,
+          }}
+        >
+          <AddRoundedIcon sx={{ fontSize: 16 }} />
+        </IconButton>
+      </Box>
     </motion.div>
   );
 }
@@ -749,7 +715,7 @@ export function MobileMaterialConfigurator({
                     <Box
                       sx={{
                         display: 'grid',
-                        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' },
+                        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
                         gap: 0.9,
                       }}
                     >
