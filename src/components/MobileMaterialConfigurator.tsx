@@ -70,7 +70,6 @@ interface MobileMaterialConfiguratorProps {
 
 interface MobileCharmTileProps {
   charm: Charm;
-  selectedSlot: number;
   onAdd: (charm: Charm) => void;
 }
 
@@ -116,7 +115,7 @@ function ViewerFallback({ charm }: { charm: Charm | null }) {
   );
 }
 
-function MobileCharmTile({ charm, selectedSlot, onAdd }: MobileCharmTileProps) {
+function MobileCharmTile({ charm, onAdd }: MobileCharmTileProps) {
   const [imageErrored, setImageErrored] = useState(false);
   const showThumbnail = hasCharmThumbnail(charm.thumbnail_url) && !imageErrored;
 
@@ -726,7 +725,7 @@ export function MobileMaterialConfigurator({
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ ...MOBILE_SPRING, delay: Math.min(index * 0.02, 0.18) }}
                         >
-                          <MobileCharmTile charm={charm} selectedSlot={selectedSlot} onAdd={onAssignCharm} />
+                          <MobileCharmTile charm={charm} onAdd={onAssignCharm} />
                         </motion.div>
                       ))}
                     </Box>

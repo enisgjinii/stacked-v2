@@ -863,6 +863,7 @@ export function MaterialConfigurator({
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const [shareFeedbackIsError, setShareFeedbackIsError] = useState(false);
   const [initialConfigNotice, setInitialConfigNotice] = useState<string | null>(null);
+  const [isResetPromptOpen, setIsResetPromptOpen] = useState(false);
   const [dragSourceSlot, setDragSourceSlot] = useState<number | null>(null);
   const [dragOverSlot, setDragOverSlot] = useState<number | null>(null);
   const [viewerAutoRotate, setViewerAutoRotate] = useState(false);
@@ -900,6 +901,7 @@ export function MaterialConfigurator({
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        setIsResetPromptOpen(false);
         setIsFullView(false);
       }
     };
@@ -985,11 +987,12 @@ export function MaterialConfigurator({
   const viewerButtonSx = {
     width: 28,
     height: 28,
-    color: '#333',
-    border: '1px solid #d8d8d8',
+    color: '#4a4a4a',
     borderRadius: '999px',
-    bgcolor: '#fff',
-    '&:hover': { bgcolor: '#f2f2f2', borderColor: '#bdbdbd' },
+    border: '1px solid #d6d6d6',
+    bgcolor: '#ffffff',
+    '&:hover': { bgcolor: '#f2f2f2', borderColor: '#bdbdbd', color: '#242424' },
+    '&.Mui-disabled': { color: '#bdbdbd', borderColor: '#e4e4e4', bgcolor: '#f7f7f7' },
   } as const;
 
   const assignCharmToSlot = (charm: Charm) => {
@@ -1198,7 +1201,7 @@ export function MaterialConfigurator({
                 <Button
                   size="small"
                   variant="outlined"
-                  onClick={resetAll}
+                  onClick={() => setIsResetPromptOpen(true)}
                   sx={{
                     borderRadius: '4px',
                     fontSize: '0.68rem',
@@ -1280,6 +1283,7 @@ export function MaterialConfigurator({
                     width: '100%',
                     height: '100%',
                     overflow: 'hidden',
+                    position: 'relative',
                   }}
                 >
                   <RenderErrorBoundary
@@ -1314,148 +1318,151 @@ export function MaterialConfigurator({
                       backViewVersion={viewerBackVersion}
                     />
                   </RenderErrorBoundary>
+
+                  <Stack
+                    direction="column"
+                    spacing={0.35}
+                    sx={{
+                      position: 'absolute',
+                      right: 10,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      zIndex: 5,
+                      p: 0.45,
+                      borderRadius: '999px',
+                      bgcolor: 'rgba(255,255,255,0.88)',
+                      border: '1px solid rgba(0,0,0,0.08)',
+                      backdropFilter: 'blur(8px)',
+                      WebkitBackdropFilter: 'blur(8px)',
+                    }}
+                  >
+                    <Tooltip title="Undo" arrow placement="left">
+                      <span>
+                        <IconButton
+                          size="small"
+                          onClick={() => dispatch({ type: 'undo' })}
+                          disabled={!canUndo}
+                          aria-label="Undo"
+                          sx={viewerButtonSx}
+                        >
+                          <UndoRoundedIcon sx={{ fontSize: 15 }} />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                    <Tooltip title="Redo" arrow placement="left">
+                      <span>
+                        <IconButton
+                          size="small"
+                          onClick={() => dispatch({ type: 'redo' })}
+                          disabled={!canRedo}
+                          aria-label="Redo"
+                          sx={viewerButtonSx}
+                        >
+                          <RedoRoundedIcon sx={{ fontSize: 15 }} />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                    <Box sx={{ width: 16, height: 1, bgcolor: '#d8d8d8', mx: 'auto', my: 0.15 }} />
+                    <Tooltip title={viewerAutoRotate ? 'Stop auto rotate' : 'Start auto rotate'} arrow placement="left">
+                      <IconButton
+                        size="small"
+                        onClick={() => setViewerAutoRotate((current) => !current)}
+                        aria-label={viewerAutoRotate ? 'Stop auto rotate' : 'Start auto rotate'}
+                        sx={{
+                          ...viewerButtonSx,
+                          bgcolor: viewerAutoRotate ? '#2f2f2f' : '#ffffff',
+                          color: viewerAutoRotate ? '#ffffff' : '#666666',
+                          borderColor: viewerAutoRotate ? '#2f2f2f' : '#d6d6d6',
+                          '&:hover': {
+                            bgcolor: viewerAutoRotate ? '#1f1f1f' : '#eeeeee',
+                            borderColor: viewerAutoRotate ? '#1f1f1f' : '#bdbdbd',
+                            color: viewerAutoRotate ? '#ffffff' : '#2d2d2d',
+                          },
+                        }}
+                      >
+                        <AutorenewRoundedIcon sx={{ fontSize: 15 }} />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title={viewerRotateDirection === 1 ? 'Spin right' : 'Spin left'} arrow placement="left">
+                      <IconButton
+                        size="small"
+                        onClick={() => setViewerRotateDirection((current) => (current === 1 ? -1 : 1))}
+                        aria-label={viewerRotateDirection === 1 ? 'Spin right' : 'Spin left'}
+                        sx={viewerButtonSx}
+                      >
+                        {viewerRotateDirection === 1 ? <RotateRightRoundedIcon sx={{ fontSize: 15 }} /> : <RotateLeftRoundedIcon sx={{ fontSize: 15 }} />}
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Front view" arrow placement="left">
+                      <IconButton
+                        size="small"
+                        onClick={() => setViewerFrontVersion((current) => current + 1)}
+                        aria-label="Front view"
+                        sx={viewerButtonSx}
+                      >
+                        <FlipToFrontRoundedIcon sx={{ fontSize: 15 }} />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Back view" arrow placement="left">
+                      <IconButton
+                        size="small"
+                        onClick={() => setViewerBackVersion((current) => current + 1)}
+                        aria-label="Back view"
+                        sx={viewerButtonSx}
+                      >
+                        <FlipToBackRoundedIcon sx={{ fontSize: 15 }} />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Zoom in" arrow placement="left">
+                      <IconButton
+                        size="small"
+                        onClick={() => setViewerZoomInVersion((current) => current + 1)}
+                        aria-label="Zoom in"
+                        sx={viewerButtonSx}
+                      >
+                        <ZoomInRoundedIcon sx={{ fontSize: 15 }} />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Zoom out" arrow placement="left">
+                      <IconButton
+                        size="small"
+                        onClick={() => setViewerZoomOutVersion((current) => current + 1)}
+                        aria-label="Zoom out"
+                        sx={viewerButtonSx}
+                      >
+                        <ZoomOutRoundedIcon sx={{ fontSize: 15 }} />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Reset camera" arrow placement="left">
+                      <IconButton
+                        size="small"
+                        onClick={() => setViewerResetVersion((current) => current + 1)}
+                        aria-label="Reset camera"
+                        sx={viewerButtonSx}
+                      >
+                        <CenterFocusStrongRoundedIcon sx={{ fontSize: 15 }} />
+                      </IconButton>
+                    </Tooltip>
+                    <Box sx={{ width: 16, height: 1, bgcolor: '#d8d8d8', mx: 'auto', my: 0.15 }} />
+                    <Tooltip title={isFullView ? 'Exit full view' : 'Full view'} arrow placement="left">
+                      <IconButton
+                        size="small"
+                        onClick={() => setIsFullView((current) => !current)}
+                        aria-label={isFullView ? 'Exit full view' : 'Full view'}
+                        sx={viewerButtonSx}
+                      >
+                        {isFullView ? <CloseFullscreenRoundedIcon sx={{ fontSize: 15 }} /> : <OpenInFullRoundedIcon sx={{ fontSize: 15 }} />}
+                      </IconButton>
+                    </Tooltip>
+                  </Stack>
                 </Box>
               </Box>
             </motion.div>
 
-            <Stack
-              direction="row"
-              alignItems="center"
-              spacing={0.6}
-              sx={{
-                mt: 0.6,
-                mb: 0.8,
-                width: '100%',
-                overflowX: 'auto',
-                overflowY: 'hidden',
-                WebkitOverflowScrolling: 'touch',
-                scrollbarWidth: 'none',
-                '&::-webkit-scrollbar': { display: 'none' },
-              }}
-            >
-              <Stack direction="row" alignItems="center" spacing={0.3} justifyContent="center" sx={{ flexShrink: 0 }}>
-                <IconButton
-                  size="small"
-                  onClick={() => dispatch({ type: 'undo' })}
-                  disabled={!canUndo}
-                  aria-label="Undo"
-                  sx={{ width: 28, height: 28, color: '#666' }}
-                >
-                  <UndoRoundedIcon sx={{ fontSize: 15 }} />
-                </IconButton>
-                <IconButton
-                  size="small"
-                  onClick={() => dispatch({ type: 'redo' })}
-                  disabled={!canRedo}
-                  aria-label="Redo"
-                  sx={{ width: 28, height: 28, color: '#666' }}
-                >
-                  <RedoRoundedIcon sx={{ fontSize: 15 }} />
-                </IconButton>
-              </Stack>
-              <Stack
-                direction="row"
-                spacing={0.4}
-                sx={{
-                  flexShrink: 0,
-                  py: { xs: 0.2, sm: 0 },
-                }}
-              >
-                <Tooltip title={viewerAutoRotate ? 'Stop auto rotate' : 'Start auto rotate'} arrow>
-                  <IconButton
-                    size="small"
-                    onClick={() => setViewerAutoRotate((current) => !current)}
-                    aria-label={viewerAutoRotate ? 'Stop auto rotate' : 'Start auto rotate'}
-                    sx={{
-                      ...viewerButtonSx,
-                      bgcolor: viewerAutoRotate ? '#333333' : '#ffffff',
-                      color: viewerAutoRotate ? '#ffffff' : '#333333',
-                      borderColor: viewerAutoRotate ? '#333333' : '#d8d8d8',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <AutorenewRoundedIcon sx={{ fontSize: 15 }} />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title={viewerRotateDirection === 1 ? 'Spin right' : 'Spin left'} arrow>
-                  <IconButton
-                    size="small"
-                    onClick={() => setViewerRotateDirection((current) => (current === 1 ? -1 : 1))}
-                    aria-label={viewerRotateDirection === 1 ? 'Spin right' : 'Spin left'}
-                    sx={{ ...viewerButtonSx, flexShrink: 0 }}
-                  >
-                    {viewerRotateDirection === 1 ? <RotateRightRoundedIcon sx={{ fontSize: 15 }} /> : <RotateLeftRoundedIcon sx={{ fontSize: 15 }} />}
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Front view" arrow>
-                  <IconButton
-                    size="small"
-                    onClick={() => setViewerFrontVersion((current) => current + 1)}
-                    aria-label="Front view"
-                    sx={{ ...viewerButtonSx, flexShrink: 0 }}
-                  >
-                    <FlipToFrontRoundedIcon sx={{ fontSize: 15 }} />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Back view" arrow>
-                  <IconButton
-                    size="small"
-                    onClick={() => setViewerBackVersion((current) => current + 1)}
-                    aria-label="Back view"
-                    sx={{ ...viewerButtonSx, flexShrink: 0 }}
-                  >
-                    <FlipToBackRoundedIcon sx={{ fontSize: 15 }} />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Zoom in" arrow>
-                  <IconButton
-                    size="small"
-                    onClick={() => setViewerZoomInVersion((current) => current + 1)}
-                    aria-label="Zoom in"
-                    sx={{ ...viewerButtonSx, flexShrink: 0 }}
-                  >
-                    <ZoomInRoundedIcon sx={{ fontSize: 15 }} />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Zoom out" arrow>
-                  <IconButton
-                    size="small"
-                    onClick={() => setViewerZoomOutVersion((current) => current + 1)}
-                    aria-label="Zoom out"
-                    sx={{ ...viewerButtonSx, flexShrink: 0 }}
-                  >
-                    <ZoomOutRoundedIcon sx={{ fontSize: 15 }} />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Reset camera" arrow>
-                  <IconButton
-                    size="small"
-                    onClick={() => setViewerResetVersion((current) => current + 1)}
-                    aria-label="Reset camera"
-                    sx={{ ...viewerButtonSx, flexShrink: 0 }}
-                  >
-                    <CenterFocusStrongRoundedIcon sx={{ fontSize: 15 }} />
-                  </IconButton>
-                </Tooltip>
-              </Stack>
-              <Stack direction="row" justifyContent="center" sx={{ flexShrink: 0 }}>
-                <Tooltip title={isFullView ? 'Exit full view' : 'Full view'} arrow>
-                  <IconButton
-                    size="small"
-                    onClick={() => setIsFullView((current) => !current)}
-                    aria-label={isFullView ? 'Exit full view' : 'Full view'}
-                    sx={{ ...viewerButtonSx, flexShrink: 0 }}
-                  >
-                    {isFullView ? <CloseFullscreenRoundedIcon sx={{ fontSize: 15 }} /> : <OpenInFullRoundedIcon sx={{ fontSize: 15 }} />}
-                  </IconButton>
-                </Tooltip>
-              </Stack>
-            </Stack>
-
             <Typography
               sx={{
                 fontFamily: '"SpaceMono", monospace',
-                fontSize: '0.58rem',
+                fontSize: '0.64rem',
                 fontWeight: 400,
                 color: '#999999',
                 letterSpacing: 1.2,
@@ -1469,7 +1476,7 @@ export function MaterialConfigurator({
             </Typography>
             <Stack
               direction="row"
-              spacing={0.5}
+              spacing={0.6}
               sx={{
                 mb: 1,
                 flexWrap: 'nowrap',
@@ -1513,9 +1520,9 @@ export function MaterialConfigurator({
                     setDragOverSlot(null);
                   }}
                   sx={{
-                    width: { xs: 64, sm: 72, md: 78 },
-                    height: { xs: 56, sm: 64, md: 70 },
-                    borderRadius: '8px',
+                    width: { xs: 66, sm: 76, md: 84 },
+                    height: { xs: 58, sm: 68, md: 76 },
+                    borderRadius: '9px',
                     border:
                       dragOverSlot === slot.position && dragSourceSlot !== null
                         ? '2px solid #36d3ff'
@@ -1542,7 +1549,7 @@ export function MaterialConfigurator({
                         src={slot.charm.thumbnail_url}
                         alt={slot.charm.name}
                         onError={(event) => applyImageFallback(event.currentTarget)}
-                        sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.38)' }}
+                        sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.42)' }}
                       />
                       <IconButton
                         size="small"
@@ -1571,7 +1578,7 @@ export function MaterialConfigurator({
                         fontFamily: '"SpaceMono", monospace',
                         color: slot.position === selectedSlot ? '#333333' : '#c0c0c0',
                         fontWeight: 400,
-                        fontSize: '0.62rem',
+                        fontSize: '0.68rem',
                       }}
                     >
                       {slot.position + 1}
@@ -1870,6 +1877,95 @@ export function MaterialConfigurator({
           )}
         </Paper>
       </Box>
+
+      <AnimatePresence>
+        {isResetPromptOpen ? (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1700,
+              background: 'rgba(10,10,10,0.36)',
+              backdropFilter: 'blur(4px)',
+              WebkitBackdropFilter: 'blur(4px)',
+              display: 'grid',
+              placeItems: 'center',
+              padding: '24px',
+            }}
+            onClick={() => setIsResetPromptOpen(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 14, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 14, scale: 0.98 }}
+              transition={{ ...SPRING, duration: 0.22 }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <Paper
+                elevation={0}
+                sx={{
+                  width: 'min(420px, calc(100vw - 36px))',
+                  borderRadius: '16px',
+                  p: 2,
+                  bgcolor: '#f9f9f9',
+                  border: '1px solid #dfdfdf',
+                  boxShadow: '0 18px 36px rgba(0,0,0,0.20)',
+                }}
+              >
+                <Stack spacing={1.1}>
+                  <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '1.05rem', color: '#1f1f1f' }}>
+                    Reset stack?
+                  </Typography>
+                  <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.73rem', lineHeight: 1.55, color: '#4f4f4f' }}>
+                    Are you sure you want to reset your stack?
+                  </Typography>
+                  <Stack direction="row" spacing={0.8} sx={{ pt: 0.4 }}>
+                    <Button
+                      fullWidth
+                      onClick={() => setIsResetPromptOpen(false)}
+                      sx={{
+                        minHeight: 40,
+                        borderRadius: '10px',
+                        border: '1px solid #d6d6d6',
+                        color: '#4a4a4a',
+                        bgcolor: '#ffffff',
+                        fontFamily: '"SpaceMono", monospace',
+                        fontSize: '0.68rem',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      fullWidth
+                      onClick={() => {
+                        resetAll();
+                        setIsResetPromptOpen(false);
+                      }}
+                      sx={{
+                        minHeight: 40,
+                        borderRadius: '10px',
+                        color: '#ffffff',
+                        bgcolor: '#2b2b2b',
+                        fontFamily: '"SpaceMono", monospace',
+                        fontSize: '0.68rem',
+                        textTransform: 'uppercase',
+                        '&:hover': { bgcolor: '#151515' },
+                      }}
+                    >
+                      Reset stack
+                    </Button>
+                  </Stack>
+                </Stack>
+              </Paper>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </>
   );
 }
