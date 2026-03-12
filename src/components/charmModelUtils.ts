@@ -12,6 +12,7 @@ import {
 const RAIL_REFERENCE_SIZE = new Vector3(0.0258, 0.0019, 0.0046);
 const RAIL_TOLERANCE = 0.0008;
 const RAIL_SHAPE_TOLERANCE = 0.17;
+const RAIL_CANDIDATE_SCORE_THRESHOLD = 0.22;
 const WORLD_RIGHT = new Vector3(1, 0, 0);
 
 export interface BasisVectors {
@@ -53,6 +54,37 @@ function isMountRailSize(size: Vector3) {
   const normalizedReference = referenceDimensions.map((value) => value / referenceLargest);
 
   return normalized.every((value, index) => Math.abs(value - normalizedReference[index]) <= RAIL_SHAPE_TOLERANCE);
+}
+
+function getMountRailShapeScore(size: Vector3): number {
+  const dimensions = [Math.abs(size.x), Math.abs(size.y), Math.abs(size.z)].sort((a, b) => a - b);
+  const referenceDimensions = [
+    Math.abs(RAIL_REFERENCE_SIZE.x),
+    Math.abs(RAIL_REFERENCE_SIZE.y),
+    Math.abs(RAIL_REFERENCE_SIZE.z),
+  ].sort((a, b) => a - b);
+
+  const largestDimension = dimensions[2];
+  const referenceLargest = referenceDimensions[2];
+  if (largestDimension <= 1e-8 || referenceLargest <= 1e-8) {
+    return Number.POSITIVE_INFINITY;
+  }
+
+  const normalized = dimensions.map((value) => value / largestDimension);
+  const normalizedReference = referenceDimensions.map((value) => value / referenceLargest);
+
+  const baseShapeError = normalized.reduce((sum, value, index) => sum + Math.abs(value - normalizedReference[index]), 0) / 3;
+
+  const thin2 = dimensions[1];
+  const long = dimensions[2];
+  const elongatedEnough = long > (thin2 * 2.2);
+  const railLikeThickness = thin2 < (long * 0.38);
+
+  if (!elongatedEnough || !railLikeThickness) {
+    return Number.POSITIVE_INFINITY;
+  }
+
+  return baseShapeError;
 }
 
 function normalizeSafe(vector: Vector3, fallback: Vector3) {
@@ -197,6 +229,10 @@ export function prepareCharmModel(scene: Group): PreparedCharmModel {
   let mountMesh: Mesh | null = null;
   let mountCenter: Vector3 | null = null;
   let mountSize: Vector3 | null = null;
+  let mountCandidateMesh: Mesh | null = null;
+  let mountCandidateCenter: Vector3 | null = null;
+  let mountCandidateSize: Vector3 | null = null;
+  let mountCandidateScore = Number.POSITIVE_INFINITY;
 
   cloned.traverse((object) => {
     const mesh = object as Mesh;
@@ -224,8 +260,28 @@ export function prepareCharmModel(scene: Group): PreparedCharmModel {
       return;
     }
 
+    const candidateScore = getMountRailShapeScore(size);
+    if (Number.isFinite(candidateScore) && candidateScore <= RAIL_CANDIDATE_SCORE_THRESHOLD) {
+      if (candidateScore < mountCandidateScore) {
+        mountCandidateMesh = mesh;
+        mountCandidateCenter = center;
+        mountCandidateSize = size;
+        mountCandidateScore = candidateScore;
+      }
+    }
+
     visibleMeshes.push(mesh);
   });
+
+  if (!mountMesh && mountCandidateMesh && mountCandidateCenter && mountCandidateSize) {
+    mountMesh = mountCandidateMesh;
+    mountCenter = mountCandidateCenter;
+    mountSize = mountCandidateSize;
+    const candidateIndex = visibleMeshes.indexOf(mountCandidateMesh);
+    if (candidateIndex >= 0) {
+      visibleMeshes.splice(candidateIndex, 1);
+    }
+  }
 
   cloned.updateMatrixWorld(true);
 

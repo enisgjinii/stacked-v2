@@ -44,18 +44,6 @@ const DEFAULT_TARGET_MOUNT_WIDTH = 0.0242;
 const KTX2_TRANSCODER_PATH = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/';
 const WHOOP_WITH_CLASPS_NAME_FRAGMENT = 'whoop with clasps';
 const HIDDEN_BAND_MESH_NAMES = new Set(['mesh_1']);
-type CharmPlacementCorrection = {
-  position?: [number, number, number];
-  rotation?: [number, number, number];
-  scaleMultiplier?: number;
-};
-
-const CHARM_PLACEMENT_CORRECTIONS: Record<string, CharmPlacementCorrection> = {
-  '/models/final charms/cherry final.glb': {
-    // Cherry model hangs too low with generic auto-mount alignment.
-    position: [0, 0.0065, 0],
-  },
-};
 const WORLD_BASIS = {
   xAxis: new Vector3(1, 0, 0),
   yAxis: new Vector3(0, 1, 0),
@@ -142,8 +130,6 @@ function useConfiguredGLTF(modelUrl: string) {
 
 function CharmMount({ modelUrl }: { modelUrl: string }) {
   const { scene } = useConfiguredGLTF(modelUrl);
-  const normalizedModelUrl = normalizeModelUrl(modelUrl);
-  const correction = CHARM_PLACEMENT_CORRECTIONS[normalizedModelUrl];
 
   const { model, baseQuaternion, offset, scale } = useMemo(() => {
     const prepared = prepareCharmModel(scene);
@@ -164,14 +150,8 @@ function CharmMount({ modelUrl }: { modelUrl: string }) {
 
   return (
     <group quaternion={baseQuaternion}>
-      <group
-        position={correction?.position ?? [0, 0, 0]}
-        rotation={correction?.rotation ?? [0, 0, 0]}
-        scale={correction?.scaleMultiplier ?? 1}
-      >
-        <group position={offset} scale={scale}>
-          <primitive object={model} dispose={null} />
-        </group>
+      <group position={offset} scale={scale}>
+        <primitive object={model} dispose={null} />
       </group>
     </group>
   );
