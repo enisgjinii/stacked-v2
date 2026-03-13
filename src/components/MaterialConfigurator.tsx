@@ -1792,9 +1792,6 @@ export function MaterialConfigurator({
                           color: '#1f1915',
                         }}
                       />
-                      <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.58rem', color: '#7d7267', flexShrink: 0 }}>
-                        {filteredCharms.length}
-                      </Typography>
                     </Paper>
 
                     <Stack

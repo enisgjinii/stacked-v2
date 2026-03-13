@@ -611,16 +611,9 @@ export function MobileMaterialConfigurator({
                 alignItems="center"
                 sx={{ px: 1.5, py: 1.2 }}
               >
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.8rem', fontWeight: 600, color: '#2c2c2c', textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                    Charms
-                  </Typography>
-                  <Box sx={{ px: 0.7, py: 0.2, borderRadius: '999px', bgcolor: '#eee' }}>
-                    <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.65rem', color: '#555' }}>
-                      {filteredCharms.length}
-                    </Typography>
-                  </Box>
-                </Stack>
+                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.8rem', fontWeight: 600, color: '#2c2c2c', textTransform: 'uppercase', letterSpacing: 0.8 }}>
+                  Charms
+                </Typography>
               </Stack>
 
               <Box sx={{ px: 1.5, pb: 1.5 }}>
