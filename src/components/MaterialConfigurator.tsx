@@ -791,8 +791,8 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
               size="small"
               aria-label={`Add ${charm.name}`}
               sx={{
-                width: 26,
-                height: 26,
+                width: 32,
+                height: 32,
                 bgcolor: '#2a7de1',
                 color: '#ffffff',
                 borderRadius: '50%',
@@ -800,7 +800,7 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
                 boxShadow: '0 3px 8px rgba(42, 125, 225, 0.35)',
               }}
             >
-              <AddRoundedIcon sx={{ fontSize: 14 }} />
+              <AddRoundedIcon sx={{ fontSize: 18 }} />
             </IconButton>
           </motion.div>
 
