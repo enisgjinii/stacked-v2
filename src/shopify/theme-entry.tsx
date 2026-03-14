@@ -1,4 +1,8 @@
+import { initClarity } from '../lib/clarity';
+
 let themeAppPromise: Promise<typeof import('./theme-app')> | null = null;
+
+initClarity();
 
 function loadThemeApp() {
   if (!themeAppPromise) {
