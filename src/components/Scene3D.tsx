@@ -49,7 +49,7 @@ const KTX2_TRANSCODER_PATH = 'https://cdn.jsdelivr.net/npm/three@0.160.0/example
 const WHOOP_WITH_CLASPS_NAME_FRAGMENT = 'whoop with clasps';
 const HIDDEN_BAND_MESH_NAMES = new Set(['mesh_1']);
 const FRONT_SLOT_MOUNT_ANGLE_DEG = 0;
-const BACK_SLOT_MOUNT_ANGLE_DEG = -45;
+const BACK_SLOT_MOUNT_ANGLE_DEG = 0;
 const WORLD_BASIS = {
   xAxis: new Vector3(1, 0, 0),
   yAxis: new Vector3(0, 1, 0),
