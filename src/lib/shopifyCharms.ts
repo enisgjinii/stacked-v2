@@ -31,6 +31,7 @@ interface ShopifyStoreProduct {
 }
 
 interface ShopifyProductsPayload {
+  currencyCode?: string;
   products?: ShopifyStoreProduct[];
 }
 
@@ -140,7 +141,7 @@ function readProductModelUrl(product: ShopifyStoreProduct): string {
   return (product.model_url ?? '').trim();
 }
 
-async function fetchAdminProducts(): Promise<ShopifyStoreProduct[]> {
+async function fetchAdminProducts(): Promise<ShopifyProductsPayload> {
   const response = await fetch('/api/shopify/products', {
     credentials: 'same-origin',
     headers: {
@@ -152,15 +153,14 @@ async function fetchAdminProducts(): Promise<ShopifyStoreProduct[]> {
     throw new Error(`Shopify admin products request failed (${response.status}).`);
   }
 
-  const payload = (await response.json()) as ShopifyProductsPayload;
-  return Array.isArray(payload.products) ? payload.products : [];
+  return (await response.json()) as ShopifyProductsPayload;
 }
 
-async function fetchAllStoreProducts(): Promise<ShopifyStoreProduct[]> {
+async function fetchAllStoreProducts(): Promise<ShopifyProductsPayload> {
   return fetchAdminProducts();
 }
 
-function toCharm(product: ShopifyStoreProduct): Charm {
+function toCharm(product: ShopifyStoreProduct, currencyCode?: string): Charm {
   const now = new Date().toISOString();
   const handle = (product.handle ?? '').trim();
   const fallbackId = handle || String(product.id ?? slugify(product.title ?? ''));
@@ -176,6 +176,7 @@ function toCharm(product: ShopifyStoreProduct): Charm {
     name: title || 'Untitled product',
     description: product.body_html ?? '',
     price: readProductPrice(product),
+    currency_code: currencyCode?.trim() ? currencyCode : null,
     model_url: modelUrl,
     thumbnail_url: normalizeImageUrl(readProductImage(product) || IMAGE_PLACEHOLDER_SRC),
     category: readProductCategory(product),
@@ -186,12 +187,13 @@ function toCharm(product: ShopifyStoreProduct): Charm {
 }
 
 export async function fetchCharmsFromShopifyStore(): Promise<Charm[]> {
-  const products = await fetchAllStoreProducts();
+  const payload = await fetchAllStoreProducts();
+  const products = Array.isArray(payload.products) ? payload.products : [];
   if (products.length === 0) {
     return [];
   }
 
-  const mapped = products.map((product) => toCharm(product));
+  const mapped = products.map((product) => toCharm(product, payload.currencyCode));
 
   return sortCharmsForDisplay(mapped);
 }

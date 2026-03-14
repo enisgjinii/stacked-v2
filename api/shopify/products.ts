@@ -28,6 +28,7 @@ function extractGlobalIdNumericPart(globalId: string): string {
 
 const PRODUCTS_QUERY = `#graphql
   query ProductsPage($first: Int!, $after: String) {
+    shop { currencyCode }
     products(first: $first, after: $after) {
       pageInfo { hasNextPage endCursor }
       edges {
@@ -79,6 +80,7 @@ async function getAccessToken(shop: string): Promise<string> {
 
 async function fetchAllProducts(shop: string, accessToken: string) {
   const products: Array<Record<string, unknown>> = [];
+  let currencyCode = '';
   let hasNextPage = true;
   let after: string | null = null;
 
@@ -95,6 +97,9 @@ async function fetchAllProducts(shop: string, accessToken: string) {
     if (payload?.errors?.length) throw new Error(`Shopify GraphQL errors: ${JSON.stringify(payload.errors)}`);
 
     const connection = payload?.data?.products;
+    currencyCode = typeof payload?.data?.shop?.currencyCode === 'string'
+      ? payload.data.shop.currencyCode
+      : currencyCode;
     const edges: Array<Record<string, unknown>> = Array.isArray(connection?.edges) ? connection.edges : [];
 
     for (const edge of edges) {
@@ -142,7 +147,10 @@ async function fetchAllProducts(shop: string, accessToken: string) {
     after = connection?.pageInfo?.endCursor ?? null;
   }
 
-  return products;
+  return {
+    currencyCode,
+    products,
+  };
 }
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
@@ -153,8 +161,8 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     }
 
     const accessToken = await getAccessToken(shop);
-    const products = await fetchAllProducts(shop, accessToken);
-    return res.status(200).json({ products });
+    const { currencyCode, products } = await fetchAllProducts(shop, accessToken);
+    return res.status(200).json({ currencyCode, products });
   } catch (error) {
     return res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to fetch Shopify products.' });
   }

@@ -82,8 +82,17 @@ export interface ConfigurationData {
   }>;
 }
 
-export type Charm = Database['public']['Tables']['charms']['Row'];
-export type CharmInsert = Database['public']['Tables']['charms']['Insert'];
+type CharmRow = Database['public']['Tables']['charms']['Row'];
+type CharmInsertRow = Database['public']['Tables']['charms']['Insert'];
+
+export interface Charm extends CharmRow {
+  currency_code?: string | null;
+}
+
+export interface CharmInsert extends CharmInsertRow {
+  currency_code?: string | null;
+}
+
 export type SavedConfiguration = Database['public']['Tables']['saved_configurations']['Row'];
 
 export interface SlotCharm {

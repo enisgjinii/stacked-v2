@@ -57,6 +57,9 @@ interface AdminProductNode {
 interface AdminProductsResponse {
   errors?: Array<Record<string, unknown>>;
   data?: {
+    shop?: {
+      currencyCode?: string;
+    };
     products?: {
       pageInfo?: {
         hasNextPage?: boolean;
@@ -82,6 +85,9 @@ function normalizeShop(value?: string) {
 
 const PRODUCTS_QUERY = `#graphql
   query ProductsPage($first: Int!, $after: String) {
+    shop {
+      currencyCode
+    }
     products(first: $first, after: $after) {
       pageInfo {
         hasNextPage
@@ -172,6 +178,7 @@ async function getAdminAccessToken(shop: string, clientId?: string, clientSecret
 
 async function fetchAllAdminProducts(shop: string, accessToken: string) {
   const products: Array<Record<string, unknown>> = [];
+  let currencyCode = '';
   let hasNextPage = true;
   let after: string | null = null;
 
@@ -202,6 +209,9 @@ async function fetchAllAdminProducts(shop: string, accessToken: string) {
     }
 
     const connection = payload?.data?.products;
+    currencyCode = typeof payload?.data?.shop?.currencyCode === 'string'
+      ? payload.data.shop.currencyCode
+      : currencyCode;
     const edges = Array.isArray(connection?.edges) ? connection.edges : [];
 
     edges.forEach((edge) => {
@@ -271,7 +281,10 @@ async function fetchAllAdminProducts(shop: string, accessToken: string) {
     after = connection?.pageInfo?.endCursor ?? null;
   }
 
-  return products;
+  return {
+    currencyCode,
+    products,
+  };
 }
 
 // https://vitejs.dev/config/
@@ -298,11 +311,11 @@ export default defineConfig(({ mode }) => {
               }
 
               const accessToken = await getAdminAccessToken(shop, clientId, clientSecret, adminAccessToken);
-              const products = await fetchAllAdminProducts(shop, accessToken);
+              const { currencyCode, products } = await fetchAllAdminProducts(shop, accessToken);
 
               res.statusCode = 200;
               res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({ products }));
+              res.end(JSON.stringify({ currencyCode, products }));
             } catch (error) {
               res.statusCode = 500;
               res.setHeader('Content-Type', 'application/json');

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Search, X } from 'lucide-react';
 import type { Charm } from '../types/database';
+import { formatMoney, pickCurrencyCode } from '../lib/money';
 import { RenderErrorBoundary } from './RenderErrorBoundary';
 import { CharmModelThumbnail } from './CharmModelThumbnail';
 
@@ -9,11 +10,16 @@ interface CharmSelectorProps {
   onSelectCharm: (charm: Charm) => void;
   selectedSlot: number | null;
   onClose: () => void;
+  currencyCode?: string | null;
 }
 
-export function CharmSelector({ charms, onSelectCharm, selectedSlot, onClose }: CharmSelectorProps) {
+export function CharmSelector({ charms, onSelectCharm, selectedSlot, onClose, currencyCode }: CharmSelectorProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const resolvedCurrencyCode = pickCurrencyCode(
+    currencyCode,
+    charms.find((charm) => charm.currency_code)?.currency_code,
+  );
 
   const categories = ['all', ...Array.from(new Set(charms.map(c => c.category)))];
 
@@ -91,7 +97,7 @@ export function CharmSelector({ charms, onSelectCharm, selectedSlot, onClose }: 
               </div>
               <div className="p-3">
                 <h3 className="font-semibold text-gray-900 text-sm mb-1">{charm.name}</h3>
-                <p className="text-blue-600 font-bold text-lg">${charm.price.toFixed(2)}</p>
+                <p className="text-blue-600 font-bold text-lg">{formatMoney(charm.price, resolvedCurrencyCode)}</p>
               </div>
               <div className="absolute top-2 right-2 bg-blue-500 text-white px-2 py-1 rounded-full text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity">
                 Select

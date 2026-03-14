@@ -23,6 +23,7 @@ import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Charm, SlotCharm } from '../types/database';
 import { hasCharmThumbnail, IMAGE_PLACEHOLDER_SRC } from '../lib/charmCatalog';
+import { formatMoney } from '../lib/money';
 import { RenderErrorBoundary } from './RenderErrorBoundary';
 import { Scene3D } from './Scene3D';
 
@@ -34,6 +35,7 @@ interface MobileMaterialConfiguratorProps {
   selectedSlotCharm: Charm | null;
   selectedCount: number;
   total: number;
+  currencyCode?: string | null;
   loading: boolean;
   charms: Charm[];
   initialConfigNotice: string | null;
@@ -194,7 +196,7 @@ function MobileCharmTile({ charm, onAdd }: MobileCharmTileProps) {
               mt: 0.3,
             }}
           >
-            €{charm.price.toFixed(0)}
+            {formatMoney(charm.price, charm.currency_code, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
           </Typography>
         </Box>
 
@@ -207,9 +209,9 @@ function MobileCharmTile({ charm, onAdd }: MobileCharmTileProps) {
             right: 6,
             width: 32,
             height: 32,
-            bgcolor: '#2f2f2f',
+            bgcolor: '#1A73E8',
             color: '#ffffff',
-            '&:hover': { bgcolor: '#1a1a1a', transform: 'scale(1.08)' },
+            '&:hover': { bgcolor: '#1A73E8', transform: 'scale(1.08)' },
             transition: 'background-color 0.2s ease, transform 0.15s ease',
             zIndex: 4,
           }}
@@ -227,6 +229,7 @@ export function MobileMaterialConfigurator({
   selectedSlotCharm,
   selectedCount,
   total,
+  currencyCode,
   loading,
   charms,
   initialConfigNotice,
@@ -362,16 +365,25 @@ export function MobileMaterialConfigurator({
           direction="row"
           justifyContent="space-between"
           alignItems="center"
-          sx={{ px: 1.5, pt: 0.8, pb: 0.4, flexShrink: 0 }}
+          sx={{ px: 1.25, pt: 0.45, pb: 0.2, flexShrink: 0 }}
         >
           <Stack direction="row" alignItems="center" spacing={1}>
-            <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '1.1rem', letterSpacing: 0.35, color: '#2c2c2c' }}>
-              STACKED
-            </Typography>
+            <Box
+              component="img"
+              src="/images/logo.png"
+              alt="STACKED"
+              sx={{
+                width: 92,
+                height: 'auto',
+                objectFit: 'contain',
+                display: 'block',
+                flexShrink: 0,
+              }}
+            />
             <Box
               sx={{
-                px: 0.8,
-                py: 0.3,
+                px: 0.7,
+                py: 0.2,
                 borderRadius: '999px',
                 bgcolor: '#e6e6e6',
               }}
@@ -385,42 +397,45 @@ export function MobileMaterialConfigurator({
             <IconButton
               size="small"
               onClick={onShare}
-              sx={{ width: 34, height: 34, color: shareFeedbackIsError ? '#8f2d2d' : '#4a4a4a' }}
+              sx={{ width: 30, height: 30, color: shareFeedbackIsError ? '#8f2d2d' : '#4a4a4a' }}
             >
-              <ReplyRoundedIcon sx={{ fontSize: 18, transform: 'scaleX(-1)' }} />
+              <ReplyRoundedIcon sx={{ fontSize: 17, transform: 'scaleX(-1)' }} />
             </IconButton>
             <IconButton
               size="small"
               onClick={() => setIsResetPromptOpen(true)}
-              sx={{ width: 34, height: 34, color: '#4a4a4a' }}
+              sx={{ width: 30, height: 30, color: '#4a4a4a' }}
             >
-              <RestartAltRoundedIcon sx={{ fontSize: 18 }} />
+              <RestartAltRoundedIcon sx={{ fontSize: 17 }} />
             </IconButton>
-            <IconButton size="small" onClick={onToggleFullView} sx={{ width: 34, height: 34, color: '#4a4a4a' }}>
-              <OpenInFullRoundedIcon sx={{ fontSize: 18 }} />
+            <IconButton size="small" onClick={onToggleFullView} sx={{ width: 30, height: 30, color: '#4a4a4a' }}>
+              <OpenInFullRoundedIcon sx={{ fontSize: 17 }} />
             </IconButton>
           </Stack>
         </Stack>
 
         {shareFeedback ? (
-          <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.7rem', color: shareFeedbackIsError ? '#8f2d2d' : '#4c4c4c', px: 1.5, pb: 0.3, textAlign: 'center' }}>
+          <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.7rem', color: shareFeedbackIsError ? '#8f2d2d' : '#4c4c4c', px: 1.25, pb: 0.2, textAlign: 'center' }}>
             {shareFeedback}
           </Typography>
         ) : null}
 
         {initialConfigNotice ? (
-          <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.7rem', color: '#7a4a4a', px: 1.5, pb: 0.3, textAlign: 'center' }}>
+          <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.7rem', color: '#7a4a4a', px: 1.25, pb: 0.2, textAlign: 'center' }}>
             {initialConfigNotice}
           </Typography>
         ) : null}
 
         {/* ── 3D VIEWER (sticky, outside scroll) ── */}
-        <Box sx={{ px: 1.5, pb: 1, flexShrink: 0 }}>
+        <Box sx={{ px: 1.25, pb: 0.75, flexShrink: 0 }}>
           <Box
             sx={{
               position: 'relative',
               width: '100%',
-              aspectRatio: '4 / 3',
+              maxWidth: 540,
+              mx: 'auto',
+              aspectRatio: '1 / 1.08',
+              minHeight: { xs: 390, sm: 470 },
               borderRadius: '14px',
               overflow: 'hidden',
               background: '#e9e9e9',
@@ -483,7 +498,7 @@ export function MobileMaterialConfigurator({
           }}
         >
           {/* ── YOUR SELECTION (collapsible) ── */}
-          <Box sx={{ px: 1.5, pb: 0.8 }}>
+          <Box sx={{ px: 1.5, pt: 0.85, pb: 0.8 }}>
             <Paper
               elevation={0}
               sx={{
@@ -751,7 +766,7 @@ export function MobileMaterialConfigurator({
           <Box sx={{ minWidth: 0, flex: 1 }}>
             <Stack direction="row" spacing={1} alignItems="baseline">
               <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '1.05rem' }}>
-                EUR {total.toFixed(2)}
+                {formatMoney(total, currencyCode)}
               </Typography>
               <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.65rem', color: '#bcbcbc' }}>
                 {selectedCount === 0 ? 'No charms' : `${selectedCount} charm${selectedCount === 1 ? '' : 's'}`}

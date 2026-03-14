@@ -7,10 +7,18 @@ import { RenderErrorBoundary } from './RenderErrorBoundary';
 import { useCharms } from '../hooks/useCharms';
 import { useCart } from '../hooks/useCart';
 import type { SlotCharm, Charm } from '../types/database';
+import { formatMoney, pickCurrencyCode } from '../lib/money';
 
 export function BandConfigurator() {
   const { charms, loading } = useCharms();
   const { cartItems, addToCart, removeFromCart, updateQuantity, total, itemCount } = useCart();
+  const catalogCurrencyCode = pickCurrencyCode(
+    charms.find((charm) => charm.currency_code)?.currency_code,
+  );
+  const cartCurrencyCode = pickCurrencyCode(
+    cartItems.find((item) => item.charm.currency_code)?.charm.currency_code,
+    catalogCurrencyCode,
+  );
 
   const [slots, setSlots] = useState<SlotCharm[]>(
     Array.from({ length: 6 }, (_, i) => ({ position: i, charm: null }))
@@ -119,6 +127,7 @@ export function BandConfigurator() {
               onRemoveCharm={handleRemoveCharm}
               onAddToCart={handleAddAllToCart}
               selectedSlot={selectedSlot}
+              currencyCode={catalogCurrencyCode}
             />
           </div>
         </div>
@@ -130,6 +139,7 @@ export function BandConfigurator() {
             charms={charms}
             onSelectCharm={handleSelectCharm}
             selectedSlot={selectedSlot}
+            currencyCode={catalogCurrencyCode}
             onClose={() => {
               setShowCharmSelector(false);
               setSelectedSlot(null);
@@ -172,7 +182,7 @@ export function BandConfigurator() {
                       />
                       <div className="flex-1">
                         <h3 className="font-semibold text-gray-900">{item.charm.name}</h3>
-                        <p className="text-sm text-gray-600">${item.charm.price.toFixed(2)} each</p>
+                        <p className="text-sm text-gray-600">{formatMoney(item.charm.price, cartCurrencyCode)} each</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -204,7 +214,7 @@ export function BandConfigurator() {
             <div className="p-4 border-t border-gray-200 space-y-3">
               <div className="flex justify-between items-center text-lg">
                 <span className="font-semibold">Total:</span>
-                <span className="font-bold text-2xl">${total.toFixed(2)}</span>
+                <span className="font-bold text-2xl">{formatMoney(total, cartCurrencyCode)}</span>
               </div>
               <button
                 disabled={cartItems.length === 0}

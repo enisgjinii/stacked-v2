@@ -214,19 +214,8 @@ function CharmMount({
   );
 }
 
-function EmptySlotMarker({ active }: { active: boolean }) {
-  return (
-    <mesh position={[0, 0, 0.00024]} scale={active ? 1.1 : 1}>
-      <sphereGeometry args={[0.00145, 18, 18]} />
-      <meshStandardMaterial
-        color={active ? '#161616' : '#9a9a9a'}
-        roughness={0.4}
-        metalness={0.12}
-        transparent
-        opacity={active ? 0.92 : 0.62}
-      />
-    </mesh>
-  );
+function EmptySlotMarker() {
+  return null;
 }
 
 function AnimatedCharmMount({

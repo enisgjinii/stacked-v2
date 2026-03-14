@@ -103,50 +103,33 @@ async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountC
     },
   }));
 
-  const failures: string[] = [];
-  let addedCount = 0;
+  const response = await fetch('/cart/add.js', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ items }),
+  });
 
-  for (const item of items) {
-    const response = await fetch('/cart/add.js', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({ items: [item] }),
-    });
+  if (!response.ok) {
+    let reason = `HTTP ${response.status}`;
 
-    if (!response.ok) {
-      const charmName = item.properties['Stacked Charm'] || `Variant ${item.id}`;
-      let reason = `HTTP ${response.status}`;
-
+    try {
+      const payload = await response.json() as { description?: string; message?: string };
+      reason = payload.description || payload.message || reason;
+    } catch {
       try {
-        const payload = await response.json() as { description?: string; message?: string };
-        reason = payload.description || payload.message || reason;
-      } catch {
-        try {
-          const text = (await response.text()).trim();
-          if (text) {
-            reason = text;
-          }
-        } catch {
-          // keep default reason
+        const text = (await response.text()).trim();
+        if (text) {
+          reason = text;
         }
+      } catch {
+        // keep default reason
       }
-
-      failures.push(`${charmName} (${reason})`);
-      continue;
     }
 
-    addedCount += 1;
-  }
-
-  if (addedCount === 0) {
-    throw new Error(`Unable to add selected charms to cart. Shopify rejected: ${failures.join(', ')}.`);
-  }
-
-  if (failures.length > 0) {
-    console.warn(`Some charms were not added to cart: ${failures.join(', ')}`);
+    throw new Error(`Unable to add selected charms to cart. Shopify rejected: ${reason}.`);
   }
 
   if (config.redirectToCart !== false) {

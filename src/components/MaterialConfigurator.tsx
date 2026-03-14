@@ -21,10 +21,9 @@ import CloseFullscreenRoundedIcon from '@mui/icons-material/CloseFullscreenRound
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
+import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import AutorenewRoundedIcon from '@mui/icons-material/AutorenewRounded';
-import RotateLeftRoundedIcon from '@mui/icons-material/RotateLeftRounded';
-import RotateRightRoundedIcon from '@mui/icons-material/RotateRightRounded';
 import ZoomInRoundedIcon from '@mui/icons-material/ZoomInRounded';
 import ZoomOutRoundedIcon from '@mui/icons-material/ZoomOutRounded';
 import CenterFocusStrongRoundedIcon from '@mui/icons-material/CenterFocusStrongRounded';
@@ -34,6 +33,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { Charm, SlotCharm } from '../types/database';
 import { useCharms } from '../hooks/useCharms';
 import { hasCharmThumbnail, IMAGE_PLACEHOLDER_SRC, sortCharmsForDisplay } from '../lib/charmCatalog';
+import { formatMoney, pickCurrencyCode } from '../lib/money';
 import { RenderErrorBoundary } from './RenderErrorBoundary';
 import { MobileMaterialConfigurator } from './MobileMaterialConfigurator';
 import { Scene3D } from './Scene3D';
@@ -793,11 +793,11 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
               sx={{
                 width: 32,
                 height: 32,
-                bgcolor: '#2a7de1',
+                bgcolor: '#1A73E8',
                 color: '#ffffff',
                 borderRadius: '50%',
-                '&:hover': { bgcolor: '#1f69be' },
-                boxShadow: '0 3px 8px rgba(42, 125, 225, 0.35)',
+                '&:hover': { bgcolor: '#1A73E8' },
+                boxShadow: '0 3px 8px rgba(26, 115, 232, 0.35)',
               }}
             >
               <AddRoundedIcon sx={{ fontSize: 18 }} />
@@ -833,7 +833,7 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
               flexShrink: 0,
             }}
           >
-            €{charm.price.toFixed(0)}
+            {formatMoney(charm.price, charm.currency_code, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
           </Typography>
         </Stack>
       </CardContent>
@@ -873,6 +873,7 @@ export function MaterialConfigurator({
   const [viewerZoomOutVersion, setViewerZoomOutVersion] = useState(0);
   const [viewerFrontVersion, setViewerFrontVersion] = useState(0);
   const [viewerBackVersion, setViewerBackVersion] = useState(0);
+  const [viewerControlsCollapsed, setViewerControlsCollapsed] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const isMobile = useMediaQuery('(max-width:899px)');
@@ -981,14 +982,21 @@ export function MaterialConfigurator({
     () => slots.reduce((sum, slot) => sum + (slot.charm?.price ?? 0), 0),
     [slots]
   );
+  const currencyCode = useMemo(
+    () => pickCurrencyCode(
+      slots.find((slot) => slot.charm?.currency_code)?.charm?.currency_code,
+      sortedCharms.find((charm) => charm.currency_code)?.currency_code,
+    ),
+    [slots, sortedCharms]
+  );
 
   const canUndo = state.past.length > 0;
   const canRedo = state.future.length > 0;
   const viewerButtonSx = {
-    width: 28,
-    height: 28,
+    width: 30,
+    height: 30,
     color: '#4a4a4a',
-    borderRadius: '999px',
+    borderRadius: '10px',
     border: '1px solid #d6d6d6',
     bgcolor: '#ffffff',
     '&:hover': { bgcolor: '#f2f2f2', borderColor: '#bdbdbd', color: '#242424' },
@@ -1098,6 +1106,7 @@ export function MaterialConfigurator({
           selectedSlotCharm={selectedSlotCharm}
           selectedCount={selectedCount}
           total={total}
+          currencyCode={currencyCode}
           loading={loading}
           charms={sortedCharms}
           initialConfigNotice={initialConfigNotice}
@@ -1147,34 +1156,35 @@ export function MaterialConfigurator({
           sx={{
             borderRadius: { xs: 0, sm: '12px' },
             overflow: 'hidden',
-            bgcolor: '#ffffff',
+            bgcolor: '#f2f2f2',
             display: 'grid',
             gridTemplateColumns: { xs: '1fr', md: isFullView ? '1fr' : '50% 50%' },
             height: { xs: 'auto', md: 'calc(100dvh - 24px)' },
             transition: 'grid-template-columns 0.4s ease',
           }}
         >
-          <Box sx={{ display: 'flex', flexDirection: 'column', p: { xs: 1.5, sm: 2, lg: 2.5 }, bgcolor: '#ffffff', minHeight: 0, height: { md: '100%' }, overflowY: { md: 'auto' }, overflowX: 'hidden', alignItems: 'stretch' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', p: { xs: 1.5, sm: 1.75, md: 1.4, lg: 1.7 }, bgcolor: '#f2f2f2', minHeight: 0, height: { md: '100%' }, overflowY: { md: 'auto' }, overflowX: 'hidden', alignItems: 'stretch' }}>
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
-              alignItems={{ xs: 'stretch', sm: 'center' }}
-              spacing={0.8}
-              sx={{ mb: 1, width: '100%' }}
+              alignItems={{ xs: 'stretch', sm: 'flex-start' }}
+              justifyContent={{ sm: 'space-between' }}
+              spacing={0.7}
+              sx={{ mb: 0.65, width: '100%' }}
             >
-              <Typography
+              <Box
+                component="img"
+                src="/images/logo.png"
+                alt="STACKED"
                 sx={{
-                  fontFamily: '"Title", sans-serif',
-                  fontWeight: 700,
-                  fontSize: { xs: '0.9rem', sm: '1.05rem' },
-                  letterSpacing: 0.2,
-                  color: '#333333',
-                  flex: 1,
-                  textAlign: { xs: 'center', sm: 'left' },
+                  width: { xs: 88, sm: 102 },
+                  height: 'auto',
+                  objectFit: 'contain',
+                  display: 'block',
+                  flexShrink: 0,
+                  alignSelf: { xs: 'center', sm: 'flex-start' },
                 }}
-              >
-                STACKED
-              </Typography>
-              <Stack direction="row" spacing={0.8} justifyContent={{ xs: 'center', sm: 'flex-end' }} sx={{ width: { xs: '100%', sm: 'auto' } }}>
+              />
+              <Stack direction="row" spacing={0.8} justifyContent={{ xs: 'center', sm: 'flex-end' }} sx={{ width: { xs: '100%', sm: 'auto' }, ml: { sm: 'auto' } }}>
                 <Button
                   size="small"
                   variant="outlined"
@@ -1185,14 +1195,14 @@ export function MaterialConfigurator({
                   startIcon={<ShareRoundedIcon sx={{ fontSize: 14 }} />}
                   sx={{
                     borderRadius: '4px',
-                    fontSize: '0.68rem',
-                    px: 1,
-                    py: 0.3,
-                    minHeight: 0,
+                    fontSize: '0.64rem',
+                    px: 0.9,
+                    py: 0.25,
+                    minHeight: 30,
                     borderColor: shareFeedbackIsError ? '#b42318' : shareFeedback ? '#166534' : '#cccccc',
                     color: shareFeedbackIsError ? '#b42318' : shareFeedback ? '#166534' : '#333333',
                     fontFamily: '"SpaceMono", monospace',
-                    minWidth: { xs: 116, sm: 'auto' },
+                    minWidth: { xs: 108, sm: 'auto' },
                     '&:hover': { borderColor: shareFeedbackIsError ? '#b42318' : '#999', bgcolor: 'transparent' },
                   }}
                 >
@@ -1204,10 +1214,10 @@ export function MaterialConfigurator({
                   onClick={() => setIsResetPromptOpen(true)}
                   sx={{
                     borderRadius: '4px',
-                    fontSize: '0.68rem',
-                    px: 1,
-                    py: 0.3,
-                    minHeight: 0,
+                    fontSize: '0.64rem',
+                    px: 0.9,
+                    py: 0.25,
+                    minHeight: 30,
                     borderColor: '#cccccc',
                     color: '#333333',
                     fontFamily: '"SpaceMono", monospace',
@@ -1219,38 +1229,13 @@ export function MaterialConfigurator({
                 </Button>
               </Stack>
             </Stack>
-
-            <Typography
-              sx={{
-                fontFamily: '"Title", sans-serif',
-                fontWeight: 400,
-                fontSize: { xs: '0.95rem', sm: '1.1rem' },
-                color: '#333333',
-                mb: 0.4,
-                lineHeight: 1.3,
-                textAlign: { xs: 'center', md: 'left' },
-              }}
-            >
-              Add up to 6 charms &amp; pendants
-            </Typography>
-            <Typography
-              sx={{
-                fontFamily: '"SpaceMono", monospace',
-                fontSize: '0.6rem',
-                color: '#999',
-                mb: 0.8,
-                textAlign: { xs: 'center', md: 'left' },
-              }}
-            >
-              Slot {selectedSlot + 1} · Saved on device · Shareable via link
-            </Typography>
             {initialConfigNotice ? (
               <Typography
                 sx={{
                   fontFamily: '"SpaceMono", monospace',
                   fontSize: '0.62rem',
                   color: '#b42318',
-                  mb: 1,
+                  mb: 0.75,
                   textAlign: { xs: 'center', md: 'left' },
                 }}
               >
@@ -1261,17 +1246,19 @@ export function MaterialConfigurator({
             <motion.div
               layout
               transition={SPRING}
-              style={{ borderRadius: 16, overflow: 'hidden', flex: !isMobile && isFullView ? 1 : undefined, width: '100%' }}
+              style={{ borderRadius: 16, overflow: 'visible', flex: !isMobile && isFullView ? 1 : undefined, width: '100%' }}
             >
               <Box
                 sx={{
+                  width: { xs: '100%', md: isFullView ? '100%' : 'min(100%, 680px)' },
+                  mx: 'auto',
                   height: {
-                    xs: 370,
-                    sm: 320,
-                    md: isFullView ? 'calc(100dvh - 280px)' : 'clamp(200px, calc(100dvh - 420px), 500px)',
+                    xs: 410,
+                    sm: 440,
+                    md: isFullView ? 'calc(100dvh - 180px)' : 'clamp(360px, 45vw, 560px)',
                   },
-                  minHeight: { xs: 220, sm: 280, md: 180 },
-                  maxHeight: { xs: 370, md: 'none' },
+                  minHeight: { xs: 280, sm: 340, md: isFullView ? 260 : 360 },
+                  maxHeight: { xs: 410, sm: 440, md: 'none' },
                   borderRadius: 4,
                   bgcolor: '#f2f2f2',
                   overflow: 'hidden',
@@ -1320,176 +1307,222 @@ export function MaterialConfigurator({
                   </RenderErrorBoundary>
 
                   <Stack
-                    direction="column"
-                    spacing={0.35}
                     sx={{
                       position: 'absolute',
-                      right: 10,
-                      top: '50%',
-                      transform: 'translateY(-50%)',
+                      right: { xs: 8, md: 0 },
+                      top: 14,
                       zIndex: 5,
-                      p: 0.45,
-                      borderRadius: '999px',
-                      bgcolor: 'rgba(255,255,255,0.88)',
-                      border: '1px solid rgba(0,0,0,0.08)',
-                      backdropFilter: 'blur(8px)',
-                      WebkitBackdropFilter: 'blur(8px)',
+                      alignItems: 'flex-end',
+                      gap: 0.75,
                     }}
                   >
-                    <Tooltip title="Undo" arrow placement="left">
-                      <span>
-                        <IconButton
-                          size="small"
-                          onClick={() => dispatch({ type: 'undo' })}
-                          disabled={!canUndo}
-                          aria-label="Undo"
-                          sx={viewerButtonSx}
-                        >
-                          <UndoRoundedIcon sx={{ fontSize: 15 }} />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
-                    <Tooltip title="Redo" arrow placement="left">
-                      <span>
-                        <IconButton
-                          size="small"
-                          onClick={() => dispatch({ type: 'redo' })}
-                          disabled={!canRedo}
-                          aria-label="Redo"
-                          sx={viewerButtonSx}
-                        >
-                          <RedoRoundedIcon sx={{ fontSize: 15 }} />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
-                    <Box sx={{ width: 16, height: 1, bgcolor: '#d8d8d8', mx: 'auto', my: 0.15 }} />
-                    <Tooltip title={viewerAutoRotate ? 'Stop auto rotate' : 'Start auto rotate'} arrow placement="left">
-                      <IconButton
-                        size="small"
-                        onClick={() => setViewerAutoRotate((current) => !current)}
-                        aria-label={viewerAutoRotate ? 'Stop auto rotate' : 'Start auto rotate'}
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={() => setViewerControlsCollapsed((current) => !current)}
+                      startIcon={<TuneRoundedIcon sx={{ fontSize: 16 }} />}
+                      sx={{
+                        minWidth: 0,
+                        px: 0.9,
+                        py: 0.25,
+                        minHeight: 30,
+                        borderRadius: '4px',
+                        borderColor: '#cccccc',
+                        bgcolor: 'rgba(255,255,255,0.92)',
+                        color: '#333333',
+                        fontFamily: '"SpaceMono", monospace',
+                        fontSize: '0.64rem',
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.5,
+                        boxShadow: 'none',
+                        '&:hover': { borderColor: '#999', bgcolor: 'rgba(255,255,255,0.98)', boxShadow: 'none' },
+                      }}
+                    >
+                      {viewerControlsCollapsed ? 'Controls' : 'Hide controls'}
+                    </Button>
+                    {!viewerControlsCollapsed ? (
+                      <Box
                         sx={{
-                          ...viewerButtonSx,
-                          bgcolor: viewerAutoRotate ? '#2f2f2f' : '#ffffff',
-                          color: viewerAutoRotate ? '#ffffff' : '#666666',
-                          borderColor: viewerAutoRotate ? '#2f2f2f' : '#d6d6d6',
-                          '&:hover': {
-                            bgcolor: viewerAutoRotate ? '#1f1f1f' : '#eeeeee',
-                            borderColor: viewerAutoRotate ? '#1f1f1f' : '#bdbdbd',
-                            color: viewerAutoRotate ? '#ffffff' : '#2d2d2d',
-                          },
+                          p: 0.55,
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                          gap: 0.45,
+                          borderRadius: '16px',
+                          bgcolor: 'rgba(255,255,255,0.94)',
+                          border: '1px solid rgba(0,0,0,0.08)',
+                          backdropFilter: 'blur(10px)',
+                          WebkitBackdropFilter: 'blur(10px)',
+                          boxShadow: '0 12px 28px rgba(0,0,0,0.12)',
                         }}
                       >
-                        <AutorenewRoundedIcon sx={{ fontSize: 15 }} />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title={viewerRotateDirection === 1 ? 'Spin right' : 'Spin left'} arrow placement="left">
-                      <IconButton
-                        size="small"
-                        onClick={() => setViewerRotateDirection((current) => (current === 1 ? -1 : 1))}
-                        aria-label={viewerRotateDirection === 1 ? 'Spin right' : 'Spin left'}
-                        sx={viewerButtonSx}
-                      >
-                        {viewerRotateDirection === 1 ? <RotateRightRoundedIcon sx={{ fontSize: 15 }} /> : <RotateLeftRoundedIcon sx={{ fontSize: 15 }} />}
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Front view" arrow placement="left">
-                      <IconButton
-                        size="small"
-                        onClick={() => setViewerFrontVersion((current) => current + 1)}
-                        aria-label="Front view"
-                        sx={viewerButtonSx}
-                      >
-                        <FlipToFrontRoundedIcon sx={{ fontSize: 15 }} />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Back view" arrow placement="left">
-                      <IconButton
-                        size="small"
-                        onClick={() => setViewerBackVersion((current) => current + 1)}
-                        aria-label="Back view"
-                        sx={viewerButtonSx}
-                      >
-                        <FlipToBackRoundedIcon sx={{ fontSize: 15 }} />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Zoom in" arrow placement="left">
-                      <IconButton
-                        size="small"
-                        onClick={() => setViewerZoomInVersion((current) => current + 1)}
-                        aria-label="Zoom in"
-                        sx={viewerButtonSx}
-                      >
-                        <ZoomInRoundedIcon sx={{ fontSize: 15 }} />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Zoom out" arrow placement="left">
-                      <IconButton
-                        size="small"
-                        onClick={() => setViewerZoomOutVersion((current) => current + 1)}
-                        aria-label="Zoom out"
-                        sx={viewerButtonSx}
-                      >
-                        <ZoomOutRoundedIcon sx={{ fontSize: 15 }} />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Reset camera" arrow placement="left">
-                      <IconButton
-                        size="small"
-                        onClick={() => setViewerResetVersion((current) => current + 1)}
-                        aria-label="Reset camera"
-                        sx={viewerButtonSx}
-                      >
-                        <CenterFocusStrongRoundedIcon sx={{ fontSize: 15 }} />
-                      </IconButton>
-                    </Tooltip>
-                    <Box sx={{ width: 16, height: 1, bgcolor: '#d8d8d8', mx: 'auto', my: 0.15 }} />
-                    <Tooltip title={isFullView ? 'Exit full view' : 'Full view'} arrow placement="left">
-                      <IconButton
-                        size="small"
-                        onClick={() => setIsFullView((current) => !current)}
-                        aria-label={isFullView ? 'Exit full view' : 'Full view'}
-                        sx={viewerButtonSx}
-                      >
-                        {isFullView ? <CloseFullscreenRoundedIcon sx={{ fontSize: 15 }} /> : <OpenInFullRoundedIcon sx={{ fontSize: 15 }} />}
-                      </IconButton>
-                    </Tooltip>
+                        <Tooltip title="Undo" arrow placement="left">
+                          <span>
+                            <IconButton
+                              size="small"
+                              onClick={() => dispatch({ type: 'undo' })}
+                              disabled={!canUndo}
+                              aria-label="Undo"
+                              sx={viewerButtonSx}
+                            >
+                              <UndoRoundedIcon sx={{ fontSize: 16 }} />
+                            </IconButton>
+                          </span>
+                        </Tooltip>
+                        <Tooltip title="Redo" arrow placement="left">
+                          <span>
+                            <IconButton
+                              size="small"
+                              onClick={() => dispatch({ type: 'redo' })}
+                              disabled={!canRedo}
+                              aria-label="Redo"
+                              sx={viewerButtonSx}
+                            >
+                              <RedoRoundedIcon sx={{ fontSize: 16 }} />
+                            </IconButton>
+                          </span>
+                        </Tooltip>
+                        <Tooltip title={viewerAutoRotate ? 'Stop auto rotate' : 'Start auto rotate'} arrow placement="left">
+                          <IconButton
+                            size="small"
+                            onClick={() => setViewerAutoRotate((current) => !current)}
+                            aria-label={viewerAutoRotate ? 'Stop auto rotate' : 'Start auto rotate'}
+                            sx={{
+                              ...viewerButtonSx,
+                              bgcolor: viewerAutoRotate ? '#2f2f2f' : '#ffffff',
+                              color: viewerAutoRotate ? '#ffffff' : '#666666',
+                              borderColor: viewerAutoRotate ? '#2f2f2f' : '#d6d6d6',
+                              '&:hover': {
+                                bgcolor: viewerAutoRotate ? '#1f1f1f' : '#eeeeee',
+                                borderColor: viewerAutoRotate ? '#1f1f1f' : '#bdbdbd',
+                                color: viewerAutoRotate ? '#ffffff' : '#2d2d2d',
+                              },
+                            }}
+                          >
+                            <AutorenewRoundedIcon sx={{ fontSize: 16 }} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Front view" arrow placement="left">
+                          <IconButton
+                            size="small"
+                            onClick={() => setViewerFrontVersion((current) => current + 1)}
+                            aria-label="Front view"
+                            sx={viewerButtonSx}
+                          >
+                            <FlipToFrontRoundedIcon sx={{ fontSize: 16 }} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Back view" arrow placement="left">
+                          <IconButton
+                            size="small"
+                            onClick={() => setViewerBackVersion((current) => current + 1)}
+                            aria-label="Back view"
+                            sx={viewerButtonSx}
+                          >
+                            <FlipToBackRoundedIcon sx={{ fontSize: 16 }} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Zoom in" arrow placement="left">
+                          <IconButton
+                            size="small"
+                            onClick={() => setViewerZoomInVersion((current) => current + 1)}
+                            aria-label="Zoom in"
+                            sx={viewerButtonSx}
+                          >
+                            <ZoomInRoundedIcon sx={{ fontSize: 16 }} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Zoom out" arrow placement="left">
+                          <IconButton
+                            size="small"
+                            onClick={() => setViewerZoomOutVersion((current) => current + 1)}
+                            aria-label="Zoom out"
+                            sx={viewerButtonSx}
+                          >
+                            <ZoomOutRoundedIcon sx={{ fontSize: 16 }} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Reset camera" arrow placement="left">
+                          <IconButton
+                            size="small"
+                            onClick={() => setViewerResetVersion((current) => current + 1)}
+                            aria-label="Reset camera"
+                            sx={viewerButtonSx}
+                          >
+                            <CenterFocusStrongRoundedIcon sx={{ fontSize: 16 }} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title={isFullView ? 'Exit full view' : 'Full view'} arrow placement="left">
+                          <IconButton
+                            size="small"
+                            onClick={() => setIsFullView((current) => !current)}
+                            aria-label={isFullView ? 'Exit full view' : 'Full view'}
+                            sx={viewerButtonSx}
+                          >
+                            {isFullView ? <CloseFullscreenRoundedIcon sx={{ fontSize: 16 }} /> : <OpenInFullRoundedIcon sx={{ fontSize: 16 }} />}
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
+                    ) : null}
                   </Stack>
                 </Box>
               </Box>
             </motion.div>
 
-            <Typography
+            <Box
               sx={{
-                fontFamily: '"SpaceMono", monospace',
-                fontSize: '0.64rem',
-                fontWeight: 400,
-                color: '#999999',
-                letterSpacing: 1.2,
-                textTransform: 'uppercase',
-                mb: 0.4,
-                textAlign: { xs: 'center', md: 'left' },
-                width: '100%',
+                mt: { xs: 1.2, md: 1.35 },
+                mb: 0.9,
+                px: { xs: 0, md: 1 },
+                py: { xs: 0, md: 0.9 },
+                borderRadius: { md: '16px' },
+                bgcolor: { md: 'rgba(255,255,255,0.66)' },
+                border: { md: '1px solid rgba(0,0,0,0.05)' },
               }}
             >
-              Your Selection
-            </Typography>
-            <Stack
-              direction="row"
-              spacing={0.6}
-              sx={{
-                mb: 1,
-                flexWrap: 'nowrap',
-                overflowX: 'auto',
-                overflowY: 'hidden',
-                WebkitOverflowScrolling: 'touch',
-                scrollbarWidth: 'none',
-                '&::-webkit-scrollbar': { display: 'none' },
-                pb: 0.3,
-                width: '100%',
-                justifyContent: 'flex-start',
-              }}
-            >
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                sx={{ mb: 0.45 }}
+              >
+                <Typography
+                  sx={{
+                    fontFamily: '"SpaceMono", monospace',
+                    fontSize: '0.64rem',
+                    fontWeight: 400,
+                    color: '#8e8e8e',
+                    letterSpacing: 1.2,
+                    textTransform: 'uppercase',
+                    textAlign: { xs: 'center', md: 'left' },
+                  }}
+                >
+                  Your Selection
+                </Typography>
+                <Typography
+                  sx={{
+                    fontFamily: '"SpaceMono", monospace',
+                    fontSize: '0.62rem',
+                    color: '#7c7c7c',
+                    letterSpacing: 0.6,
+                  }}
+                >
+                  {selectedCount}/{SLOT_COUNT}
+                </Typography>
+              </Stack>
+              <Box
+                sx={{
+                  display: { xs: 'flex', md: 'grid' },
+                  gridTemplateColumns: { md: `repeat(${SLOT_COUNT}, minmax(0, 1fr))` },
+                  gap: 0.65,
+                  overflowX: { xs: 'auto', md: 'visible' },
+                  overflowY: 'hidden',
+                  WebkitOverflowScrolling: 'touch',
+                  scrollbarWidth: 'none',
+                  '&::-webkit-scrollbar': { display: 'none' },
+                  pb: { xs: 0.3, md: 0 },
+                  width: '100%',
+                }}
+              >
               {slots.map((slot) => (
                 <Box
                   key={slot.position}
@@ -1520,16 +1553,17 @@ export function MaterialConfigurator({
                     setDragOverSlot(null);
                   }}
                   sx={{
-                    width: { xs: 66, sm: 76, md: 84 },
-                    height: { xs: 58, sm: 68, md: 76 },
-                    borderRadius: '9px',
+                    width: { xs: 66, sm: 72, md: '100%' },
+                    minWidth: { xs: 66, sm: 72, md: 0 },
+                    height: { xs: 58, sm: 62, md: 68 },
+                    borderRadius: '10px',
                     border:
                       dragOverSlot === slot.position && dragSourceSlot !== null
                         ? '2px solid #36d3ff'
                         : slot.position === selectedSlot
                           ? '2px solid #333333'
                           : '1.5px solid #e0e0e0',
-                    bgcolor: slot.charm ? '#fff' : '#f5f5f5',
+                    bgcolor: slot.charm ? '#ffffff' : '#f7f7f7',
                     opacity: dragSourceSlot === slot.position ? 0.4 : 1,
                     display: 'flex',
                     alignItems: 'center',
@@ -1549,7 +1583,7 @@ export function MaterialConfigurator({
                         src={slot.charm.thumbnail_url}
                         alt={slot.charm.name}
                         onError={(event) => applyImageFallback(event.currentTarget)}
-                        sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.42)' }}
+                        sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.32)' }}
                       />
                       <IconButton
                         size="small"
@@ -1563,9 +1597,9 @@ export function MaterialConfigurator({
                           right: 2,
                           width: 18,
                           height: 18,
-                          bgcolor: 'rgba(0,0,0,0.55)',
+                          bgcolor: 'rgba(60,60,60,0.72)',
                           color: '#fff',
-                          '&:hover': { bgcolor: 'rgba(0,0,0,0.8)' },
+                          '&:hover': { bgcolor: 'rgba(35,35,35,0.9)' },
                           zIndex: 2,
                         }}
                       >
@@ -1586,7 +1620,8 @@ export function MaterialConfigurator({
                   )}
                 </Box>
               ))}
-            </Stack>
+              </Box>
+            </Box>
 
             {!isMobile && (
               <Box
@@ -1595,78 +1630,96 @@ export function MaterialConfigurator({
                   position: { xs: 'sticky', md: 'static' },
                   bottom: { xs: 0, md: 'unset' },
                   bgcolor: { xs: '#ffffff', md: 'transparent' },
-                  pt: { xs: 1, md: 0 },
+                  pt: { xs: 1, md: 0.25 },
                   pb: { xs: 1, md: 0 },
                   zIndex: { xs: 10, md: 'auto' },
                   borderTop: { xs: '1px solid #eee', md: 'none' },
                 }}
               >
-                <motion.div key={total} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-                  <Typography
+                <Box
+                  sx={{
+                    display: { xs: 'block', md: 'grid' },
+                    gridTemplateColumns: { md: 'minmax(0, 1fr) auto' },
+                    gap: { xs: 0, md: 1.1 },
+                    alignItems: 'center',
+                    borderRadius: { md: '14px' },
+                    border: { md: '1px solid #ececec' },
+                    bgcolor: { md: '#fafafa' },
+                    px: { md: 1.1 },
+                    py: { md: 0.95 },
+                  }}
+                >
+                  <Box>
+                    <motion.div key={total} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+                      <Typography
+                        sx={{
+                          fontFamily: '"SpaceMono", monospace',
+                          fontWeight: 400,
+                          color: '#333333',
+                          mb: 0.15,
+                          fontSize: { xs: '1.2rem', sm: '1.25rem' },
+                          letterSpacing: -0.5,
+                          textAlign: { xs: 'center', md: 'left' },
+                        }}
+                      >
+                        {formatMoney(total, currencyCode)}
+                      </Typography>
+                    </motion.div>
+                    <Typography
+                      sx={{
+                        fontFamily: '"SpaceMono", monospace',
+                        fontSize: '0.62rem',
+                        color: '#888',
+                        mb: cartError ? 0.4 : 0,
+                        textAlign: { xs: 'center', md: 'left' },
+                      }}
+                    >
+                      {selectedCount === 0
+                        ? 'Select at least one charm to build your set.'
+                        : `${selectedCount} slot${selectedCount === 1 ? '' : 's'} selected.`}
+                    </Typography>
+                    {cartError ? (
+                      <Typography
+                        sx={{
+                          fontFamily: '"SpaceMono", monospace',
+                          fontSize: '0.6rem',
+                          color: '#b42318',
+                          textAlign: { xs: 'center', md: 'left' },
+                        }}
+                      >
+                        {cartError}
+                      </Typography>
+                    ) : null}
+                  </Box>
+                  <Button
+                    fullWidth
+                    variant="contained"
+                    disabled={selectedCount === 0 || isSubmittingCart}
+                    onClick={addAllToCart}
                     sx={{
+                      bgcolor: '#333333',
+                      color: '#ffffff',
+                      '&:hover': { bgcolor: '#111111' },
+                      '&.Mui-disabled': { bgcolor: '#eeeeee', color: '#aaaaaa' },
+                      borderRadius: '10px',
+                      py: { xs: 1.1, sm: 1.1 },
+                      px: { md: 2.1 },
+                      minWidth: { md: 260 },
                       fontFamily: '"SpaceMono", monospace',
                       fontWeight: 400,
-                      color: '#333333',
-                      mb: 0.35,
-                      fontSize: { xs: '1.2rem', sm: '1.45rem' },
-                      letterSpacing: -0.5,
-                      textAlign: { xs: 'center', md: 'left' },
+                      fontSize: { xs: '0.72rem', sm: '0.72rem' },
+                      letterSpacing: 0,
+                      boxShadow: 'none',
+                      '&:hover:not(:disabled)': { boxShadow: 'none' },
                     }}
                   >
-                    €{total.toFixed(2)}
-                  </Typography>
-                </motion.div>
-                <Typography
-                  sx={{
-                    fontFamily: '"SpaceMono", monospace',
-                    fontSize: '0.66rem',
-                    color: '#888',
-                    mb: 0.8,
-                    textAlign: { xs: 'center', md: 'left' },
-                  }}
-                >
-                  {selectedCount === 0
-                    ? 'Select at least one charm to build your set.'
-                    : `${selectedCount} slot${selectedCount === 1 ? '' : 's'} selected. Ready to add these charms to Shopify cart.`}
-                </Typography>
-                {cartError ? (
-                  <Typography
-                    sx={{
-                      fontFamily: '"SpaceMono", monospace',
-                      fontSize: '0.62rem',
-                      color: '#b42318',
-                      mb: 0.8,
-                    }}
-                  >
-                    {cartError}
-                  </Typography>
-                ) : null}
-                <Button
-                  fullWidth
-                  variant="contained"
-                  disabled={selectedCount === 0 || isSubmittingCart}
-                  onClick={addAllToCart}
-                  sx={{
-                    bgcolor: '#333333',
-                    color: '#ffffff',
-                    '&:hover': { bgcolor: '#111111' },
-                    '&.Mui-disabled': { bgcolor: '#eeeeee', color: '#aaaaaa' },
-                    borderRadius: '4px',
-                    py: { xs: 1.1, sm: 1.3 },
-                    fontFamily: '"SpaceMono", monospace',
-                    fontWeight: 400,
-                    fontSize: { xs: '0.72rem', sm: '0.78rem' },
-                    letterSpacing: 0,
-                    boxShadow: 'none',
-                    '&:hover:not(:disabled)': { boxShadow: 'none' },
-                  }}
-                >
-                  {selectedCount === 0
-                    ? 'Add at least one product'
-                    : isSubmittingCart
-                      ? 'Adding to cart...'
-                      : `Add ${selectedCount} item${selectedCount > 1 ? 's' : ''} to cart  ·  €${total.toFixed(0)}`}
-                </Button>
+                    {selectedCount === 0
+                      ? 'Add at least one product'
+                      : isSubmittingCart
+                        ? 'Adding to cart...'
+                        : `Add ${selectedCount} item${selectedCount > 1 ? 's' : ''} · ${formatMoney(total, currencyCode, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
+                  </Button>
+                </Box>
               </Box>
             )}
 
@@ -1755,10 +1808,11 @@ export function MaterialConfigurator({
                 >
                   <Box
                     sx={{
-                      bgcolor: '#f5f5f5',
+                      bgcolor: '#f2f2f2',
                       p: { xs: 1.5, sm: 2 },
                       display: 'flex',
                       flexDirection: 'column',
+                      position: 'relative',
                       height: '100%',
                       minHeight: 0,
                       width: '100%',
@@ -1832,7 +1886,41 @@ export function MaterialConfigurator({
                       })}
                     </Stack>
 
-                    <Box sx={{ overflowY: { xs: 'visible', md: 'auto' }, overflowX: 'hidden', flex: 1, minHeight: 0 }}>
+                    <Box
+                      sx={{
+                        overflowY: { xs: 'visible', md: 'auto' },
+                        overflowX: 'hidden',
+                        flex: 1,
+                        minHeight: 0,
+                        pr: { md: 0.55 },
+                        scrollbarWidth: { md: 'thin' },
+                        scrollbarColor: { md: '#8f8f8f #e6e6e6' },
+                        '&::-webkit-scrollbar': {
+                          width: '12px',
+                        },
+                        '&::-webkit-scrollbar-track': {
+                          backgroundColor: '#e6e6e6',
+                          borderRadius: '999px',
+                          boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.04)',
+                        },
+                        '&::-webkit-scrollbar-thumb': {
+                          background: 'linear-gradient(180deg, #a8a8a8 0%, #8d8d8d 100%)',
+                          borderRadius: '999px',
+                          border: '2px solid #e6e6e6',
+                          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35), 0 1px 2px rgba(0,0,0,0.08)',
+                          minHeight: '56px',
+                        },
+                        '&::-webkit-scrollbar-thumb:hover': {
+                          background: 'linear-gradient(180deg, #979797 0%, #7d7d7d 100%)',
+                        },
+                        '&::-webkit-scrollbar-thumb:active': {
+                          background: 'linear-gradient(180deg, #848484 0%, #6f6f6f 100%)',
+                        },
+                        '&::-webkit-scrollbar-corner': {
+                          backgroundColor: 'transparent',
+                        },
+                      }}
+                    >
                       {loading && charms.length === 0 ? (
                         <Box sx={{ py: 6, textAlign: 'center' }}>
                           <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.72rem', color: '#777' }}>
@@ -1867,6 +1955,19 @@ export function MaterialConfigurator({
                         </Grid>
                       )}
                     </Box>
+                    <Box
+                      sx={{
+                        display: { xs: 'none', md: 'block' },
+                        position: 'absolute',
+                        left: { md: 16 },
+                        right: { md: 22 },
+                        bottom: { md: 16 },
+                        height: { md: 76 },
+                        pointerEvents: 'none',
+                        background: 'linear-gradient(180deg, rgba(242,242,242,0) 0%, rgba(242,242,242,0.78) 52%, #f2f2f2 100%)',
+                        borderRadius: '0 0 18px 18px',
+                      }}
+                    />
                   </Box>
                 </motion.div>
               )}

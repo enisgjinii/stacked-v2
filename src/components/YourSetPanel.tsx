@@ -1,5 +1,6 @@
 import { Trash2, Plus, ShoppingCart } from 'lucide-react';
 import type { SlotCharm } from '../types/database';
+import { formatMoney, pickCurrencyCode } from '../lib/money';
 
 interface YourSetPanelProps {
   slots: SlotCharm[];
@@ -7,6 +8,7 @@ interface YourSetPanelProps {
   onRemoveCharm: (position: number) => void;
   onAddToCart: () => void;
   selectedSlot: number | null;
+  currencyCode?: string | null;
 }
 
 export function YourSetPanel({
@@ -14,10 +16,15 @@ export function YourSetPanel({
   onSlotClick,
   onRemoveCharm,
   onAddToCart,
-  selectedSlot
+  selectedSlot,
+  currencyCode,
 }: YourSetPanelProps) {
   const filledSlots = slots.filter(slot => slot.charm !== null);
   const totalPrice = filledSlots.reduce((sum, slot) => sum + (slot.charm?.price || 0), 0);
+  const resolvedCurrencyCode = pickCurrencyCode(
+    currencyCode,
+    filledSlots.find((slot) => slot.charm?.currency_code)?.charm?.currency_code,
+  );
 
   return (
     <div className="bg-white rounded-lg shadow-lg p-4 md:p-6">
@@ -49,7 +56,7 @@ export function YourSetPanel({
                 {slot.charm ? (
                   <div className="flex-1">
                     <p className="font-semibold text-gray-900">{slot.charm.name}</p>
-                    <p className="text-sm text-green-600 font-medium">${slot.charm.price.toFixed(2)}</p>
+                    <p className="text-sm text-green-600 font-medium">{formatMoney(slot.charm.price, resolvedCurrencyCode)}</p>
                   </div>
                 ) : (
                   <p className="text-gray-500 italic">Empty slot</p>
@@ -85,7 +92,7 @@ export function YourSetPanel({
       <div className="border-t-2 border-gray-200 pt-4 space-y-3">
         <div className="flex justify-between items-center text-lg">
           <span className="font-semibold text-gray-700">Total:</span>
-          <span className="font-bold text-gray-900 text-xl">${totalPrice.toFixed(2)}</span>
+          <span className="font-bold text-gray-900 text-xl">{formatMoney(totalPrice, resolvedCurrencyCode)}</span>
         </div>
 
         <button
