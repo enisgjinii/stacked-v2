@@ -15,6 +15,10 @@ import {
 import { ThemeProvider } from '@mui/material/styles';
 import { MaterialConfigurator } from './components/MaterialConfigurator';
 import { configuratorTheme } from './configuratorTheme';
+import {
+  hasConfiguratorHiddenTag,
+  toggleConfiguratorHiddenTag,
+} from '../shared/configuratorVisibility';
 
 interface ShopifyModelSource {
   url?: string;
@@ -23,9 +27,11 @@ interface ShopifyModelSource {
 }
 
 interface ShopifyAdminProduct {
+  id?: string;
   title?: string;
   handle?: string;
   model_url?: string;
+  tags?: string;
   model_sources?: ShopifyModelSource[];
 }
 
@@ -85,6 +91,9 @@ function AdminModelsInventory() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'with' | 'without'>('all');
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
+  const [savingProductIds, setSavingProductIds] = useState<string[]>([]);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [actionNoticeIsError, setActionNoticeIsError] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -134,26 +143,46 @@ function AdminModelsInventory() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!actionNotice) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setActionNotice(null);
+      setActionNoticeIsError(false);
+    }, 2600);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [actionNotice]);
+
   const rows = useMemo(() => (
     products.map((product, index) => {
       const modelInfo = readPreferredModelInfo(product);
       return {
         id: `${product.handle ?? product.title ?? 'product'}-${index}`,
+        productId: product.id ?? '',
         title: (product.title ?? 'Untitled product').trim() || 'Untitled product',
         handle: (product.handle ?? 'n/a').trim() || 'n/a',
         modelInfo,
         hasModel: Boolean(modelInfo),
+        isHiddenFromConfigurator: hasConfiguratorHiddenTag(product.tags),
       };
     })
   ), [products]);
 
   const summary = useMemo(() => {
     let withModel = 0;
+    let hiddenFromConfigurator = 0;
     const uniqueModelUrls = new Set<string>();
     const formatMap = new Map<string, number>();
     const modelUseCount = new Map<string, number>();
 
     rows.forEach((row) => {
+      if (row.isHiddenFromConfigurator) {
+        hiddenFromConfigurator += 1;
+      }
+
       const modelInfo = row.modelInfo;
       if (!modelInfo) {
         return;
@@ -186,6 +215,8 @@ function AdminModelsInventory() {
       withoutModel: Math.max(products.length - withModel, 0),
       uniqueModelCount: uniqueModelUrls.size,
       coverage,
+      hiddenFromConfigurator,
+      visibleInConfigurator: Math.max(products.length - hiddenFromConfigurator, 0),
       formats,
       duplicateModels,
       missingProducts,
@@ -214,6 +245,57 @@ function AdminModelsInventory() {
     });
   }, [rows, searchTerm, statusFilter]);
 
+  const handleVisibilityToggle = async (productId: string, hidden: boolean) => {
+    if (!productId) {
+      return;
+    }
+
+    setSavingProductIds((current) => [...current, productId]);
+    setActionNotice(null);
+    setActionNoticeIsError(false);
+
+    try {
+      const response = await fetch('/api/shopify/product-visibility', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ productId, hidden }),
+      });
+
+      const payload = (await response.json().catch(() => null)) as { error?: string; tags?: string[] } | null;
+
+      if (!response.ok) {
+        throw new Error(payload?.error || `Could not update product visibility (${response.status}).`);
+      }
+
+      setProducts((current) => current.map((product) => {
+        if (product.id !== productId) {
+          return product;
+        }
+
+        const nextTags = Array.isArray(payload?.tags)
+          ? payload.tags
+          : toggleConfiguratorHiddenTag(product.tags, hidden);
+
+        return {
+          ...product,
+          tags: nextTags.join(','),
+        };
+      }));
+      setLoadedAt(new Date());
+      setActionNotice(hidden ? 'Product hidden from configurator.' : 'Product shown in configurator.');
+      setActionNoticeIsError(false);
+    } catch (caughtError) {
+      setActionNotice(caughtError instanceof Error ? caughtError.message : 'Could not update product visibility.');
+      setActionNoticeIsError(true);
+    } finally {
+      setSavingProductIds((current) => current.filter((id) => id !== productId));
+    }
+  };
+
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: '#f6f6f7', p: { xs: 2, md: 3 } }}>
       <Stack spacing={2.2}>
@@ -226,7 +308,7 @@ function AdminModelsInventory() {
           </Typography>
           <Stack direction="row" flexWrap="wrap" spacing={1} sx={{ mt: 0.8 }}>
             <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.65rem', color: '#6d7175' }}>
-              Admin-only dashboard for model coverage and quality.
+              Admin-only dashboard for model coverage, quality, and configurator visibility.
             </Typography>
             <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.65rem', color: '#6d7175' }}>
               Last sync: {loadedAt ? loadedAt.toLocaleTimeString() : 'not yet synced'}
@@ -359,6 +441,11 @@ function AdminModelsInventory() {
                 </Typography>
               ) : (
                 <Stack spacing={0.8}>
+                  {actionNotice ? (
+                    <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.64rem', color: actionNoticeIsError ? '#b42318' : '#027a48' }}>
+                      {actionNotice}
+                    </Typography>
+                  ) : null}
                   {filteredRows.map((row) => (
                     <Paper
                       key={row.id}
@@ -370,17 +457,30 @@ function AdminModelsInventory() {
                           <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '0.95rem', color: '#202223' }}>
                             {row.title}
                           </Typography>
-                          <Chip
-                            size="small"
-                            label={row.hasModel ? 'Model Found' : 'No Model'}
-                            sx={{
-                              height: 20,
-                              fontFamily: '"SpaceMono", monospace',
-                              fontSize: '0.52rem',
-                              bgcolor: row.hasModel ? 'rgba(33, 114, 229, 0.12)' : 'rgba(180, 35, 24, 0.12)',
-                              color: row.hasModel ? '#1f69be' : '#b42318',
-                            }}
-                          />
+                          <Stack direction="row" spacing={0.6} useFlexGap flexWrap="wrap" justifyContent="flex-end">
+                            <Chip
+                              size="small"
+                              label={row.hasModel ? 'Model Found' : 'No Model'}
+                              sx={{
+                                height: 20,
+                                fontFamily: '"SpaceMono", monospace',
+                                fontSize: '0.52rem',
+                                bgcolor: row.hasModel ? 'rgba(33, 114, 229, 0.12)' : 'rgba(180, 35, 24, 0.12)',
+                                color: row.hasModel ? '#1f69be' : '#b42318',
+                              }}
+                            />
+                            <Chip
+                              size="small"
+                              label={row.isHiddenFromConfigurator ? 'Hidden in Configurator' : 'Visible in Configurator'}
+                              sx={{
+                                height: 20,
+                                fontFamily: '"SpaceMono", monospace',
+                                fontSize: '0.52rem',
+                                bgcolor: row.isHiddenFromConfigurator ? 'rgba(180, 35, 24, 0.12)' : 'rgba(2, 122, 72, 0.12)',
+                                color: row.isHiddenFromConfigurator ? '#b42318' : '#027a48',
+                              }}
+                            />
+                          </Stack>
                         </Stack>
 
                         <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.58rem', color: '#6d7175' }}>
@@ -414,6 +514,37 @@ function AdminModelsInventory() {
                             </Link>
                           </Stack>
                         ) : null}
+
+                        <Stack direction="row" justifyContent="flex-end" sx={{ pt: 0.3 }}>
+                          <Button
+                            size="small"
+                            variant={row.isHiddenFromConfigurator ? 'contained' : 'outlined'}
+                            disabled={!row.productId || savingProductIds.includes(row.productId)}
+                            onClick={() => {
+                              void handleVisibilityToggle(row.productId, !row.isHiddenFromConfigurator);
+                            }}
+                            sx={{
+                              textTransform: 'none',
+                              fontFamily: '"SpaceMono", monospace',
+                              fontSize: '0.62rem',
+                              minHeight: 30,
+                              borderRadius: '8px',
+                              px: 1.1,
+                              bgcolor: row.isHiddenFromConfigurator ? '#202223' : undefined,
+                              '&:hover': {
+                                bgcolor: row.isHiddenFromConfigurator ? '#111213' : undefined,
+                              },
+                            }}
+                          >
+                            {!row.productId
+                              ? 'Unavailable'
+                              : savingProductIds.includes(row.productId)
+                                ? 'Saving...'
+                                : row.isHiddenFromConfigurator
+                                  ? 'Show in configurator'
+                                  : 'Hide from configurator'}
+                          </Button>
+                        </Stack>
                       </Stack>
                     </Paper>
                   ))}
@@ -424,6 +555,34 @@ function AdminModelsInventory() {
 
           <Grid size={{ xs: 12, md: 4 }}>
             <Stack spacing={1.2}>
+              <Paper sx={{ p: 1.4, borderRadius: '10px', border: '1px solid #e3e3e3' }}>
+                <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '0.95rem', color: '#202223', mb: 0.8 }}>
+                  Configurator Visibility
+                </Typography>
+                <Stack spacing={0.7}>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center">
+                    <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.62rem', color: '#4b5563' }}>
+                      Visible products
+                    </Typography>
+                    <Chip
+                      size="small"
+                      label={summary.visibleInConfigurator}
+                      sx={{ height: 18, fontFamily: '"SpaceMono", monospace', fontSize: '0.52rem', bgcolor: '#ecfdf3', color: '#027a48' }}
+                    />
+                  </Stack>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center">
+                    <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.62rem', color: '#4b5563' }}>
+                      Hidden products
+                    </Typography>
+                    <Chip
+                      size="small"
+                      label={summary.hiddenFromConfigurator}
+                      sx={{ height: 18, fontFamily: '"SpaceMono", monospace', fontSize: '0.52rem', bgcolor: '#fef3f2', color: '#b42318' }}
+                    />
+                  </Stack>
+                </Stack>
+              </Paper>
+
               <Paper sx={{ p: 1.4, borderRadius: '10px', border: '1px solid #e3e3e3' }}>
                 <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '0.95rem', color: '#202223', mb: 0.8 }}>
                   Model Formats

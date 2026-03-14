@@ -28,10 +28,30 @@ import { RenderErrorBoundary } from './RenderErrorBoundary';
 import { Scene3D } from './Scene3D';
 
 const MOBILE_SPRING = { type: 'spring', stiffness: 280, damping: 30, mass: 0.9 } as const;
+const MOBILE_ACTION_PILL_SX = {
+  minWidth: 0,
+  px: 1.15,
+  py: 0.4,
+  minHeight: 34,
+  borderRadius: '999px',
+  bgcolor: 'rgba(255,255,255,0.94)',
+  border: '1px solid rgba(0,0,0,0.08)',
+  color: '#2f2f2f',
+  fontFamily: '"SpaceMono", monospace',
+  fontSize: '0.62rem',
+  textTransform: 'none',
+  boxShadow: '0 8px 18px rgba(0,0,0,0.08)',
+  backdropFilter: 'blur(10px)',
+  WebkitBackdropFilter: 'blur(10px)',
+  '&:hover': {
+    bgcolor: 'rgba(255,255,255,0.98)',
+  },
+} as const;
 
 interface MobileMaterialConfiguratorProps {
   slots: SlotCharm[];
   selectedSlot: number;
+  cameraFocusSlot: number;
   selectedSlotCharm: Charm | null;
   selectedCount: number;
   total: number;
@@ -226,6 +246,7 @@ function MobileCharmTile({ charm, onAdd }: MobileCharmTileProps) {
 export function MobileMaterialConfigurator({
   slots,
   selectedSlot,
+  cameraFocusSlot,
   selectedSlotCharm,
   selectedCount,
   total,
@@ -345,6 +366,7 @@ export function MobileMaterialConfigurator({
                   <Scene3D
                     slots={slots}
                     selectedSlot={selectedSlot}
+                    cameraFocusSlot={cameraFocusSlot}
                     onSlotClick={onSelectSlot}
                     mobileOptimized
                     fullView
@@ -410,16 +432,11 @@ export function MobileMaterialConfigurator({
               onClick={onShare}
               startIcon={<ReplyRoundedIcon sx={{ fontSize: 15, transform: 'scaleX(-1)' }} />}
               sx={{
-                minWidth: 0,
-                px: 0.95,
-                py: 0.35,
-                minHeight: 28,
-                borderRadius: '6px',
-                bgcolor: shareFeedbackIsError ? '#f8d7d3' : '#ececec',
+                ...MOBILE_ACTION_PILL_SX,
+                px: 1.1,
+                minHeight: 32,
+                bgcolor: shareFeedbackIsError ? '#f8d7d3' : MOBILE_ACTION_PILL_SX.bgcolor,
                 color: shareFeedbackIsError ? '#8f2d2d' : '#2f2f2f',
-                fontFamily: '"SpaceMono", monospace',
-                fontSize: '0.6rem',
-                textTransform: 'none',
                 whiteSpace: 'nowrap',
                 '&:hover': {
                   bgcolor: shareFeedbackIsError ? '#f3c7c0' : '#e3e3e3',
@@ -462,6 +479,7 @@ export function MobileMaterialConfigurator({
               <Scene3D
                 slots={slots}
                 selectedSlot={selectedSlot}
+                cameraFocusSlot={cameraFocusSlot}
                 onSlotClick={onSelectSlot}
                 mobileOptimized
                 autoRotate={viewerAutoRotate}
@@ -499,20 +517,7 @@ export function MobileMaterialConfigurator({
                   onClick={() => setIsResetPromptOpen(true)}
                   endIcon={<RestartAltRoundedIcon sx={{ fontSize: 15 }} />}
                   sx={{
-                    minWidth: 0,
-                    px: 1,
-                    py: 0.4,
-                    minHeight: 32,
-                    borderRadius: '8px',
-                    bgcolor: 'rgba(255,255,255,0.92)',
-                    border: '1px solid rgba(0,0,0,0.08)',
-                    color: '#3a3a3a',
-                    fontFamily: '"SpaceMono", monospace',
-                    fontSize: '0.6rem',
-                    textTransform: 'none',
-                    backdropFilter: 'blur(6px)',
-                    WebkitBackdropFilter: 'blur(6px)',
-                    '&:hover': { bgcolor: 'rgba(255,255,255,0.98)' },
+                    ...MOBILE_ACTION_PILL_SX,
                   }}
                 >
                   Reset
@@ -557,19 +562,7 @@ export function MobileMaterialConfigurator({
                 size="small"
                 onClick={onToggleFullView}
                 sx={{
-                  minWidth: 0,
-                  px: 1,
-                  py: 0.4,
-                  minHeight: 32,
-                  borderRadius: '999px',
-                  bgcolor: 'rgba(43,43,43,0.92)',
-                  color: '#ffffff',
-                  fontFamily: '"SpaceMono", monospace',
-                  fontSize: '0.6rem',
-                  textTransform: 'none',
-                  backdropFilter: 'blur(6px)',
-                  WebkitBackdropFilter: 'blur(6px)',
-                  '&:hover': { bgcolor: 'rgba(28,28,28,0.96)' },
+                  ...MOBILE_ACTION_PILL_SX,
                 }}
               >
                 Full view

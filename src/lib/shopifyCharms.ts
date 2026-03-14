@@ -1,5 +1,6 @@
 import type { Charm } from '../types/database';
-import { IMAGE_PLACEHOLDER_SRC, sortCharmsForDisplay } from './charmCatalog';
+import { hasCharmModel, IMAGE_PLACEHOLDER_SRC, sortCharmsForDisplay } from './charmCatalog';
+import { hasConfiguratorHiddenTag } from '../../shared/configuratorVisibility';
 
 interface ShopifyProductImage {
   src?: string | null;
@@ -188,12 +189,16 @@ function toCharm(product: ShopifyStoreProduct, currencyCode?: string): Charm {
 
 export async function fetchCharmsFromShopifyStore(): Promise<Charm[]> {
   const payload = await fetchAllStoreProducts();
-  const products = Array.isArray(payload.products) ? payload.products : [];
+  const products = Array.isArray(payload.products)
+    ? payload.products.filter((product) => !hasConfiguratorHiddenTag(product.tags))
+    : [];
   if (products.length === 0) {
     return [];
   }
 
-  const mapped = products.map((product) => toCharm(product, payload.currencyCode));
+  const mapped = products
+    .map((product) => toCharm(product, payload.currencyCode))
+    .filter((charm) => hasCharmModel(charm.model_url));
 
   return sortCharmsForDisplay(mapped);
 }

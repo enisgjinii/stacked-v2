@@ -1,5 +1,7 @@
+import type { IncomingMessage } from 'node:http';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { CONFIGURATOR_HIDDEN_TAG } from './shared/configuratorVisibility';
 
 const SHOPIFY_API_VERSION = '2025-01';
 
@@ -139,6 +141,40 @@ const PRODUCTS_QUERY = `#graphql
             }
           }
         }
+      }
+    }
+  }
+`;
+
+const TAGS_ADD_MUTATION = `#graphql
+  mutation AddProductTags($id: ID!, $tags: [String!]!) {
+    tagsAdd(id: $id, tags: $tags) {
+      node {
+        ... on Product {
+          id
+          tags
+        }
+      }
+      userErrors {
+        field
+        message
+      }
+    }
+  }
+`;
+
+const TAGS_REMOVE_MUTATION = `#graphql
+  mutation RemoveProductTags($id: ID!, $tags: [String!]!) {
+    tagsRemove(id: $id, tags: $tags) {
+      node {
+        ... on Product {
+          id
+          tags
+        }
+      }
+      userErrors {
+        field
+        message
       }
     }
   }
@@ -287,6 +323,73 @@ async function fetchAllAdminProducts(shop: string, accessToken: string) {
   };
 }
 
+async function readJsonBody(request: IncomingMessage) {
+  const chunks: Buffer[] = [];
+
+  for await (const chunk of request) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+
+  if (chunks.length === 0) {
+    return null;
+  }
+
+  return JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
+}
+
+async function updateAdminProductVisibility(
+  shop: string,
+  accessToken: string,
+  productId: string,
+  hidden: boolean,
+) {
+  const response = await fetch(`https://${shop}.myshopify.com/admin/api/${SHOPIFY_API_VERSION}/graphql.json`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Shopify-Access-Token': accessToken,
+    },
+    body: JSON.stringify({
+      query: hidden ? TAGS_ADD_MUTATION : TAGS_REMOVE_MUTATION,
+      variables: {
+        id: productId,
+        tags: [CONFIGURATOR_HIDDEN_TAG],
+      },
+    }),
+  });
+
+  const payload = (await response.json().catch(() => null)) as {
+    errors?: Array<{ message?: string }>;
+    data?: {
+      tagsAdd?: {
+        node?: { tags?: string[] };
+        userErrors?: Array<{ message?: string }>;
+      };
+      tagsRemove?: {
+        node?: { tags?: string[] };
+        userErrors?: Array<{ message?: string }>;
+      };
+    };
+  } | null;
+
+  if (!response.ok) {
+    throw new Error(`Shopify GraphQL failed (${response.status}): ${JSON.stringify(payload)}`);
+  }
+
+  if (payload?.errors?.length) {
+    throw new Error(payload.errors.map((error) => error.message).filter(Boolean).join(' ') || 'Shopify GraphQL returned errors.');
+  }
+
+  const result = hidden ? payload?.data?.tagsAdd : payload?.data?.tagsRemove;
+  const userErrors = Array.isArray(result?.userErrors) ? result.userErrors : [];
+
+  if (userErrors.length > 0) {
+    throw new Error(userErrors.map((error) => error.message).filter(Boolean).join(' ') || 'Shopify rejected the visibility change.');
+  }
+
+  return Array.isArray(result?.node?.tags) ? result.node.tags : [];
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -321,6 +424,48 @@ export default defineConfig(({ mode }) => {
               res.setHeader('Content-Type', 'application/json');
               res.end(JSON.stringify({
                 error: error instanceof Error ? error.message : 'Failed to fetch Shopify products.',
+              }));
+            }
+          });
+
+          server.middlewares.use('/api/shopify/product-visibility', async (req, res) => {
+            try {
+              if (req.method !== 'POST') {
+                res.statusCode = 405;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ error: 'Method not allowed.' }));
+                return;
+              }
+
+              if (!shop) {
+                res.statusCode = 500;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ error: 'Missing SHOPIFY_SHOP.' }));
+                return;
+              }
+
+              const body = await readJsonBody(req);
+              const productId = typeof body?.productId === 'string' ? body.productId.trim() : '';
+              const hidden = typeof body?.hidden === 'boolean' ? body.hidden : null;
+
+              if (!productId || hidden === null) {
+                res.statusCode = 400;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ error: 'productId and hidden are required.' }));
+                return;
+              }
+
+              const accessToken = await getAdminAccessToken(shop, clientId, clientSecret, adminAccessToken);
+              const tags = await updateAdminProductVisibility(shop, accessToken, productId, hidden);
+
+              res.statusCode = 200;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify({ ok: true, tags }));
+            } catch (error) {
+              res.statusCode = 500;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify({
+                error: error instanceof Error ? error.message : 'Failed to update Shopify product visibility.',
               }));
             }
           });

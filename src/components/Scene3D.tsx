@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, OrbitControls, useGLTF } from '@react-three/drei';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -18,6 +18,7 @@ interface Scene3DProps {
   slots: SlotCharm[];
   onSlotClick: (position: number) => void;
   selectedSlot: number | null;
+  cameraFocusSlot?: number | null;
   bandModelUrl?: string;
   mobileOptimized?: boolean;
   fullView?: boolean;
@@ -41,7 +42,7 @@ interface BraceletSlotConfig {
 const DEFAULT_MODEL_URL = '/models/Whoop%20With%20Clasps%202.glb';
 const DEFAULT_MODEL_ROTATION: [number, number, number] = [0.0, -0.3, 0.0];
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 0.05, 4.4];
-const MOBILE_FULL_VIEW_CAMERA_POSITION: [number, number, number] = [0, 0.08, 5.35];
+const MOBILE_FULL_VIEW_CAMERA_POSITION: [number, number, number] = [0, 0.06, 3.9];
 const DEFAULT_TARGET_MOUNT_WIDTH = 0.0242;
 const KTX2_TRANSCODER_PATH = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/';
 const WHOOP_WITH_CLASPS_NAME_FRAGMENT = 'whoop with clasps';
@@ -383,7 +384,13 @@ function ConfiguratorModel({
   );
 }
 
-function CameraController({ selectedSlotIndex }: { selectedSlotIndex: number }) {
+function CameraController({
+  selectedSlotIndex,
+  manualControlVersion = 0,
+}: {
+  selectedSlotIndex: number;
+  manualControlVersion?: number;
+}) {
   const camera = useThree((s) => s.camera);
   const isAnimating = useRef(false);
   const targetTheta = useRef(0);
@@ -395,6 +402,14 @@ function CameraController({ selectedSlotIndex }: { selectedSlotIndex: number }) 
     targetTheta.current = slot.position[2] >= 0 ? 0 : Math.PI;
     isAnimating.current = true;
   }, [selectedSlotIndex]);
+
+  useEffect(() => {
+    if (manualControlVersion === 0) {
+      return;
+    }
+
+    isAnimating.current = false;
+  }, [manualControlVersion]);
 
   useFrame((_, delta) => {
     if (!isAnimating.current) return;
@@ -424,6 +439,7 @@ function ViewerCommandController({
   zoomOutVersion = 0,
   frontViewVersion = 0,
   backViewVersion = 0,
+  manualControlVersion = 0,
 }: {
   resetCameraPosition?: [number, number, number];
   resetViewVersion?: number;
@@ -431,6 +447,7 @@ function ViewerCommandController({
   zoomOutVersion?: number;
   frontViewVersion?: number;
   backViewVersion?: number;
+  manualControlVersion?: number;
 }) {
   const camera = useThree((s) => s.camera);
   const targetTheta = useRef<number | null>(null);
@@ -482,6 +499,16 @@ function ViewerCommandController({
     targetRadius.current = Math.min(7.5, spherical.radius * 1.16);
   }, [camera.position, zoomOutVersion]);
 
+  useEffect(() => {
+    if (manualControlVersion === 0) {
+      return;
+    }
+
+    targetTheta.current = null;
+    targetPhi.current = null;
+    targetRadius.current = null;
+  }, [manualControlVersion]);
+
   useFrame((_, delta) => {
     const spherical = new Spherical().setFromVector3(camera.position);
     let changed = false;
@@ -531,6 +558,7 @@ export function Scene3D({
   slots,
   onSlotClick,
   selectedSlot,
+  cameraFocusSlot,
   bandModelUrl = DEFAULT_MODEL_URL,
   mobileOptimized = false,
   fullView = false,
@@ -542,12 +570,13 @@ export function Scene3D({
   frontViewVersion = 0,
   backViewVersion = 0,
 }: Scene3DProps) {
+  const [manualControlVersion, setManualControlVersion] = useState(0);
   const cameraPosition = mobileOptimized && fullView
     ? MOBILE_FULL_VIEW_CAMERA_POSITION
     : DEFAULT_CAMERA_POSITION;
-  const cameraFov = mobileOptimized && fullView ? 48 : 42;
-  const minDistance = mobileOptimized && fullView ? 2.7 : 2.2;
-  const maxDistance = mobileOptimized && fullView ? 8.4 : 7.5;
+  const cameraFov = mobileOptimized && fullView ? 40 : 42;
+  const minDistance = mobileOptimized && fullView ? 2.15 : 2.2;
+  const maxDistance = mobileOptimized && fullView ? 6.8 : 7.5;
 
   return (
     <div className="relative h-full w-full bg-[#f7f7f7]">
@@ -608,9 +637,13 @@ export function Scene3D({
           target={[0, 0, 0]}
           minPolarAngle={0.7}
           maxPolarAngle={2.2}
+          onStart={() => setManualControlVersion((current) => current + 1)}
         />
 
-        <CameraController selectedSlotIndex={selectedSlot ?? 0} />
+        <CameraController
+          selectedSlotIndex={cameraFocusSlot ?? selectedSlot ?? 0}
+          manualControlVersion={manualControlVersion}
+        />
         <ViewerCommandController
           resetCameraPosition={cameraPosition}
           resetViewVersion={resetViewVersion}
@@ -618,6 +651,7 @@ export function Scene3D({
           zoomOutVersion={zoomOutVersion}
           frontViewVersion={frontViewVersion}
           backViewVersion={backViewVersion}
+          manualControlVersion={manualControlVersion}
         />
       </Canvas>
     </div>

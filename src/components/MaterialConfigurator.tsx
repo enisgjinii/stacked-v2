@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   Box,
   Button,
@@ -881,6 +881,8 @@ export function MaterialConfigurator({
   const slots = state.present.slots;
   const selectedSlot = state.present.selectedSlot;
   const selectedSlotCharm = slots[selectedSlot]?.charm ?? null;
+  const [cameraFocusSlot, setCameraFocusSlot] = useState(selectedSlot);
+  const pendingCameraFocusSlotRef = useRef<number | null>(null);
   const charmsById = useMemo(() => new Map(sortedCharms.map((charm) => [charm.id, charm])), [sortedCharms]);
   const categories = useMemo(
     () => ['all', ...Array.from(new Set(sortedCharms.map((charm) => charm.category).filter(Boolean)))],
@@ -1003,7 +1005,30 @@ export function MaterialConfigurator({
     '&.Mui-disabled': { color: '#bdbdbd', borderColor: '#e4e4e4', bgcolor: '#f7f7f7' },
   } as const;
 
+  useEffect(() => {
+    const pendingCameraFocusSlot = pendingCameraFocusSlotRef.current;
+
+    if (pendingCameraFocusSlot !== null) {
+      setCameraFocusSlot(pendingCameraFocusSlot);
+      pendingCameraFocusSlotRef.current = null;
+      return;
+    }
+
+    setCameraFocusSlot(selectedSlot);
+  }, [selectedSlot]);
+
   const assignCharmToSlot = (charm: Charm) => {
+    const updatedSlots = slots.map((slot) => (
+      slot.position === selectedSlot
+        ? { ...slot, charm }
+        : slot
+    ));
+    const nextSelectableSlot = getNextSelectableSlot(updatedSlots, selectedSlot);
+
+    if (selectedSlot === 2 && nextSelectableSlot === 3) {
+      pendingCameraFocusSlotRef.current = selectedSlot;
+    }
+
     dispatch({ type: 'assign_charm', charm });
   };
 
@@ -1103,6 +1128,7 @@ export function MaterialConfigurator({
         <MobileMaterialConfigurator
           slots={slots}
           selectedSlot={selectedSlot}
+          cameraFocusSlot={cameraFocusSlot}
           selectedSlotCharm={selectedSlotCharm}
           selectedCount={selectedCount}
           total={total}
@@ -1303,6 +1329,7 @@ export function MaterialConfigurator({
                     <Scene3D
                       slots={slots}
                       selectedSlot={selectedSlot}
+                      cameraFocusSlot={cameraFocusSlot}
                       onSlotClick={(position) => dispatch({ type: 'select_slot', position })}
                       autoRotate={viewerAutoRotate}
                       autoRotateDirection={viewerRotateDirection}
@@ -1901,6 +1928,7 @@ export function MaterialConfigurator({
                         flex: 1,
                         minHeight: 0,
                         pr: { md: 0.55 },
+                        pb: { md: 9.5 },
                         scrollbarWidth: { md: 'thin' },
                         scrollbarColor: { md: '#8f8f8f #e6e6e6' },
                         '&::-webkit-scrollbar': {
@@ -1967,13 +1995,34 @@ export function MaterialConfigurator({
                       sx={{
                         display: { xs: 'none', md: 'block' },
                         position: 'absolute',
-                        left: { md: 16 },
-                        right: { md: 22 },
-                        bottom: { md: 16 },
-                        height: { md: 76 },
+                        left: { md: 14 },
+                        right: { md: 20 },
+                        bottom: { md: 14 },
+                        height: { md: 78 },
                         pointerEvents: 'none',
-                        background: 'linear-gradient(180deg, rgba(242,242,242,0) 0%, rgba(242,242,242,0.78) 52%, #f2f2f2 100%)',
-                        borderRadius: '0 0 18px 18px',
+                        borderRadius: '0 0 22px 22px',
+                        overflow: 'hidden',
+                        '&::before': {
+                          content: '""',
+                          position: 'absolute',
+                          inset: 0,
+                          background: `
+                            linear-gradient(180deg, rgba(242,242,242,0) 0%, rgba(242,242,242,0.14) 30%, rgba(242,242,242,0.48) 70%, rgba(242,242,242,0.82) 100%),
+                            linear-gradient(90deg, rgba(242,242,242,0.18) 0%, rgba(242,242,242,0) 14%, rgba(242,242,242,0) 86%, rgba(242,242,242,0.22) 100%)
+                          `,
+                        },
+                        '&::after': {
+                          content: '""',
+                          position: 'absolute',
+                          left: '4%',
+                          right: '4%',
+                          bottom: 6,
+                          height: 30,
+                          borderRadius: '999px',
+                          background: 'radial-gradient(ellipse at center, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.12) 54%, rgba(255,255,255,0) 100%)',
+                          filter: 'blur(9px)',
+                          opacity: 0.72,
+                        },
                       }}
                     />
                   </Box>

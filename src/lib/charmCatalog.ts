@@ -23,6 +23,14 @@ export function hasCharmThumbnail(thumbnailUrl?: string | null) {
   return normalizeThumbnailPath(normalized) !== IMAGE_PLACEHOLDER_SRC;
 }
 
+export function hasCharmModel(modelUrl?: string | null) {
+  if (typeof modelUrl !== 'string') {
+    return false;
+  }
+
+  return modelUrl.trim().length > 0;
+}
+
 export function sortCharmsForDisplay(charms: Charm[]) {
   return [...charms].sort((left, right) => {
     const leftHasImage = hasCharmThumbnail(left.thumbnail_url);
