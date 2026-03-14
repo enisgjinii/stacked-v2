@@ -70,7 +70,7 @@ export function YourSetPanel({
                       onRemoveCharm(slot.position);
                     }}
                     className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                    title="Remove charm"
+                    aria-label="Remove charm"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -78,7 +78,7 @@ export function YourSetPanel({
                   <button
                     onClick={() => onSlotClick(slot.position)}
                     className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
-                    title="Add charm"
+                    aria-label="Add charm"
                   >
                     <Plus className="w-4 h-4" />
                   </button>

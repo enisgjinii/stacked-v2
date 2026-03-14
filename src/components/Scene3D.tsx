@@ -37,7 +37,7 @@ interface BraceletSlotConfig {
   position: [number, number, number];
   normalOffset: number;
   planeSize: number;
-  mountAngleDeg: number;
+  slotTiltDeg: number;
   quaternion: Quaternion;
 }
 const DEFAULT_MODEL_URL = '/models/Whoop%20With%20Clasps%202.glb';
@@ -48,13 +48,24 @@ const DEFAULT_TARGET_MOUNT_WIDTH = 0.0242;
 const KTX2_TRANSCODER_PATH = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/';
 const WHOOP_WITH_CLASPS_NAME_FRAGMENT = 'whoop with clasps';
 const HIDDEN_BAND_MESH_NAMES = new Set(['mesh_1']);
-const FRONT_SLOT_MOUNT_ANGLE_DEG = 0;
-const BACK_SLOT_MOUNT_ANGLE_DEG = 0;
+// Slot-driven tilt table. Keeping all neutral until we calibrate exact per-slot values.
+const SLOT_TILT_DEGREES: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0];
 const WORLD_BASIS = {
   xAxis: new Vector3(1, 0, 0),
   yAxis: new Vector3(0, 1, 0),
   zAxis: new Vector3(0, 0, 1),
 };
+
+function getModelMountAngleOffsetDeg(modelUrl: string) {
+  const normalized = normalizeModelUrl(modelUrl);
+
+  // Cherry mesh has a different authored orientation; apply one correction once.
+  if (normalized.includes('cherry final')) {
+    return 180;
+  }
+
+  return 0;
+}
 
 function normalizeModelUrl(url: string) {
   try {
@@ -86,12 +97,12 @@ function createSlotQuaternion(position: [number, number, number]) {
 }
 
 const BRACELET_SLOTS: BraceletSlotConfig[] = [
-  { id: 'slot-1', index: 0, position: [0, 0.0204, 0.0248], normalOffset: 0.0004, planeSize: 0.026, mountAngleDeg: FRONT_SLOT_MOUNT_ANGLE_DEG, quaternion: createSlotQuaternion([0, 0.0204, 0.0248]) },
-  { id: 'slot-2', index: 1, position: [0, 0.0090, 0.0306], normalOffset: 0.0004, planeSize: 0.026, mountAngleDeg: FRONT_SLOT_MOUNT_ANGLE_DEG, quaternion: createSlotQuaternion([0, 0.0090, 0.0306]) },
-  { id: 'slot-3', index: 2, position: [0, -0.0028, 0.0314], normalOffset: 0.0004, planeSize: 0.026, mountAngleDeg: FRONT_SLOT_MOUNT_ANGLE_DEG, quaternion: createSlotQuaternion([0, -0.0028, 0.0314]) },
-  { id: 'slot-4', index: 3, position: [0, 0.0203, -0.0258], normalOffset: 0.0004, planeSize: 0.026, mountAngleDeg: BACK_SLOT_MOUNT_ANGLE_DEG, quaternion: createSlotQuaternion([0, 0.0203, -0.0258]) },
-  { id: 'slot-5', index: 4, position: [0, 0.0090, -0.0309], normalOffset: 0.0004, planeSize: 0.026, mountAngleDeg: BACK_SLOT_MOUNT_ANGLE_DEG, quaternion: createSlotQuaternion([0, 0.0090, -0.0309]) },
-  { id: 'slot-6', index: 5, position: [0, -0.0028, -0.0314], normalOffset: 0.0004, planeSize: 0.026, mountAngleDeg: BACK_SLOT_MOUNT_ANGLE_DEG, quaternion: createSlotQuaternion([0, -0.0028, -0.0314]) },
+  { id: 'slot-1', index: 0, position: [0, 0.0204, 0.0248], normalOffset: 0.0004, planeSize: 0.026, slotTiltDeg: SLOT_TILT_DEGREES[0], quaternion: createSlotQuaternion([0, 0.0204, 0.0248]) },
+  { id: 'slot-2', index: 1, position: [0, 0.0090, 0.0306], normalOffset: 0.0004, planeSize: 0.026, slotTiltDeg: SLOT_TILT_DEGREES[1], quaternion: createSlotQuaternion([0, 0.0090, 0.0306]) },
+  { id: 'slot-3', index: 2, position: [0, -0.0028, 0.0314], normalOffset: 0.0004, planeSize: 0.026, slotTiltDeg: SLOT_TILT_DEGREES[2], quaternion: createSlotQuaternion([0, -0.0028, 0.0314]) },
+  { id: 'slot-4', index: 3, position: [0, 0.0203, -0.0258], normalOffset: 0.0004, planeSize: 0.026, slotTiltDeg: SLOT_TILT_DEGREES[3], quaternion: createSlotQuaternion([0, 0.0203, -0.0258]) },
+  { id: 'slot-5', index: 4, position: [0, 0.0090, -0.0309], normalOffset: 0.0004, planeSize: 0.026, slotTiltDeg: SLOT_TILT_DEGREES[4], quaternion: createSlotQuaternion([0, 0.0090, -0.0309]) },
+  { id: 'slot-6', index: 5, position: [0, -0.0028, -0.0314], normalOffset: 0.0004, planeSize: 0.026, slotTiltDeg: SLOT_TILT_DEGREES[5], quaternion: createSlotQuaternion([0, -0.0028, -0.0314]) },
 ];
 
 function enhanceModelMaterial(mesh: Mesh) {
@@ -146,12 +157,13 @@ function CharmMount({
 
   const { model, baseQuaternion, offset, scale } = useMemo(() => {
     const prepared = prepareCharmModel(scene);
+    const correctedMountAngleDeg = mountAngleDeg + getModelMountAngleOffsetDeg(modelUrl);
 
     const mountLength = Math.max(prepared.mountSize.x, prepared.mountSize.y, prepared.mountSize.z) || 1;
     const baseScale = DEFAULT_TARGET_MOUNT_WIDTH / mountLength;
     const mountAngleQuaternion = new Quaternion().setFromAxisAngle(
       WORLD_BASIS.xAxis,
-      (mountAngleDeg * Math.PI) / 180
+      (correctedMountAngleDeg * Math.PI) / 180
     );
 
     return {
@@ -164,7 +176,7 @@ function CharmMount({
       ] as [number, number, number],
       scale: baseScale,
     };
-  }, [mountAngleDeg, scene]);
+  }, [modelUrl, mountAngleDeg, scene]);
 
   return (
     <group quaternion={baseQuaternion}>
@@ -221,7 +233,7 @@ function AnimatedCharmMount({
 
   return (
     <group ref={mountRef}>
-      <CharmMount modelUrl={modelUrl} mountAngleDeg={slot.mountAngleDeg} />
+      <CharmMount modelUrl={modelUrl} mountAngleDeg={slot.slotTiltDeg} />
     </group>
   );
 }

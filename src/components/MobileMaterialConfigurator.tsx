@@ -66,8 +66,6 @@ interface MobileMaterialConfiguratorProps {
   canUndo: boolean;
   canRedo: boolean;
   isFullView: boolean;
-  viewerAutoRotate: boolean;
-  viewerRotateDirection: 1 | -1;
   viewerResetVersion: number;
   viewerZoomInVersion: number;
   viewerZoomOutVersion: number;
@@ -80,7 +78,6 @@ interface MobileMaterialConfiguratorProps {
   onReset: () => void;
   onUndo: () => void;
   onRedo: () => void;
-  onToggleRotateDirection: () => void;
   onFrontView: () => void;
   onBackView: () => void;
   onZoomIn: () => void;
@@ -261,8 +258,6 @@ export function MobileMaterialConfigurator({
   canUndo,
   canRedo,
   isFullView,
-  viewerAutoRotate,
-  viewerRotateDirection,
   viewerResetVersion,
   viewerZoomInVersion,
   viewerZoomOutVersion,
@@ -278,6 +273,7 @@ export function MobileMaterialConfigurator({
   onToggleFullView,
   onAddAllToCart,
 }: MobileMaterialConfiguratorProps) {
+  const showViewerControls = false;
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [slotsExpanded, setSlotsExpanded] = useState(true);
@@ -333,10 +329,14 @@ export function MobileMaterialConfigurator({
               </Box>
               <Button
                 onClick={onToggleFullView}
-                endIcon={<CloseFullscreenRoundedIcon sx={{ fontSize: 18 }} />}
-                sx={{ color: '#2c2c2c', fontSize: '0.85rem' }}
+                sx={{
+                  ...MOBILE_ACTION_PILL_SX,
+                  minHeight: 32,
+                  px: 1.2,
+                  bgcolor: 'rgba(255,255,255,0.96)',
+                }}
               >
-                Close
+                Close X
               </Button>
             </Stack>
 
@@ -370,8 +370,8 @@ export function MobileMaterialConfigurator({
                     onSlotClick={onSelectSlot}
                     mobileOptimized
                     fullView
-                    autoRotate={viewerAutoRotate}
-                    autoRotateDirection={viewerRotateDirection}
+                    autoRotate={false}
+                    autoRotateDirection={1}
                     resetViewVersion={viewerResetVersion}
                     zoomInVersion={viewerZoomInVersion}
                     zoomOutVersion={viewerZoomOutVersion}
@@ -400,9 +400,9 @@ export function MobileMaterialConfigurator({
           direction="row"
           alignItems="center"
           justifyContent="space-between"
-          sx={{ px: 1.25, pt: 0.45, pb: 0.35, flexShrink: 0 }}
+          sx={{ px: 1.25, pt: 0.45, pb: 0.35, flexShrink: 0, overflow: 'visible' }}
         >
-          <Stack direction="row" alignItems="center" spacing={0.9} sx={{ minWidth: 0, flex: 1 }}>
+          <Stack direction="row" alignItems="center" spacing={0.9} sx={{ minWidth: 0 }}>
             <Box
               component="img"
               src="/images/logo.png"
@@ -427,6 +427,9 @@ export function MobileMaterialConfigurator({
                 {selectedCount}/6
               </Typography>
             </Box>
+          </Stack>
+
+          <Stack direction="row" alignItems="center" spacing={0.65} sx={{ minWidth: 0 }}>
             <Button
               size="small"
               onClick={onShare}
@@ -438,6 +441,7 @@ export function MobileMaterialConfigurator({
                 bgcolor: shareFeedbackIsError ? '#f8d7d3' : MOBILE_ACTION_PILL_SX.bgcolor,
                 color: shareFeedbackIsError ? '#8f2d2d' : '#2f2f2f',
                 whiteSpace: 'nowrap',
+                boxShadow: '0 8px 18px rgba(0,0,0,0.08)',
                 '&:hover': {
                   bgcolor: shareFeedbackIsError ? '#f3c7c0' : '#e3e3e3',
                 },
@@ -445,6 +449,28 @@ export function MobileMaterialConfigurator({
             >
               {shareFeedback ?? 'Share your stack'}
             </Button>
+
+            <IconButton
+              aria-label={isFullView ? 'Exit full screen' : 'Open full screen'}
+              onClick={onToggleFullView}
+              sx={{
+                width: 32,
+                height: 32,
+                color: '#2f2f2f',
+                bgcolor: 'rgba(255,255,255,0.94)',
+                border: '1px solid rgba(0,0,0,0.08)',
+                boxShadow: '0 8px 18px rgba(0,0,0,0.08)',
+                backdropFilter: 'blur(10px)',
+                WebkitBackdropFilter: 'blur(10px)',
+                '&:hover': {
+                  bgcolor: 'rgba(255,255,255,0.98)',
+                },
+              }}
+            >
+              {isFullView
+                ? <CloseFullscreenRoundedIcon sx={{ fontSize: 17 }} />
+                : <OpenInFullRoundedIcon sx={{ fontSize: 17 }} />}
+            </IconButton>
           </Stack>
         </Stack>
 
@@ -468,8 +494,9 @@ export function MobileMaterialConfigurator({
               width: '100%',
               maxWidth: 540,
               mx: 'auto',
-              aspectRatio: '1 / 1.08',
-              minHeight: { xs: 390, sm: 470 },
+              aspectRatio: '1 / 0.86',
+              minHeight: { xs: 260, sm: 320 },
+              maxHeight: { xs: 320, sm: 390 },
               borderRadius: '14px',
               overflow: 'hidden',
               background: '#e9e9e9',
@@ -482,8 +509,8 @@ export function MobileMaterialConfigurator({
                 cameraFocusSlot={cameraFocusSlot}
                 onSlotClick={onSelectSlot}
                 mobileOptimized
-                autoRotate={viewerAutoRotate}
-                autoRotateDirection={viewerRotateDirection}
+                autoRotate={false}
+                autoRotateDirection={1}
                 resetViewVersion={viewerResetVersion}
                 zoomInVersion={viewerZoomInVersion}
                 zoomOutVersion={viewerZoomOutVersion}
@@ -492,82 +519,75 @@ export function MobileMaterialConfigurator({
               />
             </RenderErrorBoundary>
 
-            <Stack
-              sx={{
-                position: 'absolute',
-                insetInline: 10,
-                bottom: 10,
-                zIndex: 2,
-                display: 'grid',
-                gridTemplateColumns: '1fr auto',
-                alignItems: 'center',
-                gap: 0.75,
-              }}
-            >
+            {showViewerControls ? (
               <Stack
-                direction="row"
-                spacing={0.45}
                 sx={{
-                  justifySelf: 'start',
+                  position: 'absolute',
+                  insetInline: 10,
+                  bottom: 10,
+                  zIndex: 2,
+                  display: 'grid',
+                  gridTemplateColumns: '1fr',
                   alignItems: 'center',
+                  gap: 0.75,
                 }}
               >
-                <Button
-                  size="small"
-                  onClick={() => setIsResetPromptOpen(true)}
-                  endIcon={<RestartAltRoundedIcon sx={{ fontSize: 15 }} />}
+                <Stack
+                  direction="row"
+                  spacing={0.45}
                   sx={{
-                    ...MOBILE_ACTION_PILL_SX,
+                    justifySelf: 'start',
+                    alignItems: 'center',
                   }}
                 >
-                  Reset
-                </Button>
-                <IconButton
-                  size="small"
-                  onClick={onUndo}
-                  disabled={!canUndo}
-                  sx={{
-                    width: 32,
-                    height: 32,
-                    color: '#4a4a4a',
-                    bgcolor: 'rgba(255,255,255,0.92)',
-                    border: '1px solid rgba(0,0,0,0.08)',
-                    backdropFilter: 'blur(6px)',
-                    WebkitBackdropFilter: 'blur(6px)',
-                    '&:hover': { bgcolor: 'rgba(255,255,255,0.98)' },
-                  }}
-                >
-                  <UndoRoundedIcon sx={{ fontSize: 16 }} />
-                </IconButton>
-                <IconButton
-                  size="small"
-                  onClick={onRedo}
-                  disabled={!canRedo}
-                  sx={{
-                    width: 32,
-                    height: 32,
-                    color: '#4a4a4a',
-                    bgcolor: 'rgba(255,255,255,0.92)',
-                    border: '1px solid rgba(0,0,0,0.08)',
-                    backdropFilter: 'blur(6px)',
-                    WebkitBackdropFilter: 'blur(6px)',
-                    '&:hover': { bgcolor: 'rgba(255,255,255,0.98)' },
-                  }}
-                >
-                  <RedoRoundedIcon sx={{ fontSize: 16 }} />
-                </IconButton>
-              </Stack>
+                  <Button
+                    size="small"
+                    onClick={() => setIsResetPromptOpen(true)}
+                    endIcon={<RestartAltRoundedIcon sx={{ fontSize: 15 }} />}
+                    sx={{
+                      ...MOBILE_ACTION_PILL_SX,
+                    }}
+                  >
+                    Reset
+                  </Button>
+                  <IconButton
+                    size="small"
+                    onClick={onUndo}
+                    disabled={!canUndo}
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      color: '#4a4a4a',
+                      bgcolor: 'rgba(255,255,255,0.92)',
+                      border: '1px solid rgba(0,0,0,0.08)',
+                      backdropFilter: 'blur(6px)',
+                      WebkitBackdropFilter: 'blur(6px)',
+                      '&:hover': { bgcolor: 'rgba(255,255,255,0.98)' },
+                    }}
+                  >
+                    <UndoRoundedIcon sx={{ fontSize: 16 }} />
+                  </IconButton>
+                  <IconButton
+                    size="small"
+                    onClick={onRedo}
+                    disabled={!canRedo}
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      color: '#4a4a4a',
+                      bgcolor: 'rgba(255,255,255,0.92)',
+                      border: '1px solid rgba(0,0,0,0.08)',
+                      backdropFilter: 'blur(6px)',
+                      WebkitBackdropFilter: 'blur(6px)',
+                      '&:hover': { bgcolor: 'rgba(255,255,255,0.98)' },
+                    }}
+                  >
+                    <RedoRoundedIcon sx={{ fontSize: 16 }} />
+                  </IconButton>
+                </Stack>
 
-              <Button
-                size="small"
-                onClick={onToggleFullView}
-                sx={{
-                  ...MOBILE_ACTION_PILL_SX,
-                }}
-              >
-                Full view
-              </Button>
-            </Stack>
+              </Stack>
+            ) : null}
           </Box>
         </Box>
 
