@@ -37,6 +37,7 @@ interface BraceletSlotConfig {
   position: [number, number, number];
   normalOffset: number;
   planeSize: number;
+  mountAngleDeg: number;
   quaternion: Quaternion;
 }
 const DEFAULT_MODEL_URL = '/models/Whoop%20With%20Clasps%202.glb';
@@ -47,13 +48,8 @@ const DEFAULT_TARGET_MOUNT_WIDTH = 0.0242;
 const KTX2_TRANSCODER_PATH = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/';
 const WHOOP_WITH_CLASPS_NAME_FRAGMENT = 'whoop with clasps';
 const HIDDEN_BAND_MESH_NAMES = new Set(['mesh_1']);
-const CHERRY_MODEL_URL_FRAGMENT = 'cherry';
-const CHERRY_ID_FRAGMENT = 'cherry';
-const CHERRY_NAME_FRAGMENT = 'cherry';
-const TENNIS_RACKET_ID_FRAGMENT = 'tennis-racket';
-const TENNIS_RACKET_NAME_FRAGMENT = 'tennis racket';
-const TENNIS_RACKET_MODEL_FRAGMENT = 'tennis%20racket';
-const SPECIAL_CHARM_ANGLE_DEG = -45;
+const FRONT_SLOT_MOUNT_ANGLE_DEG = 0;
+const BACK_SLOT_MOUNT_ANGLE_DEG = -45;
 const WORLD_BASIS = {
   xAxis: new Vector3(1, 0, 0),
   yAxis: new Vector3(0, 1, 0),
@@ -68,44 +64,6 @@ function normalizeModelUrl(url: string) {
   }
 }
 
-function isCherryModelUrl(url: string) {
-  return normalizeModelUrl(url).includes(CHERRY_MODEL_URL_FRAGMENT);
-}
-
-function isCherrySlotCharm(charm: SlotCharm['charm']) {
-  if (!charm) {
-    return false;
-  }
-
-  const id = (charm.id ?? '').toLowerCase();
-  const name = (charm.name ?? '').toLowerCase();
-
-  return id.includes(CHERRY_ID_FRAGMENT)
-    || name.includes(CHERRY_NAME_FRAGMENT)
-    || isCherryModelUrl(charm.model_url ?? '');
-}
-
-function isTennisRacketSlotCharm(charm: SlotCharm['charm']) {
-  if (!charm) {
-    return false;
-  }
-
-  const id = (charm.id ?? '').toLowerCase();
-  const name = (charm.name ?? '').toLowerCase();
-  const modelUrl = normalizeModelUrl(charm.model_url ?? '');
-
-  return id.includes(TENNIS_RACKET_ID_FRAGMENT)
-    || name.includes(TENNIS_RACKET_NAME_FRAGMENT)
-    || modelUrl.includes(TENNIS_RACKET_MODEL_FRAGMENT);
-}
-
-function readSpecialCharmAngleDeg(charm: SlotCharm['charm']) {
-  if (isCherrySlotCharm(charm) || isTennisRacketSlotCharm(charm)) {
-    return SPECIAL_CHARM_ANGLE_DEG;
-  }
-
-  return 0;
-}
 function createSlotQuaternion(position: [number, number, number]) {
   const outward = new Vector3(0, position[1], position[2]);
   if (outward.lengthSq() <= 1e-8) {
@@ -128,12 +86,12 @@ function createSlotQuaternion(position: [number, number, number]) {
 }
 
 const BRACELET_SLOTS: BraceletSlotConfig[] = [
-  { id: 'slot-1', index: 0, position: [0, 0.0204, 0.0248], normalOffset: 0.0004, planeSize: 0.026, quaternion: createSlotQuaternion([0, 0.0204, 0.0248]) },
-  { id: 'slot-2', index: 1, position: [0, 0.0090, 0.0306], normalOffset: 0.0004, planeSize: 0.026, quaternion: createSlotQuaternion([0, 0.0090, 0.0306]) },
-  { id: 'slot-3', index: 2, position: [0, -0.0028, 0.0314], normalOffset: 0.0004, planeSize: 0.026, quaternion: createSlotQuaternion([0, -0.0028, 0.0314]) },
-  { id: 'slot-4', index: 3, position: [0, 0.0203, -0.0258], normalOffset: 0.0004, planeSize: 0.026, quaternion: createSlotQuaternion([0, 0.0203, -0.0258]) },
-  { id: 'slot-5', index: 4, position: [0, 0.0090, -0.0309], normalOffset: 0.0004, planeSize: 0.026, quaternion: createSlotQuaternion([0, 0.0090, -0.0309]) },
-  { id: 'slot-6', index: 5, position: [0, -0.0028, -0.0314], normalOffset: 0.0004, planeSize: 0.026, quaternion: createSlotQuaternion([0, -0.0028, -0.0314]) },
+  { id: 'slot-1', index: 0, position: [0, 0.0204, 0.0248], normalOffset: 0.0004, planeSize: 0.026, mountAngleDeg: FRONT_SLOT_MOUNT_ANGLE_DEG, quaternion: createSlotQuaternion([0, 0.0204, 0.0248]) },
+  { id: 'slot-2', index: 1, position: [0, 0.0090, 0.0306], normalOffset: 0.0004, planeSize: 0.026, mountAngleDeg: FRONT_SLOT_MOUNT_ANGLE_DEG, quaternion: createSlotQuaternion([0, 0.0090, 0.0306]) },
+  { id: 'slot-3', index: 2, position: [0, -0.0028, 0.0314], normalOffset: 0.0004, planeSize: 0.026, mountAngleDeg: FRONT_SLOT_MOUNT_ANGLE_DEG, quaternion: createSlotQuaternion([0, -0.0028, 0.0314]) },
+  { id: 'slot-4', index: 3, position: [0, 0.0203, -0.0258], normalOffset: 0.0004, planeSize: 0.026, mountAngleDeg: BACK_SLOT_MOUNT_ANGLE_DEG, quaternion: createSlotQuaternion([0, 0.0203, -0.0258]) },
+  { id: 'slot-5', index: 4, position: [0, 0.0090, -0.0309], normalOffset: 0.0004, planeSize: 0.026, mountAngleDeg: BACK_SLOT_MOUNT_ANGLE_DEG, quaternion: createSlotQuaternion([0, 0.0090, -0.0309]) },
+  { id: 'slot-6', index: 5, position: [0, -0.0028, -0.0314], normalOffset: 0.0004, planeSize: 0.026, mountAngleDeg: BACK_SLOT_MOUNT_ANGLE_DEG, quaternion: createSlotQuaternion([0, -0.0028, -0.0314]) },
 ];
 
 function enhanceModelMaterial(mesh: Mesh) {
@@ -179,10 +137,10 @@ function useConfiguredGLTF(modelUrl: string) {
 
 function CharmMount({
   modelUrl,
-  debugAngleDeg = 0,
+  mountAngleDeg = 0,
 }: {
   modelUrl: string;
-  debugAngleDeg?: number;
+  mountAngleDeg?: number;
 }) {
   const { scene } = useConfiguredGLTF(modelUrl);
 
@@ -191,14 +149,14 @@ function CharmMount({
 
     const mountLength = Math.max(prepared.mountSize.x, prepared.mountSize.y, prepared.mountSize.z) || 1;
     const baseScale = DEFAULT_TARGET_MOUNT_WIDTH / mountLength;
-    const debugAngleQuaternion = new Quaternion().setFromAxisAngle(
+    const mountAngleQuaternion = new Quaternion().setFromAxisAngle(
       WORLD_BASIS.xAxis,
-      (debugAngleDeg * Math.PI) / 180
+      (mountAngleDeg * Math.PI) / 180
     );
 
     return {
       model: prepared.model,
-      baseQuaternion: buildQuaternion(prepared.mountBasis, WORLD_BASIS).multiply(debugAngleQuaternion),
+      baseQuaternion: buildQuaternion(prepared.mountBasis, WORLD_BASIS).multiply(mountAngleQuaternion),
       offset: [
         -prepared.mountCenter.x * baseScale,
         -prepared.mountCenter.y * baseScale,
@@ -206,7 +164,7 @@ function CharmMount({
       ] as [number, number, number],
       scale: baseScale,
     };
-  }, [debugAngleDeg, scene]);
+  }, [mountAngleDeg, scene]);
 
   return (
     <group quaternion={baseQuaternion}>
@@ -217,18 +175,31 @@ function CharmMount({
   );
 }
 
-function EmptySlotMarker() {
-  return null;
+function EmptySlotMarker({ active }: { active: boolean }) {
+  if (!active) {
+    return null;
+  }
+
+  return (
+    <group position={[0, 0, 0.00012]}>
+      <mesh>
+        <ringGeometry args={[0.0046, 0.0066, 32]} />
+        <meshBasicMaterial color="#1A73E8" transparent opacity={0.88} />
+      </mesh>
+      <mesh position={[0, 0, 0.00004]}>
+        <circleGeometry args={[0.0021, 24]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.92} />
+      </mesh>
+    </group>
+  );
 }
 
 function AnimatedCharmMount({
   modelUrl,
   slot,
-  debugAngleDeg = 0,
 }: {
   modelUrl: string;
   slot: BraceletSlotConfig;
-  debugAngleDeg?: number;
 }) {
   const mountRef = useRef<THREE.Group>(null);
   const animationProgress = useRef(0);
@@ -250,7 +221,7 @@ function AnimatedCharmMount({
 
   return (
     <group ref={mountRef}>
-      <CharmMount modelUrl={modelUrl} debugAngleDeg={debugAngleDeg} />
+      <CharmMount modelUrl={modelUrl} mountAngleDeg={slot.mountAngleDeg} />
     </group>
   );
 }
@@ -260,13 +231,11 @@ function BraceletSlotObject({
   modelUrl,
   active,
   onSelectSlot,
-  debugAngleDeg = 0,
 }: {
   slot: BraceletSlotConfig;
   modelUrl: string | null;
   active: boolean;
   onSelectSlot: (position: number) => void;
-  debugAngleDeg?: number;
 }) {
   return (
     <group position={slot.position} quaternion={slot.quaternion}>
@@ -307,7 +276,6 @@ function BraceletSlotObject({
           key={modelUrl}
           modelUrl={modelUrl}
           slot={slot}
-          debugAngleDeg={debugAngleDeg}
         />
       ) : null}
     </group>
@@ -375,7 +343,6 @@ function ConfiguratorModel({
               modelUrl={slotCharm?.model_url ?? null}
               active={selectedSlot === slotConfig.index}
               onSelectSlot={onSlotClick}
-              debugAngleDeg={readSpecialCharmAngleDeg(slotCharm)}
             />
           </Suspense>
         );
