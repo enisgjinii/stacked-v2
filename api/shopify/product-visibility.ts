@@ -1,50 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { CONFIGURATOR_HIDDEN_TAG } from '../../shared/configuratorVisibility';
+import { getShopifyAdminAccessToken, normalizeShop } from '../../shared/shopifyAdminAuth';
 
 const SHOPIFY_API_VERSION = '2025-01';
-
-interface TokenResponse {
-  access_token?: string;
-}
 
 type RuntimeEnv = Record<string, string | undefined>;
 
 function readEnv(name: string): string | undefined {
   return (globalThis as { process?: { env?: RuntimeEnv } }).process?.env?.[name];
-}
-
-function normalizeShop(value?: string) {
-  if (!value) return '';
-  const cleaned = value.trim().replace(/^https?:\/\//, '').replace(/\/$/, '');
-  return cleaned.endsWith('.myshopify.com')
-    ? cleaned.slice(0, -'.myshopify.com'.length)
-    : cleaned;
-}
-
-async function getAccessToken(shop: string): Promise<string> {
-  const staticToken = readEnv('SHOPIFY_ADMIN_ACCESS_TOKEN');
-  if (staticToken) return staticToken;
-
-  const clientId = readEnv('SHOPIFY_CLIENT_ID');
-  const clientSecret = readEnv('SHOPIFY_CLIENT_SECRET');
-  if (!clientId || !clientSecret) {
-    throw new Error('Missing Shopify credentials. Set SHOPIFY_ADMIN_ACCESS_TOKEN or SHOPIFY_CLIENT_ID + SHOPIFY_CLIENT_SECRET.');
-  }
-
-  const res = await fetch(`https://${shop}.myshopify.com/admin/oauth/access_token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: clientId, client_secret: clientSecret }),
-  });
-
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`Token request failed (${res.status}): ${body}`);
-  }
-
-  const payload = (await res.json()) as TokenResponse;
-  if (!payload?.access_token) throw new Error('access_token missing from token response.');
-  return payload.access_token;
 }
 
 const TAGS_ADD_MUTATION = `#graphql
@@ -165,7 +128,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(500).json({ error: 'Missing SHOPIFY_SHOP environment variable.' });
     }
 
-    const accessToken = await getAccessToken(shop);
+    const accessToken = await getShopifyAdminAccessToken({
+      shop,
+      clientId: readEnv('SHOPIFY_CLIENT_ID'),
+      clientSecret: readEnv('SHOPIFY_CLIENT_SECRET'),
+      staticToken: readEnv('SHOPIFY_ADMIN_ACCESS_TOKEN'),
+    });
     const tags = await updateProductVisibility(shop, accessToken, productId, hidden);
     return res.status(200).json({ ok: true, tags });
   } catch (error) {

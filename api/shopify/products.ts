@@ -1,10 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { getShopifyAdminAccessToken, normalizeShop } from '../../shared/shopifyAdminAuth';
 
 const SHOPIFY_API_VERSION = '2025-01';
-
-interface TokenResponse {
-  access_token?: string;
-}
 
 type RuntimeEnv = Record<string, string | undefined>;
 
@@ -12,12 +9,68 @@ function readEnv(name: string): string | undefined {
   return (globalThis as { process?: { env?: RuntimeEnv } }).process?.env?.[name];
 }
 
-function normalizeShop(value?: string) {
-  if (!value) return '';
-  const cleaned = value.trim().replace(/^https?:\/\//, '').replace(/\/$/, '');
-  return cleaned.endsWith('.myshopify.com')
-    ? cleaned.slice(0, -'.myshopify.com'.length)
-    : cleaned;
+interface AdminVariantNode {
+  id?: string;
+  price?: string;
+  availableForSale?: boolean;
+}
+
+interface AdminProductNode {
+  id?: string;
+  title?: string;
+  handle?: string;
+  description?: string;
+  descriptionHtml?: string;
+  productType?: string;
+  tags?: string[];
+  featuredImage?: {
+    url?: string;
+  } | null;
+  images?: {
+    edges?: Array<{
+      node?: {
+        url?: string;
+      };
+    }>;
+  };
+  modelMetafield?: {
+    value?: string;
+  } | null;
+  media?: {
+    edges?: Array<{
+      node?: {
+        mediaContentType?: string;
+        sources?: Array<{
+          url?: string;
+          format?: string;
+          mimeType?: string;
+        }>;
+      };
+    }>;
+  };
+  variants?: {
+    edges?: Array<{
+      node?: AdminVariantNode;
+    }>;
+  };
+}
+
+interface AdminProductsResponse {
+  errors?: Array<Record<string, unknown>>;
+  data?: {
+    shop?: {
+      currencyCode?: string;
+    };
+    products?: {
+      pageInfo?: {
+        hasNextPage?: boolean;
+        endCursor?: string | null;
+      };
+      edges?: Array<{
+        node?: AdminProductNode;
+      }>;
+    };
+  };
 }
 
 function extractGlobalIdNumericPart(globalId: string): string {
@@ -52,32 +105,6 @@ const PRODUCTS_QUERY = `#graphql
   }
 `;
 
-async function getAccessToken(shop: string): Promise<string> {
-  const staticToken = readEnv('SHOPIFY_ADMIN_ACCESS_TOKEN');
-  if (staticToken) return staticToken;
-
-  const clientId = readEnv('SHOPIFY_CLIENT_ID');
-  const clientSecret = readEnv('SHOPIFY_CLIENT_SECRET');
-  if (!clientId || !clientSecret) {
-    throw new Error('Missing Shopify credentials. Set SHOPIFY_ADMIN_ACCESS_TOKEN or SHOPIFY_CLIENT_ID + SHOPIFY_CLIENT_SECRET.');
-  }
-
-  const res = await fetch(`https://${shop}.myshopify.com/admin/oauth/access_token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: clientId, client_secret: clientSecret }),
-  });
-
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`Token request failed (${res.status}): ${body}`);
-  }
-
-  const payload = (await res.json()) as TokenResponse;
-  if (!payload?.access_token) throw new Error('access_token missing from token response.');
-  return payload.access_token;
-}
-
 async function fetchAllProducts(shop: string, accessToken: string) {
   const products: Array<Record<string, unknown>> = [];
   let currencyCode = '';
@@ -91,8 +118,7 @@ async function fetchAllProducts(shop: string, accessToken: string) {
       body: JSON.stringify({ query: PRODUCTS_QUERY, variables: { first: 250, after } }),
     });
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const payload: any = await res.json().catch(() => null);
+    const payload = (await res.json().catch(() => null)) as AdminProductsResponse | null;
     if (!res.ok) throw new Error(`Shopify GraphQL failed (${res.status}): ${JSON.stringify(payload)}`);
     if (payload?.errors?.length) throw new Error(`Shopify GraphQL errors: ${JSON.stringify(payload.errors)}`);
 
@@ -103,31 +129,45 @@ async function fetchAllProducts(shop: string, accessToken: string) {
     const edges: Array<Record<string, unknown>> = Array.isArray(connection?.edges) ? connection.edges : [];
 
     for (const edge of edges) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const node: any = (edge as any)?.node;
+      const node = (edge as { node?: AdminProductNode })?.node;
       if (!node) continue;
 
       const variants = Array.isArray(node.variants?.edges)
-        ? node.variants.edges.map((e: any) => ({
-            id: extractGlobalIdNumericPart(e?.node?.id ?? ''),
-            price: e?.node?.price,
-            available: e?.node?.availableForSale === true,
+        ? node.variants.edges.map((variantEdge) => ({
+            id: extractGlobalIdNumericPart(variantEdge?.node?.id ?? ''),
+            price: variantEdge?.node?.price,
+            available: variantEdge?.node?.availableForSale === true,
           }))
         : [];
 
       const images = Array.isArray(node.images?.edges)
-        ? node.images.edges.map((e: any) => e?.node?.url).filter((u: unknown): u is string => typeof u === 'string' && u.length > 0).map((u: string) => ({ src: u }))
+        ? node.images.edges
+          .map((imageEdge) => imageEdge?.node?.url)
+          .filter((url): url is string => typeof url === 'string' && url.length > 0)
+          .map((url) => ({ src: url }))
         : [];
 
       const modelSources = Array.isArray(node.media?.edges)
-        ? node.media.edges.flatMap((e: any) => {
-            const m = e?.node;
-            if (!m || m.mediaContentType !== 'MODEL_3D' || !Array.isArray(m.sources)) return [];
-            return m.sources.filter((s: any) => typeof s?.url === 'string' && s.url.length > 0).map((s: any) => ({ url: s.url, format: s.format ?? '', mimeType: s.mimeType ?? '' }));
+        ? node.media.edges.flatMap((mediaEdge) => {
+            const mediaNode = mediaEdge?.node;
+            if (!mediaNode || mediaNode.mediaContentType !== 'MODEL_3D' || !Array.isArray(mediaNode.sources)) {
+              return [];
+            }
+
+            return mediaNode.sources
+              .filter((source) => typeof source?.url === 'string' && source.url.length > 0)
+              .map((source) => ({
+                url: source.url as string,
+                format: source.format ?? '',
+                mimeType: source.mimeType ?? '',
+              }));
           })
         : [];
 
-      const preferredModel = modelSources.find((s: any) => s.format.toLowerCase() === 'glb') ?? modelSources.find((s: any) => s.format.toLowerCase() === 'usdz') ?? modelSources[0];
+      const preferredModel =
+        modelSources.find((source) => source.format.toLowerCase() === 'glb')
+        ?? modelSources.find((source) => source.format.toLowerCase() === 'usdz')
+        ?? modelSources[0];
 
       products.push({
         id: node.id, handle: node.handle, title: node.title,
@@ -136,7 +176,7 @@ async function fetchAllProducts(shop: string, accessToken: string) {
         model_sources: modelSources,
         product_type: node.productType ?? '',
         tags: Array.isArray(node.tags) ? node.tags.join(',') : '',
-        available: variants.some((v: any) => v.available === true),
+        available: variants.some((variant) => variant.available === true),
         image: node?.featuredImage?.url ? { src: node.featuredImage.url } : null,
         images,
         variants,
@@ -160,7 +200,12 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       return res.status(500).json({ error: 'Missing SHOPIFY_SHOP environment variable.' });
     }
 
-    const accessToken = await getAccessToken(shop);
+    const accessToken = await getShopifyAdminAccessToken({
+      shop,
+      clientId: readEnv('SHOPIFY_CLIENT_ID'),
+      clientSecret: readEnv('SHOPIFY_CLIENT_SECRET'),
+      staticToken: readEnv('SHOPIFY_ADMIN_ACCESS_TOKEN'),
+    });
     const { currencyCode, products } = await fetchAllProducts(shop, accessToken);
     return res.status(200).json({ currencyCode, products });
   } catch (error) {

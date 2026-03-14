@@ -2,13 +2,9 @@ import type { IncomingMessage } from 'node:http';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { CONFIGURATOR_HIDDEN_TAG } from './shared/configuratorVisibility';
+import { getShopifyAdminAccessToken, normalizeShop } from './shared/shopifyAdminAuth';
 
 const SHOPIFY_API_VERSION = '2025-01';
-
-interface TokenResponse {
-  access_token?: string;
-  expires_in?: number;
-}
 
 interface AdminVariantNode {
   id?: string;
@@ -72,17 +68,6 @@ interface AdminProductsResponse {
       }>;
     };
   };
-}
-
-function normalizeShop(value?: string) {
-  if (!value) {
-    return '';
-  }
-
-  const cleaned = value.trim().replace(/^https?:\/\//, '').replace(/\/$/, '');
-  return cleaned.endsWith('.myshopify.com')
-    ? cleaned.slice(0, -'.myshopify.com'.length)
-    : cleaned;
 }
 
 const PRODUCTS_QUERY = `#graphql
@@ -179,38 +164,6 @@ const TAGS_REMOVE_MUTATION = `#graphql
     }
   }
 `;
-
-async function getAdminAccessToken(shop: string, clientId?: string, clientSecret?: string, staticToken?: string) {
-  if (staticToken) {
-    return staticToken;
-  }
-
-  if (!clientId || !clientSecret) {
-    throw new Error('Missing Shopify credentials. Set SHOPIFY_ADMIN_ACCESS_TOKEN or SHOPIFY_CLIENT_ID + SHOPIFY_CLIENT_SECRET.');
-  }
-
-  const response = await fetch(`https://${shop}.myshopify.com/admin/oauth/access_token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'client_credentials',
-      client_id: clientId,
-      client_secret: clientSecret,
-    }),
-  });
-
-  if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`Token request failed (${response.status}): ${body}`);
-  }
-
-  const payload = (await response.json()) as TokenResponse;
-  if (!payload?.access_token) {
-    throw new Error('Token request succeeded but access_token was missing.');
-  }
-
-  return payload.access_token as string;
-}
 
 async function fetchAllAdminProducts(shop: string, accessToken: string) {
   const products: Array<Record<string, unknown>> = [];
@@ -413,7 +366,12 @@ export default defineConfig(({ mode }) => {
                 return;
               }
 
-              const accessToken = await getAdminAccessToken(shop, clientId, clientSecret, adminAccessToken);
+              const accessToken = await getShopifyAdminAccessToken({
+                shop,
+                clientId,
+                clientSecret,
+                staticToken: adminAccessToken,
+              });
               const { currencyCode, products } = await fetchAllAdminProducts(shop, accessToken);
 
               res.statusCode = 200;
@@ -455,7 +413,12 @@ export default defineConfig(({ mode }) => {
                 return;
               }
 
-              const accessToken = await getAdminAccessToken(shop, clientId, clientSecret, adminAccessToken);
+              const accessToken = await getShopifyAdminAccessToken({
+                shop,
+                clientId,
+                clientSecret,
+                staticToken: adminAccessToken,
+              });
               const tags = await updateAdminProductVisibility(shop, accessToken, productId, hidden);
 
               res.statusCode = 200;

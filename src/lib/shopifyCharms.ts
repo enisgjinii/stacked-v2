@@ -1,6 +1,7 @@
 import type { Charm } from '../types/database';
 import { hasCharmModel, IMAGE_PLACEHOLDER_SRC, sortCharmsForDisplay } from './charmCatalog';
 import { hasConfiguratorHiddenTag } from '../../shared/configuratorVisibility';
+import { charmsData } from '../data/charms';
 
 interface ShopifyProductImage {
   src?: string | null;
@@ -35,6 +36,30 @@ interface ShopifyProductsPayload {
   currencyCode?: string;
   products?: ShopifyStoreProduct[];
 }
+
+function normalizeLookupKey(value: string | null | undefined) {
+  return (value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+const localCharmLookup = new Map<string, Charm>();
+
+charmsData.forEach((charm) => {
+  const keys = [
+    normalizeLookupKey(charm.shopify_product_id),
+    normalizeLookupKey(charm.id),
+    normalizeLookupKey(charm.name),
+  ].filter(Boolean);
+
+  keys.forEach((key) => {
+    if (!localCharmLookup.has(key)) {
+      localCharmLookup.set(key, charm);
+    }
+  });
+});
 
 function normalizeImageUrl(url: string) {
   if (url.startsWith('//')) {
@@ -142,6 +167,23 @@ function readProductModelUrl(product: ShopifyStoreProduct): string {
   return (product.model_url ?? '').trim();
 }
 
+function findLocalCharmFallback(product: ShopifyStoreProduct) {
+  const keys = [
+    normalizeLookupKey(product.handle),
+    normalizeLookupKey(String(product.id ?? '')),
+    normalizeLookupKey(product.title),
+  ].filter(Boolean);
+
+  for (const key of keys) {
+    const match = localCharmLookup.get(key);
+    if (match) {
+      return match;
+    }
+  }
+
+  return null;
+}
+
 async function fetchAdminProducts(): Promise<ShopifyProductsPayload> {
   const response = await fetch('/api/shopify/products', {
     credentials: 'same-origin',
@@ -163,24 +205,32 @@ async function fetchAllStoreProducts(): Promise<ShopifyProductsPayload> {
 
 function toCharm(product: ShopifyStoreProduct, currencyCode?: string): Charm {
   const now = new Date().toISOString();
+  const localFallback = findLocalCharmFallback(product);
   const handle = (product.handle ?? '').trim();
   const fallbackId = handle || String(product.id ?? slugify(product.title ?? ''));
   const availableVariant = product.variants?.find((variant) => variant.available === true);
   const firstVariantId = availableVariant?.id ?? product.variants?.[0]?.id;
   const title = (product.title ?? '').trim();
-  const modelUrl = readProductModelUrl(product);
+  const modelUrl = readProductModelUrl(product) || localFallback?.model_url || '';
+  const thumbnailUrl = readProductImage(product) || localFallback?.thumbnail_url || IMAGE_PLACEHOLDER_SRC;
+  const description = product.body_html ?? localFallback?.description ?? '';
+  const derivedCategory = readProductCategory(product);
+  const category = derivedCategory === 'shopify' && localFallback?.category
+    ? localFallback.category
+    : derivedCategory;
+  const price = readProductPrice(product) || localFallback?.price || 0;
 
   return {
     id: `shopify-${fallbackId}`,
     shopify_product_id: handle || fallbackId,
     shopify_variant_id: firstVariantId ? String(firstVariantId) : null,
-    name: title || 'Untitled product',
-    description: product.body_html ?? '',
-    price: readProductPrice(product),
+    name: title || localFallback?.name || 'Untitled product',
+    description,
+    price,
     currency_code: currencyCode?.trim() ? currencyCode : null,
     model_url: modelUrl,
-    thumbnail_url: normalizeImageUrl(readProductImage(product) || IMAGE_PLACEHOLDER_SRC),
-    category: readProductCategory(product),
+    thumbnail_url: normalizeImageUrl(thumbnailUrl),
+    category,
     in_stock: readProductStock(product),
     created_at: now,
     updated_at: now,
