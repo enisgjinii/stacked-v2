@@ -1250,17 +1250,18 @@ export function MaterialConfigurator({
             >
               <Box
                 sx={{
-                  width: { xs: '100%', md: isFullView ? '100%' : 'min(100%, 680px)' },
+                  width: '100%',
                   mx: 'auto',
                   height: {
                     xs: 410,
                     sm: 440,
-                    md: isFullView ? 'calc(100dvh - 180px)' : 'clamp(360px, 45vw, 560px)',
+                    md: isFullView ? 'calc(100dvh - 180px)' : 'clamp(380px, 47vw, 600px)',
                   },
-                  minHeight: { xs: 280, sm: 340, md: isFullView ? 260 : 360 },
+                  minHeight: { xs: 280, sm: 340, md: isFullView ? 260 : 380 },
                   maxHeight: { xs: 410, sm: 440, md: 'none' },
                   borderRadius: 4,
-                  bgcolor: '#f2f2f2',
+                  background: 'linear-gradient(180deg, rgba(255,255,255,0.72) 0%, rgba(249,249,249,0.96) 28%, #f2f2f2 100%)',
+                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18)',
                   overflow: 'hidden',
                   transition: 'height 0.4s ease',
                 }}
@@ -1271,6 +1272,13 @@ export function MaterialConfigurator({
                     height: '100%',
                     overflow: 'hidden',
                     position: 'relative',
+                    '&::after': {
+                      content: '""',
+                      position: 'absolute',
+                      inset: 0,
+                      pointerEvents: 'none',
+                      background: 'radial-gradient(circle at 50% 18%, rgba(255,255,255,0.26), transparent 56%)',
+                    },
                   }}
                 >
                   <RenderErrorBoundary

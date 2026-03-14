@@ -538,13 +538,12 @@ export function MobileMaterialConfigurator({
 
               <Collapse in={slotsExpanded} timeout={250}>
                 <Box sx={{ px: 1.5, pb: 1.5 }}>
-                  <Stack
-                    direction="row"
-                    spacing={0.8}
+                  <Box
                     sx={{
-                      overflowX: 'auto',
-                      scrollbarWidth: 'none',
-                      '&::-webkit-scrollbar': { display: 'none' },
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+                      gap: 0.55,
+                      width: '100%',
                     }}
                   >
                     {slots.map((slot) => (
@@ -552,10 +551,10 @@ export function MobileMaterialConfigurator({
                         key={slot.position}
                         onClick={() => onSelectSlot(slot.position)}
                         sx={{
-                          width: 64,
-                          height: 64,
-                          minWidth: 64,
-                          borderRadius: '12px',
+                          width: '100%',
+                          minWidth: 0,
+                          aspectRatio: '1 / 1',
+                          borderRadius: '10px',
                           border: slot.position === selectedSlot ? '2px solid #2f2f2f' : '1.5px solid #d8d8d8',
                           bgcolor: slot.charm ? '#ffffff' : '#f5f5f5',
                           display: 'flex',
@@ -575,7 +574,7 @@ export function MobileMaterialConfigurator({
                               src={slot.charm.thumbnail_url}
                               alt={slot.charm.name}
                               onError={(event) => applyImageFallback(event.currentTarget)}
-                              sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(2)' }}
+                              sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.72)' }}
                             />
                             <IconButton
                               size="small"
@@ -585,26 +584,26 @@ export function MobileMaterialConfigurator({
                               }}
                               sx={{
                                 position: 'absolute',
-                                top: 2,
-                                right: 2,
-                                width: 18,
-                                height: 18,
+                                top: 1,
+                                right: 1,
+                                width: 16,
+                                height: 16,
                                 bgcolor: 'rgba(0,0,0,0.6)',
                                 color: '#fff',
                                 '&:hover': { bgcolor: 'rgba(0,0,0,0.8)' },
                               }}
                             >
-                              <ClearRoundedIcon sx={{ fontSize: 12 }} />
+                              <ClearRoundedIcon sx={{ fontSize: 10 }} />
                             </IconButton>
                           </>
                         ) : (
-                          <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.75rem', color: '#8a8a8a' }}>
+                          <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.62rem', color: '#8a8a8a' }}>
                             {slot.position + 1}
                           </Typography>
                         )}
                       </Box>
                     ))}
-                  </Stack>
+                  </Box>
                 </Box>
               </Collapse>
             </Paper>
