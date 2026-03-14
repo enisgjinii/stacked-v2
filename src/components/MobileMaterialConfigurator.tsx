@@ -319,33 +319,46 @@ export function MobileMaterialConfigurator({
               </Button>
             </Stack>
 
-            <Paper
-              elevation={0}
+            <Box
               sx={{
                 flex: 1,
                 minHeight: 0,
-                borderRadius: '16px',
-                overflow: 'hidden',
-                bgcolor: '#ffffff',
-                border: '1px solid #e9e9e9',
+                display: 'grid',
+                placeItems: 'center',
+                px: 0.2,
               }}
             >
-              <RenderErrorBoundary fallback={<ViewerFallback charm={selectedSlotCharm} />}>
-                <Scene3D
-                  slots={slots}
-                  selectedSlot={selectedSlot}
-                  onSlotClick={onSelectSlot}
-                  mobileOptimized
-                  autoRotate={viewerAutoRotate}
-                  autoRotateDirection={viewerRotateDirection}
-                  resetViewVersion={viewerResetVersion}
-                  zoomInVersion={viewerZoomInVersion}
-                  zoomOutVersion={viewerZoomOutVersion}
-                  frontViewVersion={viewerFrontVersion}
-                  backViewVersion={viewerBackVersion}
-                />
-              </RenderErrorBoundary>
-            </Paper>
+              <Paper
+                elevation={0}
+                sx={{
+                  width: '100%',
+                  maxWidth: 560,
+                  aspectRatio: '1 / 1.18',
+                  maxHeight: 'calc(100dvh - 118px)',
+                  borderRadius: '16px',
+                  overflow: 'hidden',
+                  bgcolor: '#ffffff',
+                  border: '1px solid #e9e9e9',
+                }}
+              >
+                <RenderErrorBoundary fallback={<ViewerFallback charm={selectedSlotCharm} />}>
+                  <Scene3D
+                    slots={slots}
+                    selectedSlot={selectedSlot}
+                    onSlotClick={onSelectSlot}
+                    mobileOptimized
+                    fullView
+                    autoRotate={viewerAutoRotate}
+                    autoRotateDirection={viewerRotateDirection}
+                    resetViewVersion={viewerResetVersion}
+                    zoomInVersion={viewerZoomInVersion}
+                    zoomOutVersion={viewerZoomOutVersion}
+                    frontViewVersion={viewerFrontVersion}
+                    backViewVersion={viewerBackVersion}
+                  />
+                </RenderErrorBoundary>
+              </Paper>
+            </Box>
           </motion.div>
         ) : null}
       </AnimatePresence>
@@ -363,11 +376,11 @@ export function MobileMaterialConfigurator({
         {/* ── HEADER ── */}
         <Stack
           direction="row"
-          justifyContent="space-between"
           alignItems="center"
-          sx={{ px: 1.25, pt: 0.45, pb: 0.2, flexShrink: 0 }}
+          justifyContent="space-between"
+          sx={{ px: 1.25, pt: 0.45, pb: 0.35, flexShrink: 0 }}
         >
-          <Stack direction="row" alignItems="center" spacing={1}>
+          <Stack direction="row" alignItems="center" spacing={0.9} sx={{ minWidth: 0, flex: 1 }}>
             <Box
               component="img"
               src="/images/logo.png"
@@ -392,29 +405,33 @@ export function MobileMaterialConfigurator({
                 {selectedCount}/6
               </Typography>
             </Box>
-          </Stack>
-          <Stack direction="row" spacing={0.5}>
-            <IconButton
+            <Button
               size="small"
               onClick={onShare}
-              sx={{ width: 30, height: 30, color: shareFeedbackIsError ? '#8f2d2d' : '#4a4a4a' }}
+              startIcon={<ReplyRoundedIcon sx={{ fontSize: 15, transform: 'scaleX(-1)' }} />}
+              sx={{
+                minWidth: 0,
+                px: 0.95,
+                py: 0.35,
+                minHeight: 28,
+                borderRadius: '6px',
+                bgcolor: shareFeedbackIsError ? '#f8d7d3' : '#ececec',
+                color: shareFeedbackIsError ? '#8f2d2d' : '#2f2f2f',
+                fontFamily: '"SpaceMono", monospace',
+                fontSize: '0.6rem',
+                textTransform: 'none',
+                whiteSpace: 'nowrap',
+                '&:hover': {
+                  bgcolor: shareFeedbackIsError ? '#f3c7c0' : '#e3e3e3',
+                },
+              }}
             >
-              <ReplyRoundedIcon sx={{ fontSize: 17, transform: 'scaleX(-1)' }} />
-            </IconButton>
-            <IconButton
-              size="small"
-              onClick={() => setIsResetPromptOpen(true)}
-              sx={{ width: 30, height: 30, color: '#4a4a4a' }}
-            >
-              <RestartAltRoundedIcon sx={{ fontSize: 17 }} />
-            </IconButton>
-            <IconButton size="small" onClick={onToggleFullView} sx={{ width: 30, height: 30, color: '#4a4a4a' }}>
-              <OpenInFullRoundedIcon sx={{ fontSize: 17 }} />
-            </IconButton>
+              {shareFeedback ?? 'Share your stack'}
+            </Button>
           </Stack>
         </Stack>
 
-        {shareFeedback ? (
+        {shareFeedback && shareFeedback !== 'Share your stack' ? (
           <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.7rem', color: shareFeedbackIsError ? '#8f2d2d' : '#4c4c4c', px: 1.25, pb: 0.2, textAlign: 'center' }}>
             {shareFeedback}
           </Typography>
@@ -458,29 +475,105 @@ export function MobileMaterialConfigurator({
             </RenderErrorBoundary>
 
             <Stack
-              direction="row"
-              spacing={0.6}
               sx={{
                 position: 'absolute',
-                left: '50%',
+                insetInline: 10,
                 bottom: 10,
-                transform: 'translateX(-50%)',
                 zIndex: 2,
-                px: 0.8,
-                py: 0.5,
-                borderRadius: '999px',
-                bgcolor: 'rgba(255,255,255,0.88)',
-                border: '1px solid rgba(0,0,0,0.08)',
-                backdropFilter: 'blur(6px)',
-                WebkitBackdropFilter: 'blur(6px)',
+                display: 'grid',
+                gridTemplateColumns: '1fr auto',
+                alignItems: 'center',
+                gap: 0.75,
               }}
             >
-              <IconButton size="small" onClick={onUndo} disabled={!canUndo} sx={{ width: 30, height: 30, color: '#4a4a4a' }}>
-                <UndoRoundedIcon sx={{ fontSize: 16 }} />
-              </IconButton>
-              <IconButton size="small" onClick={onRedo} disabled={!canRedo} sx={{ width: 30, height: 30, color: '#4a4a4a' }}>
-                <RedoRoundedIcon sx={{ fontSize: 16 }} />
-              </IconButton>
+              <Stack
+                direction="row"
+                spacing={0.45}
+                sx={{
+                  justifySelf: 'start',
+                  alignItems: 'center',
+                }}
+              >
+                <Button
+                  size="small"
+                  onClick={() => setIsResetPromptOpen(true)}
+                  endIcon={<RestartAltRoundedIcon sx={{ fontSize: 15 }} />}
+                  sx={{
+                    minWidth: 0,
+                    px: 1,
+                    py: 0.4,
+                    minHeight: 32,
+                    borderRadius: '8px',
+                    bgcolor: 'rgba(255,255,255,0.92)',
+                    border: '1px solid rgba(0,0,0,0.08)',
+                    color: '#3a3a3a',
+                    fontFamily: '"SpaceMono", monospace',
+                    fontSize: '0.6rem',
+                    textTransform: 'none',
+                    backdropFilter: 'blur(6px)',
+                    WebkitBackdropFilter: 'blur(6px)',
+                    '&:hover': { bgcolor: 'rgba(255,255,255,0.98)' },
+                  }}
+                >
+                  Reset
+                </Button>
+                <IconButton
+                  size="small"
+                  onClick={onUndo}
+                  disabled={!canUndo}
+                  sx={{
+                    width: 32,
+                    height: 32,
+                    color: '#4a4a4a',
+                    bgcolor: 'rgba(255,255,255,0.92)',
+                    border: '1px solid rgba(0,0,0,0.08)',
+                    backdropFilter: 'blur(6px)',
+                    WebkitBackdropFilter: 'blur(6px)',
+                    '&:hover': { bgcolor: 'rgba(255,255,255,0.98)' },
+                  }}
+                >
+                  <UndoRoundedIcon sx={{ fontSize: 16 }} />
+                </IconButton>
+                <IconButton
+                  size="small"
+                  onClick={onRedo}
+                  disabled={!canRedo}
+                  sx={{
+                    width: 32,
+                    height: 32,
+                    color: '#4a4a4a',
+                    bgcolor: 'rgba(255,255,255,0.92)',
+                    border: '1px solid rgba(0,0,0,0.08)',
+                    backdropFilter: 'blur(6px)',
+                    WebkitBackdropFilter: 'blur(6px)',
+                    '&:hover': { bgcolor: 'rgba(255,255,255,0.98)' },
+                  }}
+                >
+                  <RedoRoundedIcon sx={{ fontSize: 16 }} />
+                </IconButton>
+              </Stack>
+
+              <Button
+                size="small"
+                onClick={onToggleFullView}
+                sx={{
+                  minWidth: 0,
+                  px: 1,
+                  py: 0.4,
+                  minHeight: 32,
+                  borderRadius: '999px',
+                  bgcolor: 'rgba(43,43,43,0.92)',
+                  color: '#ffffff',
+                  fontFamily: '"SpaceMono", monospace',
+                  fontSize: '0.6rem',
+                  textTransform: 'none',
+                  backdropFilter: 'blur(6px)',
+                  WebkitBackdropFilter: 'blur(6px)',
+                  '&:hover': { bgcolor: 'rgba(28,28,28,0.96)' },
+                }}
+              >
+                Full view
+              </Button>
             </Stack>
           </Box>
         </Box>

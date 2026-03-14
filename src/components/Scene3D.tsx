@@ -20,6 +20,7 @@ interface Scene3DProps {
   selectedSlot: number | null;
   bandModelUrl?: string;
   mobileOptimized?: boolean;
+  fullView?: boolean;
   autoRotate?: boolean;
   autoRotateDirection?: 1 | -1;
   resetViewVersion?: number;
@@ -40,6 +41,7 @@ interface BraceletSlotConfig {
 const DEFAULT_MODEL_URL = '/models/Whoop%20With%20Clasps%202.glb';
 const DEFAULT_MODEL_ROTATION: [number, number, number] = [0.0, -0.3, 0.0];
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 0.05, 4.4];
+const MOBILE_FULL_VIEW_CAMERA_POSITION: [number, number, number] = [0, 0.08, 5.35];
 const DEFAULT_TARGET_MOUNT_WIDTH = 0.0242;
 const KTX2_TRANSCODER_PATH = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/';
 const WHOOP_WITH_CLASPS_NAME_FRAGMENT = 'whoop with clasps';
@@ -416,12 +418,14 @@ function CameraController({ selectedSlotIndex }: { selectedSlotIndex: number }) 
 }
 
 function ViewerCommandController({
+  resetCameraPosition = DEFAULT_CAMERA_POSITION,
   resetViewVersion = 0,
   zoomInVersion = 0,
   zoomOutVersion = 0,
   frontViewVersion = 0,
   backViewVersion = 0,
 }: {
+  resetCameraPosition?: [number, number, number];
   resetViewVersion?: number;
   zoomInVersion?: number;
   zoomOutVersion?: number;
@@ -454,11 +458,11 @@ function ViewerCommandController({
       return;
     }
 
-    const spherical = new Spherical().setFromVector3(new Vector3(...DEFAULT_CAMERA_POSITION));
+    const spherical = new Spherical().setFromVector3(new Vector3(...resetCameraPosition));
     targetTheta.current = spherical.theta;
     targetPhi.current = spherical.phi;
     targetRadius.current = spherical.radius;
-  }, [resetViewVersion]);
+  }, [resetCameraPosition, resetViewVersion]);
 
   useEffect(() => {
     if (zoomInVersion === 0) {
@@ -529,6 +533,7 @@ export function Scene3D({
   selectedSlot,
   bandModelUrl = DEFAULT_MODEL_URL,
   mobileOptimized = false,
+  fullView = false,
   autoRotate = false,
   autoRotateDirection = 1,
   resetViewVersion = 0,
@@ -537,13 +542,20 @@ export function Scene3D({
   frontViewVersion = 0,
   backViewVersion = 0,
 }: Scene3DProps) {
+  const cameraPosition = mobileOptimized && fullView
+    ? MOBILE_FULL_VIEW_CAMERA_POSITION
+    : DEFAULT_CAMERA_POSITION;
+  const cameraFov = mobileOptimized && fullView ? 48 : 42;
+  const minDistance = mobileOptimized && fullView ? 2.7 : 2.2;
+  const maxDistance = mobileOptimized && fullView ? 8.4 : 7.5;
+
   return (
     <div className="relative h-full w-full bg-[#f7f7f7]">
       <Canvas
         dpr={[1, 2]}
         shadows
         gl={{ antialias: true }}
-        camera={{ position: DEFAULT_CAMERA_POSITION, fov: 42 }}
+        camera={{ position: cameraPosition, fov: cameraFov }}
         onCreated={({ gl }) => {
           gl.toneMappingExposure = 1.08;
         }}
@@ -589,8 +601,8 @@ export function Scene3D({
           zoomSpeed={0.9}
           autoRotate={autoRotate}
           autoRotateSpeed={autoRotateDirection * 1.8}
-          minDistance={2.2}
-          maxDistance={7.5}
+          minDistance={minDistance}
+          maxDistance={maxDistance}
           enableDamping
           dampingFactor={0.08}
           target={[0, 0, 0]}
@@ -600,6 +612,7 @@ export function Scene3D({
 
         <CameraController selectedSlotIndex={selectedSlot ?? 0} />
         <ViewerCommandController
+          resetCameraPosition={cameraPosition}
           resetViewVersion={resetViewVersion}
           zoomInVersion={zoomInVersion}
           zoomOutVersion={zoomOutVersion}
