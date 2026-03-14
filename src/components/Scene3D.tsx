@@ -181,14 +181,14 @@ function EmptySlotMarker({ active }: { active: boolean }) {
   }
 
   return (
-    <group position={[0, 0, 0.00012]}>
+    <group position={[0, 0, 0.00032]} renderOrder={20}>
       <mesh>
-        <ringGeometry args={[0.0046, 0.0066, 32]} />
-        <meshBasicMaterial color="#1A73E8" transparent opacity={0.88} />
+        <circleGeometry args={[0.0031, 24]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.72} depthTest={false} />
       </mesh>
       <mesh position={[0, 0, 0.00004]}>
-        <circleGeometry args={[0.0021, 24]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.92} />
+        <circleGeometry args={[0.00195, 24]} />
+        <meshBasicMaterial color="#2f2f2f" transparent opacity={0.9} depthTest={false} />
       </mesh>
     </group>
   );
