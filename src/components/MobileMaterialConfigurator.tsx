@@ -28,6 +28,8 @@ import { RenderErrorBoundary } from './RenderErrorBoundary';
 import { Scene3D } from './Scene3D';
 
 const MOBILE_SPRING = { type: 'spring', stiffness: 280, damping: 30, mass: 0.9 } as const;
+const STACK_DISCOUNT_GROUP_SIZE = 3;
+const STACK_DISCOUNT_RATE = 0.2;
 const MOBILE_ACTION_PILL_SX = {
   minWidth: 0,
   px: 1.15,
@@ -47,6 +49,21 @@ const MOBILE_ACTION_PILL_SX = {
     bgcolor: 'rgba(255,255,255,0.98)',
   },
 } as const;
+
+function calculateDiscountedTotal(total: number, selectedCount: number): number {
+  if (selectedCount < STACK_DISCOUNT_GROUP_SIZE || total <= 0) {
+    return total;
+  }
+
+  const discountedSlots = Math.floor(selectedCount / STACK_DISCOUNT_GROUP_SIZE) * STACK_DISCOUNT_GROUP_SIZE;
+  if (discountedSlots <= 0) {
+    return total;
+  }
+
+  const discountableShare = discountedSlots / selectedCount;
+  const effectiveDiscountRate = STACK_DISCOUNT_RATE * discountableShare;
+  return Math.max(0, total * (1 - effectiveDiscountRate));
+}
 
 interface MobileMaterialConfiguratorProps {
   slots: SlotCharm[];
@@ -295,6 +312,12 @@ export function MobileMaterialConfigurator({
       return matchesCategory && matchesQuery;
     });
   }, [charms, searchTerm, selectedCategory]);
+
+  const discountedTotal = useMemo(
+    () => calculateDiscountedTotal(total, selectedCount),
+    [total, selectedCount]
+  );
+  const hasDiscount = discountedTotal < (total - 0.0001);
 
   return (
     <>
@@ -860,8 +883,13 @@ export function MobileMaterialConfigurator({
         <Stack direction="row" spacing={1} alignItems="center">
           <Box sx={{ minWidth: 0, flex: 1 }}>
             <Stack direction="row" spacing={1} alignItems="baseline">
+              {hasDiscount ? (
+                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.88rem', color: '#9e9e9e', textDecoration: 'line-through' }}>
+                  {formatMoney(total, currencyCode)}
+                </Typography>
+              ) : null}
               <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '1.05rem' }}>
-                {formatMoney(total, currencyCode)}
+                {formatMoney(discountedTotal, currencyCode)}
               </Typography>
               <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.65rem', color: '#bcbcbc' }}>
                 {selectedCount === 0 ? 'No charms' : `${selectedCount} charm${selectedCount === 1 ? '' : 's'}`}

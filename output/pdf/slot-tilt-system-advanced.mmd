@@ -1,0 +1,86 @@
+flowchart TB
+  %% ==============================
+  %% Advanced Slot-Driven Tilt System
+  %% ==============================
+
+  classDef input fill:#e8f1ff,stroke:#2f6fec,stroke-width:1.5px,color:#0f2445
+  classDef process fill:#eef8f1,stroke:#2e7d32,stroke-width:1.5px,color:#123018
+  classDef geometry fill:#fff3e0,stroke:#ef6c00,stroke-width:1.5px,color:#4a2a00
+  classDef output fill:#f3e5f5,stroke:#7b1fa2,stroke-width:1.5px,color:#2e0f3d
+  classDef risk fill:#ffebee,stroke:#c62828,stroke-width:1.5px,color:#4e1111
+  classDef decision fill:#ede7f6,stroke:#4527a0,stroke-width:1.5px,color:#221241
+
+  U1[User selects charm + target slot]:::input
+  U2[Slot index 0..5]:::input
+  U3[Charm GLB url]:::input
+
+  subgraph S1[Stage 1 - Slot Pose Resolution]
+    direction TB
+    A1[Lookup slot position]:::process
+    A2[Compute outward normal from slot position]:::geometry
+    A3[Build slot quaternion from basis vectors]:::geometry
+    A4[Read slot tilt degrees from table]:::process
+    A5[Create slot-tilt quaternion around mount axis X]:::geometry
+  end
+
+  subgraph S2[Stage 2 - Charm Normalization]
+    direction TB
+    B1[Load GLB scene]:::process
+    B2[Detect mount rail mesh]:::geometry
+    B3[Compute mount basis from principal axis]:::geometry
+    B4[Build mount-to-world base quaternion]:::geometry
+    B5[Normalize scale to target mount width]:::process
+    B6[Offset charm so mount center lands on slot center]:::process
+  end
+
+  subgraph S3[Stage 3 - Final Transform Composition]
+    direction TB
+    C1[Final rotation = slot quaternion * mount normalization * slot tilt quaternion]:::geometry
+    C2[Final position = slot position + normal offset + animated travel]:::geometry
+    C3[Render model in Scene3D]:::output
+  end
+
+  subgraph G1[Governance Rules]
+    direction TB
+    D1{Any per-charm runtime tilt override?}:::decision
+    D2[Reject: runtime tilt must be slot-driven only]:::risk
+    D3[Allowed: one-time geometry normalization from mount rail]:::process
+    D4[Calibrate only 6 slot values globally]:::process
+  end
+
+  subgraph O1[Observability + QA]
+    direction TB
+    E1[Log slot index, slot tilt, final quaternion]:::output
+    E2[Visual regression snapshots by slot 1..6]:::output
+    E3[Cross-charm consistency check in same slot]:::output
+  end
+
+  U1 --> A1
+  U2 --> A1
+  U3 --> B1
+
+  A1 --> A2 --> A3 --> A4 --> A5
+  B1 --> B2 --> B3 --> B4 --> B5 --> B6
+
+  A3 --> C1
+  B4 --> C1
+  A5 --> C1
+  A1 --> C2
+  C1 --> C3
+  C2 --> C3
+
+  A4 --> D4
+  B3 --> D3
+  D1 -->|Yes| D2
+  D1 -->|No| D3
+  D3 --> D4
+
+  C3 --> E1 --> E2 --> E3
+  D4 --> E2
+
+  class U1,U2,U3 input
+  class A1,A4,B1,B5,B6,D3,D4 process
+  class A2,A3,A5,B2,B3,B4,C1,C2 geometry
+  class C3,E1,E2,E3 output
+  class D2 risk
+  class D1 decision

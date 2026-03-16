@@ -42,6 +42,8 @@ const SHARE_BASE_QUERY_PARAM = 'stack_share_base';
 const SPRING = { type: 'spring', stiffness: 240, damping: 32, mass: 0.8 } as const;
 
 const LEGACY_PLACEMENTS_STORAGE_KEY = 'stacked-configurator-placements';
+const STACK_DISCOUNT_GROUP_SIZE = 3;
+const STACK_DISCOUNT_RATE = 0.2;
 
 interface ConfigSnapshot {
   slots: SlotCharm[];
@@ -110,6 +112,21 @@ interface ParentCartResultMessage {
   ok: boolean;
   error?: string;
   warning?: string;
+}
+
+function calculateDiscountedTotal(total: number, selectedCount: number): number {
+  if (selectedCount < STACK_DISCOUNT_GROUP_SIZE || total <= 0) {
+    return total;
+  }
+
+  const discountedSlots = Math.floor(selectedCount / STACK_DISCOUNT_GROUP_SIZE) * STACK_DISCOUNT_GROUP_SIZE;
+  if (discountedSlots <= 0) {
+    return total;
+  }
+
+  const discountableShare = discountedSlots / selectedCount;
+  const effectiveDiscountRate = STACK_DISCOUNT_RATE * discountableShare;
+  return Math.max(0, total * (1 - effectiveDiscountRate));
 }
 
 function createEmptySlots(): SlotCharm[] {
@@ -998,6 +1015,11 @@ export function MaterialConfigurator({
     () => slots.reduce((sum, slot) => sum + (slot.charm?.price ?? 0), 0),
     [slots]
   );
+  const discountedTotal = useMemo(
+    () => calculateDiscountedTotal(total, selectedCount),
+    [total, selectedCount]
+  );
+  const hasDiscount = discountedTotal < (total - 0.0001);
   const currencyCode = useMemo(
     () => pickCurrencyCode(
       slots.find((slot) => slot.charm?.currency_code)?.charm?.currency_code,
@@ -1663,19 +1685,40 @@ export function MaterialConfigurator({
                 >
                   <Box>
                     <motion.div key={total} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-                      <Typography
-                        sx={{
-                          fontFamily: '"SpaceMono", monospace',
-                          fontWeight: 400,
-                          color: '#333333',
-                          mb: 0.15,
-                          fontSize: { xs: '1.2rem', sm: '1.25rem' },
-                          letterSpacing: -0.5,
-                          textAlign: { xs: 'center', md: 'left' },
-                        }}
+                      <Stack
+                        direction="row"
+                        spacing={0.9}
+                        alignItems="baseline"
+                        justifyContent={{ xs: 'center', md: 'flex-start' }}
+                        sx={{ mb: 0.15 }}
                       >
-                        {formatMoney(total, currencyCode)}
-                      </Typography>
+                        {hasDiscount ? (
+                          <Typography
+                            sx={{
+                              fontFamily: '"SpaceMono", monospace',
+                              fontWeight: 400,
+                              color: '#9a9a9a',
+                              textDecoration: 'line-through',
+                              fontSize: { xs: '1.04rem', sm: '1.1rem' },
+                              letterSpacing: -0.3,
+                            }}
+                          >
+                            {formatMoney(total, currencyCode)}
+                          </Typography>
+                        ) : null}
+                        <Typography
+                          sx={{
+                            fontFamily: '"SpaceMono", monospace',
+                            fontWeight: 400,
+                            color: '#333333',
+                            fontSize: { xs: '1.2rem', sm: '1.25rem' },
+                            letterSpacing: -0.5,
+                            textAlign: { xs: 'center', md: 'left' },
+                          }}
+                        >
+                          {formatMoney(discountedTotal, currencyCode)}
+                        </Typography>
+                      </Stack>
                     </motion.div>
                     <Typography
                       sx={{
@@ -1729,7 +1772,7 @@ export function MaterialConfigurator({
                       ? 'Add at least one product'
                       : isSubmittingCart
                         ? 'Adding to cart...'
-                        : `Add ${selectedCount} item${selectedCount > 1 ? 's' : ''} · ${formatMoney(total, currencyCode, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
+                        : `Add ${selectedCount} item${selectedCount > 1 ? 's' : ''} · ${formatMoney(discountedTotal, currencyCode, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
                   </Button>
                 </Box>
               </Box>

@@ -14,6 +14,8 @@ const RAIL_TOLERANCE = 0.0008;
 const RAIL_SHAPE_TOLERANCE = 0.17;
 const RAIL_CANDIDATE_SCORE_THRESHOLD = 0.22;
 const WORLD_RIGHT = new Vector3(1, 0, 0);
+const WORLD_UP = new Vector3(0, 1, 0);
+const WORLD_FORWARD = new Vector3(0, 0, 1);
 
 export interface BasisVectors {
   xAxis: Vector3;
@@ -192,6 +194,30 @@ export function computePrincipalAxis(points: Vector3[]) {
   return { center: mean, axis: primary };
 }
 
+function computePrincipalBasis(points: Vector3[]): BasisVectors {
+  const { covariance } = computeCovariance(points);
+
+  let xAxis = powerIteration(covariance, new Vector3(1, 0, 0));
+  if (xAxis.dot(WORLD_RIGHT) < 0) {
+    xAxis = xAxis.multiplyScalar(-1);
+  }
+
+  // Secondary axis comes from the same rail geometry (orthogonal to rail axis).
+  let yAxis = powerIteration(covariance, new Vector3(0, 1, 0), [xAxis]);
+  yAxis = orthogonalize(xAxis, yAxis, WORLD_UP);
+
+  let zAxis = normalizeSafe(xAxis.clone().cross(yAxis), WORLD_FORWARD);
+  yAxis = normalizeSafe(zAxis.clone().cross(xAxis), yAxis);
+
+  // Keep minor axis sign stable against world up to avoid random flips per model.
+  if (yAxis.dot(WORLD_UP) < 0) {
+    yAxis = yAxis.multiplyScalar(-1);
+    zAxis = zAxis.multiplyScalar(-1);
+  }
+
+  return { xAxis, yAxis, zAxis };
+}
+
 export function buildQuaternion(fromBasis: BasisVectors, toBasis: BasisVectors) {
   const fromMatrix = new Matrix4().makeBasis(fromBasis.xAxis, fromBasis.yAxis, fromBasis.zAxis);
   const toMatrix = new Matrix4().makeBasis(toBasis.xAxis, toBasis.yAxis, toBasis.zAxis);
@@ -306,9 +332,7 @@ export function prepareCharmModel(scene: Group): PreparedCharmModel {
 
   if (mountMesh) {
     const points = extractPointsFromMesh(mountMesh);
-    const { axis } = computePrincipalAxis(points);
-    const contentDirection = contentCenter.clone().sub(resolvedMountCenter);
-    mountBasis = createBasis(axis, contentDirection);
+    mountBasis = computePrincipalBasis(points);
   } else {
     mountBasis = createBasis(new Vector3(1, 0, 0), contentCenter.clone().sub(resolvedMountCenter));
   }
