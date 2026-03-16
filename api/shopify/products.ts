@@ -276,6 +276,10 @@ async function fetchAllProducts(shop: string, accessToken: string) {
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
   try {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+
     const shop = normalizeShop(readEnv('SHOPIFY_SHOP'));
     if (!shop) {
       return res.status(500).json({ error: 'Missing SHOPIFY_SHOP environment variable.' });

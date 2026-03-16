@@ -107,6 +107,7 @@ interface MobileMaterialConfiguratorProps {
 interface MobileCharmTileProps {
   charm: Charm;
   onAdd: (charm: Charm) => void;
+  currencyCode?: string | null;
 }
 
 function applyImageFallback(image: HTMLImageElement) {
@@ -151,7 +152,7 @@ function ViewerFallback({ charm }: { charm: Charm | null }) {
   );
 }
 
-function MobileCharmTile({ charm, onAdd }: MobileCharmTileProps) {
+function MobileCharmTile({ charm, onAdd, currencyCode }: MobileCharmTileProps) {
   const [imageErrored, setImageErrored] = useState(false);
   const showThumbnail = hasCharmThumbnail(charm.thumbnail_url) && !imageErrored;
 
@@ -230,7 +231,7 @@ function MobileCharmTile({ charm, onAdd }: MobileCharmTileProps) {
               mt: 0.3,
             }}
           >
-            {formatMoney(charm.price, charm.currency_code, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+            {formatMoney(charm.price, currencyCode ?? charm.currency_code, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
           </Typography>
         </Box>
 
@@ -851,7 +852,7 @@ export function MobileMaterialConfigurator({
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ ...MOBILE_SPRING, delay: Math.min(index * 0.02, 0.18) }}
                         >
-                          <MobileCharmTile charm={charm} onAdd={onAssignCharm} />
+                          <MobileCharmTile charm={charm} onAdd={onAssignCharm} currencyCode={currencyCode} />
                         </motion.div>
                       ))}
                     </Box>

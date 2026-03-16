@@ -83,6 +83,7 @@ interface CharmCardProps {
   charm: Charm;
   compact?: boolean;
   onAdd: (charm: Charm) => void;
+  currencyCode?: string | null;
 }
 
 interface MaterialConfiguratorProps {
@@ -703,7 +704,7 @@ function configuratorReducer(state: ConfiguratorHistoryState, action: Configurat
   }
 }
 
-function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
+function CharmCard({ charm, compact = false, onAdd, currencyCode }: CharmCardProps) {
   const [imageErrored, setImageErrored] = useState(false);
   const showThumbnail = hasCharmThumbnail(charm.thumbnail_url) && !imageErrored;
   return (
@@ -857,7 +858,7 @@ function CharmCard({ charm, compact = false, onAdd }: CharmCardProps) {
               flexShrink: 0,
             }}
           >
-            {formatMoney(charm.price, charm.currency_code, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+            {formatMoney(charm.price, currencyCode ?? charm.currency_code, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
           </Typography>
         </Stack>
       </CardContent>
@@ -1841,7 +1842,7 @@ export function MaterialConfigurator({
                           scrollSnapAlign: 'start',
                         }}
                       >
-                        <CharmCard charm={charm} compact onAdd={assignCharmToSlot} />
+                        <CharmCard charm={charm} compact onAdd={assignCharmToSlot} currencyCode={currencyCode} />
                       </Box>
                     ))}
                   </Box>
@@ -2004,7 +2005,7 @@ export function MaterialConfigurator({
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ ...SPRING, delay: index * 0.025 }}
                               >
-                                <CharmCard charm={charm} onAdd={assignCharmToSlot} />
+                                <CharmCard charm={charm} onAdd={assignCharmToSlot} currencyCode={currencyCode} />
                               </motion.div>
                             </Grid>
                           ))}

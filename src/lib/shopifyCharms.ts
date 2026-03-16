@@ -186,6 +186,7 @@ function findLocalCharmFallback(product: ShopifyStoreProduct) {
 
 async function fetchAdminProducts(): Promise<ShopifyProductsPayload> {
   const response = await fetch('/api/shopify/products', {
+    cache: 'no-store',
     credentials: 'same-origin',
     headers: {
       Accept: 'application/json',
