@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getShopifyAdminAccessToken, normalizeShop } from '../../shared/shopifyAdminAuth';
 
 const SHOPIFY_API_VERSION = '2025-01';
+const TOKEN_EXPIRY_SAFETY_WINDOW_MS = 60_000;
 
 type RuntimeEnv = Record<string, string | undefined>;
 
@@ -73,10 +73,91 @@ interface AdminProductsResponse {
   };
 }
 
+interface TokenResponse {
+  access_token?: string;
+  expires_in?: number;
+}
+
+interface CachedToken {
+  shop: string;
+  clientId: string;
+  accessToken: string;
+  expiresAt: number;
+}
+
+let cachedToken: CachedToken | null = null;
+
 function extractGlobalIdNumericPart(globalId: string): string {
   // Extract numeric ID from format like "gid://shopify/ProductVariant/12345"
   const match = globalId.match(/\/(\d+)$/);
   return match?.[1] ?? globalId;
+}
+
+function normalizeShop(value?: string) {
+  if (!value) return '';
+  const cleaned = value.trim().replace(/^https?:\/\//, '').replace(/\/$/, '');
+  return cleaned.endsWith('.myshopify.com')
+    ? cleaned.slice(0, -'.myshopify.com'.length)
+    : cleaned;
+}
+
+function readCachedToken(shop: string, clientId: string) {
+  if (!cachedToken) return null;
+  if (cachedToken.shop !== shop || cachedToken.clientId !== clientId) return null;
+  if (Date.now() >= cachedToken.expiresAt - TOKEN_EXPIRY_SAFETY_WINDOW_MS) return null;
+  return cachedToken.accessToken;
+}
+
+async function getAccessToken(shop: string): Promise<string> {
+  const clientId = readEnv('SHOPIFY_CLIENT_ID')?.trim();
+  const clientSecret = readEnv('SHOPIFY_CLIENT_SECRET')?.trim();
+  const staticToken = readEnv('SHOPIFY_ADMIN_ACCESS_TOKEN')?.trim();
+
+  if (clientId && clientSecret) {
+    const cached = readCachedToken(shop, clientId);
+    if (cached) {
+      return cached;
+    }
+
+    try {
+      const res = await fetch(`https://${shop}.myshopify.com/admin/oauth/access_token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'client_credentials', client_id: clientId, client_secret: clientSecret }),
+      });
+
+      if (!res.ok) {
+        const body = await res.text();
+        throw new Error(`Token request failed (${res.status}): ${body}`);
+      }
+
+      const payload = (await res.json()) as TokenResponse;
+      if (!payload?.access_token) throw new Error('access_token missing from token response.');
+
+      const expiresInMs = Math.max((payload.expires_in ?? 3600) * 1000, TOKEN_EXPIRY_SAFETY_WINDOW_MS * 2);
+      cachedToken = {
+        shop,
+        clientId,
+        accessToken: payload.access_token,
+        expiresAt: Date.now() + expiresInMs,
+      };
+
+      return payload.access_token;
+    } catch (error) {
+      if (staticToken) {
+        console.warn('Falling back to SHOPIFY_ADMIN_ACCESS_TOKEN after automatic token refresh failed.', error);
+        return staticToken;
+      }
+
+      throw error;
+    }
+  }
+
+  if (staticToken) {
+    return staticToken;
+  }
+
+  throw new Error('Missing Shopify credentials. Set SHOPIFY_CLIENT_ID + SHOPIFY_CLIENT_SECRET, or provide SHOPIFY_ADMIN_ACCESS_TOKEN as a fallback.');
 }
 
 const PRODUCTS_QUERY = `#graphql
@@ -200,12 +281,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       return res.status(500).json({ error: 'Missing SHOPIFY_SHOP environment variable.' });
     }
 
-    const accessToken = await getShopifyAdminAccessToken({
-      shop,
-      clientId: readEnv('SHOPIFY_CLIENT_ID'),
-      clientSecret: readEnv('SHOPIFY_CLIENT_SECRET'),
-      staticToken: readEnv('SHOPIFY_ADMIN_ACCESS_TOKEN'),
-    });
+    const accessToken = await getAccessToken(shop);
     const { currencyCode, products } = await fetchAllProducts(shop, accessToken);
     return res.status(200).json({ currencyCode, products });
   } catch (error) {
