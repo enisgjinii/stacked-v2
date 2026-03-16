@@ -42,8 +42,6 @@ const SHARE_BASE_QUERY_PARAM = 'stack_share_base';
 const SPRING = { type: 'spring', stiffness: 240, damping: 32, mass: 0.8 } as const;
 
 const LEGACY_PLACEMENTS_STORAGE_KEY = 'stacked-configurator-placements';
-const STACK_DISCOUNT_GROUP_SIZE = 3;
-const STACK_DISCOUNT_RATE = 0.2;
 
 interface ConfigSnapshot {
   slots: SlotCharm[];
@@ -121,6 +119,28 @@ interface ParentStorefrontContextMessage {
   currencyCode?: string;
 }
 
+interface ShopifyPricingPreviewLine {
+  id: string;
+  quantity: number;
+}
+
+interface ParentPricingPreviewRequestMessage {
+  type: 'stacked:request-pricing-preview';
+  source: 'stacked-configurator';
+  requestId: string;
+  items: ShopifyPricingPreviewLine[];
+}
+
+interface ParentPricingPreviewResultMessage {
+  type: 'stacked:pricing-preview:result';
+  requestId: string;
+  ok: boolean;
+  subtotal?: number;
+  total?: number;
+  hasDiscount?: boolean;
+  error?: string;
+}
+
 function readMarketCurrencyFromUrl(): string | null {
   if (typeof window === 'undefined') {
     return null;
@@ -144,21 +164,6 @@ function requestStorefrontContextFromParent() {
     type: 'stacked:request-storefront-context',
     source: 'stacked-configurator',
   }, '*');
-}
-
-function calculateDiscountedTotal(total: number, selectedCount: number): number {
-  if (selectedCount < STACK_DISCOUNT_GROUP_SIZE || total <= 0) {
-    return total;
-  }
-
-  const discountedSlots = Math.floor(selectedCount / STACK_DISCOUNT_GROUP_SIZE) * STACK_DISCOUNT_GROUP_SIZE;
-  if (discountedSlots <= 0) {
-    return total;
-  }
-
-  const discountableShare = discountedSlots / selectedCount;
-  const effectiveDiscountRate = STACK_DISCOUNT_RATE * discountableShare;
-  return Math.max(0, total * (1 - effectiveDiscountRate));
 }
 
 function createEmptySlots(): SlotCharm[] {
@@ -570,6 +575,63 @@ function buildShopifyCartItems(slots: SlotCharm[], shareUrl: string | null): { i
   return { items, invalid };
 }
 
+function buildPricingPreviewItems(slots: SlotCharm[]): ShopifyPricingPreviewLine[] {
+  const filledSlots = slots.filter((slot): slot is SlotCharm & { charm: Charm } => slot.charm !== null);
+  const grouped = new Map<string, number>();
+
+  for (const slot of filledSlots) {
+    const variantId = normalizeVariantId(slot.charm.shopify_variant_id);
+    if (!variantId) {
+      continue;
+    }
+
+    grouped.set(variantId, (grouped.get(variantId) ?? 0) + 1);
+  }
+
+  return Array.from(grouped.entries()).map(([id, quantity]) => ({ id, quantity }));
+}
+
+function requestParentPricingPreview(items: ShopifyPricingPreviewLine[]) {
+  if (typeof window === 'undefined' || window.parent === window) {
+    return Promise.resolve<ParentPricingPreviewResultMessage | null>(null);
+  }
+
+  const requestId = `stacked-pricing-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+  return new Promise<ParentPricingPreviewResultMessage | null>((resolve) => {
+    const timeoutId = window.setTimeout(() => {
+      window.removeEventListener('message', handleMessage);
+      resolve(null);
+    }, 8000);
+
+    function handleMessage(event: MessageEvent) {
+      if (event.source !== window.parent) {
+        return;
+      }
+
+      const data = event.data as ParentPricingPreviewResultMessage | undefined;
+      if (!data || data.type !== 'stacked:pricing-preview:result' || data.requestId !== requestId) {
+        return;
+      }
+
+      window.clearTimeout(timeoutId);
+      window.removeEventListener('message', handleMessage);
+      resolve(data);
+    }
+
+    window.addEventListener('message', handleMessage);
+
+    const message: ParentPricingPreviewRequestMessage = {
+      type: 'stacked:request-pricing-preview',
+      source: 'stacked-configurator',
+      requestId,
+      items,
+    };
+
+    window.parent.postMessage(message, '*');
+  });
+}
+
 function requestParentCartAdd(items: ShopifyCartItemRequest[]) {
   if (typeof window === 'undefined') {
     throw new Error('Cart action is unavailable (no window object).');
@@ -931,6 +993,9 @@ export function MaterialConfigurator({
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const isMobile = useMediaQuery('(max-width:899px)');
+  const [shopifySubtotalPreview, setShopifySubtotalPreview] = useState<number | null>(null);
+  const [shopifyTotalPreview, setShopifyTotalPreview] = useState<number | null>(null);
+  const [shopifyHasDiscountPreview, setShopifyHasDiscountPreview] = useState(false);
 
   const slots = state.present.slots;
   const selectedSlot = state.present.selectedSlot;
@@ -1078,11 +1143,6 @@ export function MaterialConfigurator({
     () => slots.reduce((sum, slot) => sum + (slot.charm?.price ?? 0), 0),
     [slots]
   );
-  const discountedTotal = useMemo(
-    () => calculateDiscountedTotal(total, selectedCount),
-    [total, selectedCount]
-  );
-  const hasDiscount = discountedTotal < (total - 0.0001);
   const currencyCode = useMemo(
     () => pickCurrencyCode(
       storefrontCurrencyCode,
@@ -1091,6 +1151,9 @@ export function MaterialConfigurator({
     ),
     [storefrontCurrencyCode, slots, sortedCharms]
   );
+  const displaySubtotal = shopifySubtotalPreview ?? total;
+  const displayTotal = shopifyTotalPreview ?? total;
+  const hasDiscount = shopifyHasDiscountPreview && displayTotal < (displaySubtotal - 0.0001);
 
   const canUndo = state.past.length > 0;
   const canRedo = state.future.length > 0;
@@ -1117,6 +1180,50 @@ export function MaterialConfigurator({
 
     setCameraFocusSlot(selectedSlot);
   }, [selectedSlot]);
+
+  useEffect(() => {
+    const previewItems = buildPricingPreviewItems(slots);
+
+    if (previewItems.length === 0) {
+      setShopifySubtotalPreview(null);
+      setShopifyTotalPreview(null);
+      setShopifyHasDiscountPreview(false);
+      return;
+    }
+
+    if (typeof window === 'undefined' || window.parent === window) {
+      setShopifySubtotalPreview(null);
+      setShopifyTotalPreview(null);
+      setShopifyHasDiscountPreview(false);
+      return;
+    }
+
+    let active = true;
+    const timeoutId = window.setTimeout(() => {
+      void requestParentPricingPreview(previewItems).then((result) => {
+        if (!active || !result || !result.ok) {
+          return;
+        }
+
+        const subtotal = Number(result.subtotal);
+        const totalValue = Number(result.total);
+        const hasDiscountValue = Boolean(result.hasDiscount);
+
+        if (!Number.isFinite(subtotal) || !Number.isFinite(totalValue)) {
+          return;
+        }
+
+        setShopifySubtotalPreview(subtotal);
+        setShopifyTotalPreview(totalValue);
+        setShopifyHasDiscountPreview(hasDiscountValue);
+      });
+    }, 250);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timeoutId);
+    };
+  }, [slots]);
 
   const assignCharmToSlot = (charm: Charm) => {
     const updatedSlots = slots.map((slot) => (
@@ -1233,6 +1340,9 @@ export function MaterialConfigurator({
           selectedSlotCharm={selectedSlotCharm}
           selectedCount={selectedCount}
           total={total}
+          discountSubtotal={displaySubtotal}
+          discountedTotal={displayTotal}
+          hasDiscount={hasDiscount}
           currencyCode={currencyCode}
           loading={loading}
           charms={sortedCharms}
@@ -1748,7 +1858,7 @@ export function MaterialConfigurator({
                   }}
                 >
                   <Box>
-                    <motion.div key={total} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+                    <motion.div key={displayTotal} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
                       <Stack
                         direction="row"
                         spacing={0.9}
@@ -1767,7 +1877,7 @@ export function MaterialConfigurator({
                               letterSpacing: -0.3,
                             }}
                           >
-                            {formatMoney(total, currencyCode)}
+                            {formatMoney(displaySubtotal, currencyCode)}
                           </Typography>
                         ) : null}
                         <Typography
@@ -1780,7 +1890,7 @@ export function MaterialConfigurator({
                             textAlign: { xs: 'center', md: 'left' },
                           }}
                         >
-                          {formatMoney(discountedTotal, currencyCode)}
+                          {formatMoney(displayTotal, currencyCode)}
                         </Typography>
                       </Stack>
                     </motion.div>
@@ -1836,7 +1946,7 @@ export function MaterialConfigurator({
                       ? 'Add at least one product'
                       : isSubmittingCart
                         ? 'Adding to cart...'
-                        : `Add ${selectedCount} item${selectedCount > 1 ? 's' : ''} · ${formatMoney(discountedTotal, currencyCode, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
+                        : `Add ${selectedCount} item${selectedCount > 1 ? 's' : ''} · ${formatMoney(displayTotal, currencyCode, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
                   </Button>
                 </Box>
               </Box>
