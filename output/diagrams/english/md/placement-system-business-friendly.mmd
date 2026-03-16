@@ -1,0 +1,31 @@
+flowchart TB
+  classDef start fill:#e7f5ff,stroke:#1c7ed6,stroke-width:1.4px,color:#0b2b4a
+  classDef step fill:#ebfbee,stroke:#2f9e44,stroke-width:1.4px,color:#12321d
+  classDef value fill:#fff9db,stroke:#f08c00,stroke-width:1.4px,color:#4a3300
+  classDef result fill:#e6fcf5,stroke:#0b7285,stroke-width:1.4px,color:#0d2f35
+  classDef rule fill:#f8f0fc,stroke:#862e9c,stroke-width:1.2px,color:#35113d
+
+  A[Customer selects a charm]:::start
+  B[Customer selects bracelet position]:::start
+
+  C[System reads selected slot]:::step
+  D[System resolves that slot orientation]:::step
+  E[System reads slot angle from slot table one to six]:::step
+
+  F[System prepares charm model for clean mounting]:::step
+  G[System combines slot orientation and model orientation]:::step
+
+  H[Charm is placed in the correct slot]:::result
+  I[3D preview updates instantly]:::result
+
+  J[Business rule:<br/>all charms in the same slot<br/>use the same angle]:::rule
+  K[Business value:<br/>no manual per charm adjustments,<br/>fewer errors, consistent output]:::value
+
+  A --> C
+  B --> C --> D --> E
+  A --> F
+  E --> G
+  F --> G --> H --> I
+
+  E --> J --> K
+  I --> K
