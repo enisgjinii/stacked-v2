@@ -145,7 +145,10 @@ interface ParentMarketPricesRequestMessage {
   type: 'stacked:request-market-prices';
   source: 'stacked-configurator';
   requestId: string;
-  variantIds: string[];
+  items: Array<{
+    variantId: string;
+    productHandle: string;
+  }>;
 }
 
 interface ParentMarketPricesResultMessage {
@@ -647,8 +650,8 @@ function requestParentPricingPreview(items: ShopifyPricingPreviewLine[]) {
   });
 }
 
-function requestParentMarketPrices(variantIds: string[]) {
-  if (typeof window === 'undefined' || window.parent === window || variantIds.length === 0) {
+function requestParentMarketPrices(items: Array<{ variantId: string; productHandle: string }>) {
+  if (typeof window === 'undefined' || window.parent === window || items.length === 0) {
     return Promise.resolve<ParentMarketPricesResultMessage | null>(null);
   }
 
@@ -681,7 +684,7 @@ function requestParentMarketPrices(variantIds: string[]) {
       type: 'stacked:request-market-prices',
       source: 'stacked-configurator',
       requestId,
-      variantIds,
+      items,
     };
 
     window.parent.postMessage(message, '*');
@@ -1260,13 +1263,23 @@ export function MaterialConfigurator({
   }, [selectedSlot]);
 
   useEffect(() => {
-    const variantIds = Array.from(new Set(
-      sortedCharms
-        .map((charm) => normalizeVariantId(charm.shopify_variant_id))
-        .filter((variantId): variantId is string => Boolean(variantId))
-    ));
+    const deduped: Record<string, { variantId: string; productHandle: string }> = {};
 
-    if (variantIds.length === 0) {
+    sortedCharms.forEach((charm) => {
+      const variantId = normalizeVariantId(charm.shopify_variant_id);
+      const productHandle = (charm.shopify_product_id ?? '').trim();
+
+      if (!variantId || !productHandle) {
+        return;
+      }
+
+      const key = `${variantId}:${productHandle}`;
+      deduped[key] = { variantId, productHandle };
+    });
+
+    const items = Object.values(deduped);
+
+    if (items.length === 0) {
       setMarketPriceByVariantId({});
       return;
     }
@@ -1277,7 +1290,7 @@ export function MaterialConfigurator({
     }
 
     let active = true;
-    void requestParentMarketPrices(variantIds).then((result) => {
+    void requestParentMarketPrices(items).then((result) => {
       if (!active || !result || !result.ok || !result.prices) {
         return;
       }
