@@ -141,6 +141,21 @@ interface ParentPricingPreviewResultMessage {
   error?: string;
 }
 
+interface ParentMarketPricesRequestMessage {
+  type: 'stacked:request-market-prices';
+  source: 'stacked-configurator';
+  requestId: string;
+  variantIds: string[];
+}
+
+interface ParentMarketPricesResultMessage {
+  type: 'stacked:market-prices:result';
+  requestId: string;
+  ok: boolean;
+  prices?: Record<string, number>;
+  error?: string;
+}
+
 function readMarketCurrencyFromUrl(): string | null {
   if (typeof window === 'undefined') {
     return null;
@@ -632,6 +647,47 @@ function requestParentPricingPreview(items: ShopifyPricingPreviewLine[]) {
   });
 }
 
+function requestParentMarketPrices(variantIds: string[]) {
+  if (typeof window === 'undefined' || window.parent === window || variantIds.length === 0) {
+    return Promise.resolve<ParentMarketPricesResultMessage | null>(null);
+  }
+
+  const requestId = `stacked-market-prices-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+  return new Promise<ParentMarketPricesResultMessage | null>((resolve) => {
+    const timeoutId = window.setTimeout(() => {
+      window.removeEventListener('message', handleMessage);
+      resolve(null);
+    }, 10000);
+
+    function handleMessage(event: MessageEvent) {
+      if (event.source !== window.parent) {
+        return;
+      }
+
+      const data = event.data as ParentMarketPricesResultMessage | undefined;
+      if (!data || data.type !== 'stacked:market-prices:result' || data.requestId !== requestId) {
+        return;
+      }
+
+      window.clearTimeout(timeoutId);
+      window.removeEventListener('message', handleMessage);
+      resolve(data);
+    }
+
+    window.addEventListener('message', handleMessage);
+
+    const message: ParentMarketPricesRequestMessage = {
+      type: 'stacked:request-market-prices',
+      source: 'stacked-configurator',
+      requestId,
+      variantIds,
+    };
+
+    window.parent.postMessage(message, '*');
+  });
+}
+
 function requestParentCartAdd(items: ShopifyCartItemRequest[]) {
   if (typeof window === 'undefined') {
     throw new Error('Cart action is unavailable (no window object).');
@@ -996,19 +1052,41 @@ export function MaterialConfigurator({
   const [shopifySubtotalPreview, setShopifySubtotalPreview] = useState<number | null>(null);
   const [shopifyTotalPreview, setShopifyTotalPreview] = useState<number | null>(null);
   const [shopifyHasDiscountPreview, setShopifyHasDiscountPreview] = useState(false);
+  const [marketPriceByVariantId, setMarketPriceByVariantId] = useState<Record<string, number>>({});
 
   const slots = state.present.slots;
   const selectedSlot = state.present.selectedSlot;
   const selectedSlotCharm = slots[selectedSlot]?.charm ?? null;
   const [cameraFocusSlot, setCameraFocusSlot] = useState(selectedSlot);
   const pendingCameraFocusSlotRef = useRef<number | null>(null);
-  const charmsById = useMemo(() => new Map(sortedCharms.map((charm) => [charm.id, charm])), [sortedCharms]);
+  const readCharmDisplayPrice = useMemo(() => {
+    return (charm: Charm | null | undefined): number => {
+      if (!charm) {
+        return 0;
+      }
+
+      const variantId = normalizeVariantId(charm.shopify_variant_id);
+      if (variantId) {
+        const marketPrice = marketPriceByVariantId[variantId];
+        if (Number.isFinite(marketPrice)) {
+          return marketPrice;
+        }
+      }
+
+      return Number.isFinite(charm.price) ? charm.price : 0;
+    };
+  }, [marketPriceByVariantId]);
+  const pricedCharms = useMemo(
+    () => sortedCharms.map((charm) => ({ ...charm, price: readCharmDisplayPrice(charm) })),
+    [sortedCharms, readCharmDisplayPrice]
+  );
+  const charmsById = useMemo(() => new Map(pricedCharms.map((charm) => [charm.id, charm])), [pricedCharms]);
   const categories = useMemo(
-    () => ['all', ...Array.from(new Set(sortedCharms.map((charm) => charm.category).filter(Boolean)))],
-    [sortedCharms]
+    () => ['all', ...Array.from(new Set(pricedCharms.map((charm) => charm.category).filter(Boolean)))],
+    [pricedCharms]
   );
   const filteredCharms = useMemo(
-    () => sortedCharms.filter((charm) => {
+    () => pricedCharms.filter((charm) => {
       const term = searchTerm.trim().toLowerCase();
       const matchesSearch = term.length === 0
         || charm.name.toLowerCase().includes(term)
@@ -1017,7 +1095,7 @@ export function MaterialConfigurator({
 
       return matchesSearch && matchesCategory;
     }),
-    [searchTerm, selectedCategory, sortedCharms]
+    [searchTerm, selectedCategory, pricedCharms]
   );
 
   useEffect(() => {
@@ -1140,16 +1218,16 @@ export function MaterialConfigurator({
     [slots]
   );
   const total = useMemo(
-    () => slots.reduce((sum, slot) => sum + (slot.charm?.price ?? 0), 0),
-    [slots]
+    () => slots.reduce((sum, slot) => sum + readCharmDisplayPrice(slot.charm), 0),
+    [slots, readCharmDisplayPrice]
   );
   const currencyCode = useMemo(
     () => pickCurrencyCode(
       storefrontCurrencyCode,
       slots.find((slot) => slot.charm?.currency_code)?.charm?.currency_code,
-      sortedCharms.find((charm) => charm.currency_code)?.currency_code,
+      pricedCharms.find((charm) => charm.currency_code)?.currency_code,
     ),
-    [storefrontCurrencyCode, slots, sortedCharms]
+    [storefrontCurrencyCode, slots, pricedCharms]
   );
   const displaySubtotal = shopifySubtotalPreview ?? total;
   const displayTotal = shopifyTotalPreview ?? total;
@@ -1180,6 +1258,46 @@ export function MaterialConfigurator({
 
     setCameraFocusSlot(selectedSlot);
   }, [selectedSlot]);
+
+  useEffect(() => {
+    const variantIds = Array.from(new Set(
+      sortedCharms
+        .map((charm) => normalizeVariantId(charm.shopify_variant_id))
+        .filter((variantId): variantId is string => Boolean(variantId))
+    ));
+
+    if (variantIds.length === 0) {
+      setMarketPriceByVariantId({});
+      return;
+    }
+
+    if (typeof window === 'undefined' || window.parent === window) {
+      setMarketPriceByVariantId({});
+      return;
+    }
+
+    let active = true;
+    void requestParentMarketPrices(variantIds).then((result) => {
+      if (!active || !result || !result.ok || !result.prices) {
+        return;
+      }
+
+      const normalized: Record<string, number> = {};
+      Object.entries(result.prices).forEach(([variantId, price]) => {
+        const normalizedVariantId = normalizeVariantId(variantId);
+        const numericPrice = Number(price);
+        if (normalizedVariantId && Number.isFinite(numericPrice)) {
+          normalized[normalizedVariantId] = numericPrice;
+        }
+      });
+
+      setMarketPriceByVariantId(normalized);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [sortedCharms, storefrontCurrencyCode]);
 
   useEffect(() => {
     const previewItems = buildPricingPreviewItems(slots);
@@ -1345,7 +1463,7 @@ export function MaterialConfigurator({
           hasDiscount={hasDiscount}
           currencyCode={currencyCode}
           loading={loading}
-          charms={sortedCharms}
+          charms={pricedCharms}
           initialConfigNotice={initialConfigNotice}
           shareFeedback={shareFeedback}
           shareFeedbackIsError={shareFeedbackIsError}
