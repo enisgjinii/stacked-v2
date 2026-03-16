@@ -115,6 +115,37 @@ interface ParentCartResultMessage {
   warning?: string;
 }
 
+interface ParentStorefrontContextMessage {
+  type: 'stacked:storefront-context';
+  source?: string;
+  currencyCode?: string;
+}
+
+function readMarketCurrencyFromUrl(): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const currencyCode = (params.get('market_currency') ?? '').trim().toUpperCase();
+    return currencyCode || null;
+  } catch {
+    return null;
+  }
+}
+
+function requestStorefrontContextFromParent() {
+  if (typeof window === 'undefined' || window.parent === window) {
+    return;
+  }
+
+  window.parent.postMessage({
+    type: 'stacked:request-storefront-context',
+    source: 'stacked-configurator',
+  }, '*');
+}
+
 function calculateDiscountedTotal(total: number, selectedCount: number): number {
   if (selectedCount < STACK_DISCOUNT_GROUP_SIZE || total <= 0) {
     return total;
@@ -875,6 +906,7 @@ export function MaterialConfigurator({
   const charms = charmsOverride ?? fetchedCharms;
   const sortedCharms = useMemo(() => sortCharmsForDisplay(charms), [charms]);
   const loading = loadingOverride ?? fetchedLoading;
+  const [storefrontCurrencyCode, setStorefrontCurrencyCode] = useState<string | null>(null);
 
   const [state, dispatch] = useReducer(configuratorReducer, undefined, () => ({
     past: [],
@@ -933,6 +965,36 @@ export function MaterialConfigurator({
 
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
+  }, []);
+
+  useEffect(() => {
+    const urlCurrencyCode = readMarketCurrencyFromUrl();
+    if (urlCurrencyCode) {
+      setStorefrontCurrencyCode(urlCurrencyCode);
+    }
+
+    const onStorefrontContext = (event: MessageEvent) => {
+      if (typeof window === 'undefined' || event.source !== window.parent) {
+        return;
+      }
+
+      const data = event.data as ParentStorefrontContextMessage | undefined;
+      if (!data || data.type !== 'stacked:storefront-context') {
+        return;
+      }
+
+      const incomingCurrencyCode = (data.currencyCode ?? '').trim().toUpperCase();
+      if (incomingCurrencyCode) {
+        setStorefrontCurrencyCode(incomingCurrencyCode);
+      }
+    };
+
+    window.addEventListener('message', onStorefrontContext);
+    requestStorefrontContextFromParent();
+
+    return () => {
+      window.removeEventListener('message', onStorefrontContext);
+    };
   }, []);
 
   useEffect(() => {
@@ -1023,10 +1085,11 @@ export function MaterialConfigurator({
   const hasDiscount = discountedTotal < (total - 0.0001);
   const currencyCode = useMemo(
     () => pickCurrencyCode(
+      storefrontCurrencyCode,
       slots.find((slot) => slot.charm?.currency_code)?.charm?.currency_code,
       sortedCharms.find((charm) => charm.currency_code)?.currency_code,
     ),
-    [slots, sortedCharms]
+    [storefrontCurrencyCode, slots, sortedCharms]
   );
 
   const canUndo = state.past.length > 0;

@@ -37,6 +37,20 @@ interface ShopifyProductsPayload {
   products?: ShopifyStoreProduct[];
 }
 
+function readMarketCurrencyFromUrl(): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = (params.get('market_currency') ?? '').trim().toUpperCase();
+    return fromQuery || null;
+  } catch {
+    return null;
+  }
+}
+
 function normalizeLookupKey(value: string | null | undefined) {
   return (value ?? '')
     .trim()
@@ -240,6 +254,8 @@ function toCharm(product: ShopifyStoreProduct, currencyCode?: string): Charm {
 
 export async function fetchCharmsFromShopifyStore(): Promise<Charm[]> {
   const payload = await fetchAllStoreProducts();
+  const storefrontCurrencyCode = readMarketCurrencyFromUrl();
+  const resolvedCurrencyCode = storefrontCurrencyCode || payload.currencyCode;
   const products = Array.isArray(payload.products)
     ? payload.products.filter((product) => !hasConfiguratorHiddenTag(product.tags))
     : [];
@@ -248,7 +264,7 @@ export async function fetchCharmsFromShopifyStore(): Promise<Charm[]> {
   }
 
   const mapped = products
-    .map((product) => toCharm(product, payload.currencyCode))
+    .map((product) => toCharm(product, resolvedCurrencyCode))
     .filter((charm) => hasCharmModel(charm.model_url));
 
   return sortCharmsForDisplay(mapped);
