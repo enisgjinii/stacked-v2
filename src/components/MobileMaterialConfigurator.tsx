@@ -400,7 +400,7 @@ export function MobileMaterialConfigurator({
           direction="row"
           alignItems="center"
           justifyContent="space-between"
-          sx={{ px: 1.25, pt: 0.45, pb: 0.35, flexShrink: 0, overflow: 'visible' }}
+          sx={{ px: 1.25, pt: 0.9, pb: 0.45, flexShrink: 0, overflow: 'visible' }}
         >
           <Stack direction="row" alignItems="center" spacing={0.9} sx={{ minWidth: 0 }}>
             <Box
@@ -408,25 +408,15 @@ export function MobileMaterialConfigurator({
               src="/images/logo.png"
               alt="STACKED"
               sx={{
-                width: 92,
-                height: 'auto',
+                width: 104,
+                maxWidth: '100%',
+                height: 38,
                 objectFit: 'contain',
                 display: 'block',
                 flexShrink: 0,
+                objectPosition: 'center',
               }}
             />
-            <Box
-              sx={{
-                px: 0.7,
-                py: 0.2,
-                borderRadius: '999px',
-                bgcolor: '#e6e6e6',
-              }}
-            >
-              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.65rem', textTransform: 'uppercase', letterSpacing: 0.8, color: '#4a4a4a' }}>
-                {selectedCount}/6
-              </Typography>
-            </Box>
           </Stack>
 
           <Stack direction="row" alignItems="center" spacing={0.65} sx={{ minWidth: 0 }}>
