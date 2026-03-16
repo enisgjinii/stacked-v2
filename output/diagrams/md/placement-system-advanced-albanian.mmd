@@ -1,0 +1,84 @@
+flowchart TB
+  classDef hyrje fill:#e8f1ff,stroke:#2459b8,stroke-width:1.4px,color:#10233f
+  classDef proces fill:#edf8ef,stroke:#2b8a3e,stroke-width:1.4px,color:#16321f
+  classDef gjeometri fill:#fff4e6,stroke:#e67700,stroke-width:1.4px,color:#4a2c06
+  classDef runtime fill:#f3f0ff,stroke:#5f3dc4,stroke-width:1.4px,color:#23134a
+  classDef dalje fill:#e6fcf5,stroke:#0b7285,stroke-width:1.4px,color:#0d2f35
+  classDef shenim fill:#fff9db,stroke:#f08c00,stroke-width:1.2px,color:#4a3600,stroke-dasharray: 4 3
+  classDef rrezik fill:#ffe3e3,stroke:#c92a2a,stroke-width:1.4px,color:#4a1212
+
+  U1[UI zgjedh charm-in]:::hyrje
+  U2[UI zgjedh slotin nje deri ne gjashte]:::hyrje
+  U3[slots state perditesohet]:::hyrje
+
+  subgraph S1[Te dhenat e vendosjes ne slot]
+    S1A[Lexo tabelen statike te sloteve]:::proces
+    S1B[pozicioni i slotit]:::proces
+    S1C[normal offset i slotit]:::proces
+    S1D[slot tilt degrees sipas indeksit]:::proces
+    S1E[slot surface quaternion]:::gjeometri
+  end
+
+  subgraph S2[Pergatitja e modelit]
+    S2A[Klono GLB scene e ngarkuar]:::proces
+    S2B[Traverse meshes]:::proces
+    S2C[Gjej mount rail exact ose kandidat]:::gjeometri
+    S2D[Nderto content bounds nga meshes jo rail]:::gjeometri
+    S2E[Zgjidh mount center dhe mount size]:::gjeometri
+    S2F[Llogarit principal basis vetem nga gjeometria e rail-it]:::gjeometri
+    S2G[Fallback basis kur rail mungon]:::gjeometri
+    S2H[Llogarit scale ne target mount width]:::proces
+    S2I[Llogarit offset qe mount center te bjere ne origin te slotit]:::proces
+  end
+
+  subgraph S3[Stack i rrotullimit]
+    S3A[Q mount normalize nga mount basis ne world basis]:::gjeometri
+    S3B[Q slot tilt nga slot tilt degrees rreth X lokal]:::gjeometri
+    S3C[Q local final eshte Q mount normalize here Q slot tilt]:::gjeometri
+    S3D[Q world final eshte slot surface quaternion here Q local final]:::gjeometri
+  end
+
+  subgraph S4[Runtime dhe render]
+    S4A[Apliko animim hyrje pergjate normalit te slotit]:::runtime
+    S4B[Apliko pozicionin dhe rrotullimin final]:::runtime
+    S4C[Rendero mesh-in e charm-it]:::dalje
+    S4D[Collider i klikueshem perditeson slotin aktiv]:::runtime
+  end
+
+  subgraph S5[Rregullat]
+    S5A[Kalibrohen vetem gjashte vlera slot tilt]:::shenim
+    S5B[Te gjithe charms ne te njejtin slot marrin te njejtin tilt]:::shenim
+    S5C[Ndalohet per charm runtime tilt override]:::rrezik
+  end
+
+  U1 --> U3
+  U2 --> U3
+
+  U3 --> S1A
+  S1A --> S1B
+  S1A --> S1C
+  S1A --> S1D
+  S1A --> S1E
+
+  U3 --> S2A
+  S2A --> S2B --> S2C --> S2D --> S2E
+  S2E --> S2F
+  S2E --> S2G
+  S2F --> S2H
+  S2G --> S2H
+  S2H --> S2I
+
+  S2F --> S3A
+  S2G --> S3A
+  S1D --> S3B
+  S3A --> S3C
+  S3B --> S3C
+  S1E --> S3D
+  S3C --> S3D
+
+  S3D --> S4A --> S4B --> S4C
+  S4B --> S4D
+
+  S1D --> S5A --> S5B
+  S5C -. guardrail .-> S5B
+  S4C -. konfirmon .-> S5C

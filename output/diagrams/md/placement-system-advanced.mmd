@@ -1,0 +1,84 @@
+flowchart TB
+  classDef input fill:#e8f1ff,stroke:#2459b8,stroke-width:1.4px,color:#10233f
+  classDef compute fill:#edf8ef,stroke:#2b8a3e,stroke-width:1.4px,color:#16321f
+  classDef geom fill:#fff4e6,stroke:#e67700,stroke-width:1.4px,color:#4a2c06
+  classDef runtime fill:#f3f0ff,stroke:#5f3dc4,stroke-width:1.4px,color:#23134a
+  classDef out fill:#e6fcf5,stroke:#0b7285,stroke-width:1.4px,color:#0d2f35
+  classDef note fill:#fff9db,stroke:#f08c00,stroke-width:1.2px,color:#4a3600,stroke-dasharray: 4 3
+  classDef risk fill:#ffe3e3,stroke:#c92a2a,stroke-width:1.4px,color:#4a1212
+
+  U1[UI picks charm]:::input
+  U2[UI picks slot one to six]:::input
+  U3[slots state updates]:::input
+
+  subgraph S1[Slot placement data]
+    S1A[Read static slot table]:::compute
+    S1B[slot position]:::compute
+    S1C[slot normal offset]:::compute
+    S1D[slot tilt degrees by index]:::compute
+    S1E[slot surface quaternion]:::geom
+  end
+
+  subgraph S2[Model preparation]
+    S2A[Clone loaded GLB scene]:::compute
+    S2B[Traverse meshes]:::compute
+    S2C[Detect mount rail exact or candidate]:::geom
+    S2D[Build content bounds from non rail meshes]:::geom
+    S2E[Resolve mount center and mount size]:::geom
+    S2F[Compute principal basis from rail geometry only]:::geom
+    S2G[Fallback basis when rail missing]:::geom
+    S2H[Compute scale to target mount width]:::compute
+    S2I[Compute offset so mount center lands on slot origin]:::compute
+  end
+
+  subgraph S3[Rotation stack]
+    S3A[Q mount normalize from mount basis to world basis]:::geom
+    S3B[Q slot tilt from slot tilt degrees around local X]:::geom
+    S3C[Q local final equals Q mount normalize times Q slot tilt]:::geom
+    S3D[Q world final equals slot surface quaternion times Q local final]:::geom
+  end
+
+  subgraph S4[Runtime and render]
+    S4A[Apply intro travel animation along slot normal]:::runtime
+    S4B[Apply final position and rotation]:::runtime
+    S4C[Render charm mesh]:::out
+    S4D[Clickable collider updates selected slot]:::runtime
+  end
+
+  subgraph S5[Rules]
+    S5A[Only six slot tilt values are calibrated]:::note
+    S5B[All charms in same slot share same runtime tilt]:::note
+    S5C[No per charm runtime tilt override]:::risk
+  end
+
+  U1 --> U3
+  U2 --> U3
+
+  U3 --> S1A
+  S1A --> S1B
+  S1A --> S1C
+  S1A --> S1D
+  S1A --> S1E
+
+  U3 --> S2A
+  S2A --> S2B --> S2C --> S2D --> S2E
+  S2E --> S2F
+  S2E --> S2G
+  S2F --> S2H
+  S2G --> S2H
+  S2H --> S2I
+
+  S2F --> S3A
+  S2G --> S3A
+  S1D --> S3B
+  S3A --> S3C
+  S3B --> S3C
+  S1E --> S3D
+  S3C --> S3D
+
+  S3D --> S4A --> S4B --> S4C
+  S4B --> S4D
+
+  S1D --> S5A --> S5B
+  S5C -. guardrail .-> S5B
+  S4C -. confirms .-> S5C
