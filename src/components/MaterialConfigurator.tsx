@@ -1528,7 +1528,7 @@ export function MaterialConfigurator({
             transition: 'grid-template-columns 0.4s ease',
           }}
         >
-          <Box sx={{ display: 'flex', flexDirection: 'column', p: { xs: 1.5, sm: 1.75, md: 1.4, lg: 1.7 }, bgcolor: '#f2f2f2', minHeight: 0, height: { md: '100%' }, overflowY: { md: 'auto' }, overflowX: 'hidden', alignItems: 'stretch' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', p: { xs: 1.5, sm: 1.75, md: 1.4, lg: 1.7 }, bgcolor: '#f2f2f2', minHeight: 0, height: { md: '100%' }, overflowY: 'hidden', overflowX: 'hidden', alignItems: 'stretch' }}>
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
               alignItems={{ xs: 'stretch', sm: 'flex-start' }}
@@ -1611,7 +1611,7 @@ export function MaterialConfigurator({
             <motion.div
               layout
               transition={SPRING}
-              style={{ borderRadius: 16, overflow: 'visible', flex: !isMobile && isFullView ? 1 : undefined, width: '100%' }}
+              style={{ borderRadius: 16, overflow: 'visible', flex: !isMobile ? 1 : undefined, minHeight: !isMobile ? 0 : undefined, width: '100%' }}
             >
               <Box
                 sx={{
@@ -1620,7 +1620,7 @@ export function MaterialConfigurator({
                   height: {
                     xs: 410,
                     sm: 440,
-                    md: isFullView ? 'calc(100dvh - 180px)' : 'clamp(300px, 34vw, 440px)',
+                    md: '100%',
                   },
                   minHeight: { xs: 280, sm: 340, md: isFullView ? 260 : 300 },
                   maxHeight: { xs: 410, sm: 440, md: 'none' },
