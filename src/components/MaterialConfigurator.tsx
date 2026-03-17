@@ -138,6 +138,7 @@ interface ParentPricingPreviewResultMessage {
   subtotal?: number;
   total?: number;
   hasDiscount?: boolean;
+  has_discount?: boolean;
   error?: string;
 }
 
@@ -1338,7 +1339,7 @@ export function MaterialConfigurator({
 
         const subtotal = Number(result.subtotal);
         const totalValue = Number(result.total);
-        const hasDiscountValue = Boolean(result.hasDiscount);
+        const hasDiscountValue = Boolean(result.hasDiscount ?? result.has_discount);
 
         if (!Number.isFinite(subtotal) || !Number.isFinite(totalValue)) {
           return;
