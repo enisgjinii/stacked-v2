@@ -335,7 +335,7 @@ function ConfiguratorModel({
     const size = box.getSize(new Vector3());
     const center = box.getCenter(new Vector3());
     const maxDimension = Math.max(size.x, size.y, size.z) || 1;
-    const fitScale = 2.6 / maxDimension;
+    const fitScale = 2.4 / maxDimension;
 
     return {
       model: cloned,
