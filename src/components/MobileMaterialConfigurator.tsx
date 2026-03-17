@@ -58,6 +58,8 @@ interface MobileMaterialConfiguratorProps {
   discountSubtotal?: number;
   discountedTotal?: number;
   hasDiscount?: boolean;
+  discountSavings?: string | null;
+  discountLabels?: string[];
   currencyCode?: string | null;
   loading: boolean;
   charms: Charm[];
@@ -254,6 +256,8 @@ export function MobileMaterialConfigurator({
   discountSubtotal,
   discountedTotal,
   hasDiscount = false,
+  discountSavings,
+  discountLabels = [],
   currencyCode,
   loading,
   charms,
@@ -882,6 +886,24 @@ export function MobileMaterialConfigurator({
                 {selectedCount === 0 ? 'No charms' : `${selectedCount} charm${selectedCount === 1 ? '' : 's'}`}
               </Typography>
             </Stack>
+            {hasDiscount && discountSavings ? (
+              <Box
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  mt: 0.35,
+                  px: 0.65,
+                  py: 0.15,
+                  borderRadius: '4px',
+                  bgcolor: 'rgba(76,175,80,0.15)',
+                  border: '1px solid rgba(76,175,80,0.28)',
+                }}
+              >
+                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.58rem', color: '#81c784', letterSpacing: 0.3, lineHeight: 1.4 }}>
+                  {'Save '}{formatMoney(Number(discountSavings), currencyCode, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}{discountLabels.length > 0 ? ` · ${discountLabels[0]}` : ''}
+                </Typography>
+              </Box>
+            ) : null}
             {cartError ? (
               <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.65rem', color: '#ffb4a7', mt: 0.3 }}>
                 {cartError}

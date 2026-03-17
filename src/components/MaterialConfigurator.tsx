@@ -139,6 +139,8 @@ interface ParentPricingPreviewResultMessage {
   total?: number;
   hasDiscount?: boolean;
   has_discount?: boolean;
+  savings?: string;
+  discountLabels?: string[];
   error?: string;
 }
 
@@ -1056,6 +1058,8 @@ export function MaterialConfigurator({
   const [shopifySubtotalPreview, setShopifySubtotalPreview] = useState<number | null>(null);
   const [shopifyTotalPreview, setShopifyTotalPreview] = useState<number | null>(null);
   const [shopifyHasDiscountPreview, setShopifyHasDiscountPreview] = useState(false);
+  const [shopifyDiscountSavings, setShopifyDiscountSavings] = useState<string | null>(null);
+  const [shopifyDiscountLabels, setShopifyDiscountLabels] = useState<string[]>([]);
   const [marketPriceByVariantId, setMarketPriceByVariantId] = useState<Record<string, number>>({});
 
   const slots = state.present.slots;
@@ -1320,6 +1324,8 @@ export function MaterialConfigurator({
       setShopifySubtotalPreview(null);
       setShopifyTotalPreview(null);
       setShopifyHasDiscountPreview(false);
+      setShopifyDiscountSavings(null);
+      setShopifyDiscountLabels([]);
       return;
     }
 
@@ -1327,6 +1333,8 @@ export function MaterialConfigurator({
       setShopifySubtotalPreview(null);
       setShopifyTotalPreview(null);
       setShopifyHasDiscountPreview(false);
+      setShopifyDiscountSavings(null);
+      setShopifyDiscountLabels([]);
       return;
     }
 
@@ -1348,6 +1356,8 @@ export function MaterialConfigurator({
         setShopifySubtotalPreview(subtotal);
         setShopifyTotalPreview(totalValue);
         setShopifyHasDiscountPreview(hasDiscountValue);
+        setShopifyDiscountSavings(hasDiscountValue ? (result.savings ?? null) : null);
+        setShopifyDiscountLabels(hasDiscountValue ? (result.discountLabels ?? []) : []);
       });
     }, 250);
 
@@ -1475,6 +1485,8 @@ export function MaterialConfigurator({
           discountSubtotal={displaySubtotal}
           discountedTotal={displayTotal}
           hasDiscount={hasDiscount}
+          discountSavings={shopifyDiscountSavings}
+          discountLabels={shopifyDiscountLabels}
           currencyCode={currencyCode}
           loading={loading}
           charms={pricedCharms}
@@ -2025,6 +2037,32 @@ export function MaterialConfigurator({
                           {formatMoney(displayTotal, currencyCode)}
                         </Typography>
                       </Stack>
+                      {hasDiscount && shopifyDiscountSavings ? (
+                        <Box
+                          sx={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            mt: 0.45,
+                            px: 0.75,
+                            py: 0.2,
+                            borderRadius: '5px',
+                            bgcolor: '#e8f5e9',
+                            border: '1px solid #c8e6c9',
+                          }}
+                        >
+                          <Typography
+                            sx={{
+                              fontFamily: '"SpaceMono", monospace',
+                              fontSize: '0.6rem',
+                              color: '#2e7d32',
+                              letterSpacing: 0.3,
+                              lineHeight: 1.4,
+                            }}
+                          >
+                            {'Save '}{formatMoney(Number(shopifyDiscountSavings), currencyCode, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}{shopifyDiscountLabels.length > 0 ? ` · ${shopifyDiscountLabels[0]}` : ''}
+                          </Typography>
+                        </Box>
+                      ) : null}
                     </motion.div>
                     <Typography
                       sx={{
