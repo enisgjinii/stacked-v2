@@ -284,7 +284,7 @@ export function MobileMaterialConfigurator({
   onToggleFullView,
   onAddAllToCart,
 }: MobileMaterialConfiguratorProps) {
-  const showViewerControls = false;
+  const showViewerControls = true;
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [slotsExpanded, setSlotsExpanded] = useState(true);
@@ -911,32 +911,32 @@ export function MobileMaterialConfigurator({
             ) : null}
           </Box>
 
-          <Button
-            onClick={onAddAllToCart}
-            disabled={selectedCount === 0 || isSubmittingCart}
-            sx={{
-              minWidth: 120,
-              minHeight: 42,
-              px: 2,
-              borderRadius: '10px',
-              bgcolor: '#efefef',
-              color: '#1f1f1f',
-              fontFamily: '"SpaceMono", monospace',
-              fontSize: '0.75rem',
-              fontWeight: 600,
-              '&:hover': { bgcolor: '#ffffff' },
-              '&.Mui-disabled': {
-                bgcolor: 'rgba(255,255,255,0.16)',
-                color: 'rgba(255,255,255,0.38)',
-              },
-            }}
-          >
-            {selectedCount === 0
-              ? 'Select charms'
-              : isSubmittingCart
-                ? 'Adding...'
-                : 'Add to cart'}
-          </Button>
+            <Button
+              onClick={onAddAllToCart}
+              disabled={selectedCount === 0 || isSubmittingCart}
+              sx={{
+                minWidth: 120,
+                minHeight: 42,
+                px: 2,
+                borderRadius: '10px',
+                bgcolor: '#efefef',
+                color: '#1f1f1f',
+                fontFamily: '"SpaceMono", monospace',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                '&:hover': { bgcolor: '#ffffff' },
+                '&.Mui-disabled': {
+                  bgcolor: 'rgba(255,255,255,0.16)',
+                  color: 'rgba(255,255,255,0.38)',
+                },
+              }}
+            >
+              {selectedCount === 0
+                ? 'Select charms'
+                : isSubmittingCart
+                  ? 'Adding...'
+                  : 'Add to cart'}
+            </Button>
         </Stack>
       </Paper>
 
