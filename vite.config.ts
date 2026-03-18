@@ -70,6 +70,43 @@ interface AdminProductsResponse {
   };
 }
 
+interface AdminAutomaticDiscountNode {
+  title?: string;
+  status?: string;
+  startsAt?: string;
+  endsAt?: string | null;
+  minimumRequirement?: {
+    __typename?: string;
+    greaterThanOrEqualToQuantity?: string | number | null;
+  } | null;
+  customerGets?: {
+    value?: {
+      __typename?: string;
+      percentage?: number | null;
+      amount?: {
+        amount?: string | number | null;
+      } | null;
+    } | null;
+    items?: {
+      __typename?: string;
+      allItems?: boolean | null;
+    } | null;
+  } | null;
+}
+
+interface AdminDiscountsResponse {
+  errors?: Array<Record<string, unknown>>;
+  data?: {
+    automaticDiscountNodes?: {
+      edges?: Array<{
+        node?: {
+          automaticDiscount?: AdminAutomaticDiscountNode | null;
+        };
+      }>;
+    };
+  };
+}
+
 const PRODUCTS_QUERY = `#graphql
   query ProductsPage($first: Int!, $after: String) {
     shop {
@@ -160,6 +197,51 @@ const TAGS_REMOVE_MUTATION = `#graphql
       userErrors {
         field
         message
+      }
+    }
+  }
+`;
+
+const AUTOMATIC_DISCOUNTS_QUERY = `#graphql
+  query AutomaticDiscountsPreview($first: Int!) {
+    automaticDiscountNodes(first: $first) {
+      edges {
+        node {
+          automaticDiscount {
+            __typename
+            ... on DiscountAutomaticBasic {
+              title
+              status
+              startsAt
+              endsAt
+              minimumRequirement {
+                __typename
+                ... on DiscountMinimumQuantity {
+                  greaterThanOrEqualToQuantity
+                }
+              }
+              customerGets {
+                value {
+                  __typename
+                  ... on DiscountPercentage {
+                    percentage
+                  }
+                  ... on DiscountAmount {
+                    amount {
+                      amount
+                    }
+                  }
+                }
+                items {
+                  __typename
+                  ... on AllDiscountItems {
+                    allItems
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }
@@ -343,6 +425,109 @@ async function updateAdminProductVisibility(
   return Array.isArray(result?.node?.tags) ? result.node.tags : [];
 }
 
+function isAutomaticDiscountActive(discount: AdminAutomaticDiscountNode) {
+  if ((discount.status ?? '').toUpperCase() !== 'ACTIVE') {
+    return false;
+  }
+
+  const now = Date.now();
+  const startsAt = discount.startsAt ? Date.parse(discount.startsAt) : Number.NaN;
+  const endsAt = discount.endsAt ? Date.parse(discount.endsAt) : Number.NaN;
+
+  if (Number.isFinite(startsAt) && startsAt > now) {
+    return false;
+  }
+
+  if (Number.isFinite(endsAt) && endsAt <= now) {
+    return false;
+  }
+
+  return true;
+}
+
+function toPreviewDiscountRule(discount: AdminAutomaticDiscountNode) {
+  if (!isAutomaticDiscountActive(discount)) {
+    return null;
+  }
+
+  if (discount.minimumRequirement?.__typename !== 'DiscountMinimumQuantity') {
+    return null;
+  }
+
+  if (discount.customerGets?.items?.__typename !== 'AllDiscountItems' || discount.customerGets.items.allItems !== true) {
+    return null;
+  }
+
+  const minimumQuantity = Number(discount.minimumRequirement.greaterThanOrEqualToQuantity);
+  if (!Number.isFinite(minimumQuantity) || minimumQuantity <= 0) {
+    return null;
+  }
+
+  const value = discount.customerGets.value;
+  if (value?.__typename === 'DiscountPercentage') {
+    const percentage = Number(value.percentage);
+    if (!Number.isFinite(percentage) || percentage <= 0) {
+      return null;
+    }
+
+    return {
+      minimumQuantity: Math.floor(minimumQuantity),
+      type: 'percentage' as const,
+      value: percentage,
+      label: discount.title?.trim() || undefined,
+    };
+  }
+
+  if (value?.__typename === 'DiscountAmount') {
+    const amount = Number(value.amount?.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return null;
+    }
+
+    return {
+      minimumQuantity: Math.floor(minimumQuantity),
+      type: 'fixed' as const,
+      value: amount,
+      label: discount.title?.trim() || undefined,
+    };
+  }
+
+  return null;
+}
+
+async function fetchAdminDiscountRules(shop: string, accessToken: string) {
+  const response = await fetch(`https://${shop}.myshopify.com/admin/api/${SHOPIFY_API_VERSION}/graphql.json`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Shopify-Access-Token': accessToken,
+    },
+    body: JSON.stringify({
+      query: AUTOMATIC_DISCOUNTS_QUERY,
+      variables: {
+        first: 100,
+      },
+    }),
+  });
+
+  const payload = (await response.json().catch(() => null)) as AdminDiscountsResponse | null;
+
+  if (!response.ok) {
+    throw new Error(`Shopify discounts GraphQL failed (${response.status}): ${JSON.stringify(payload)}`);
+  }
+
+  if (payload?.errors?.length) {
+    throw new Error(payload.errors.map((error) => String((error as { message?: string }).message ?? '')).filter(Boolean).join(' ') || 'Shopify discounts GraphQL returned errors.');
+  }
+
+  return (payload?.data?.automaticDiscountNodes?.edges ?? [])
+    .map((edge) => edge.node?.automaticDiscount ?? null)
+    .filter((discount): discount is AdminAutomaticDiscountNode => Boolean(discount))
+    .map(toPreviewDiscountRule)
+    .filter((rule): rule is NonNullable<ReturnType<typeof toPreviewDiscountRule>> => Boolean(rule))
+    .sort((left, right) => right.minimumQuantity - left.minimumQuantity);
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -382,6 +567,35 @@ export default defineConfig(({ mode }) => {
               res.setHeader('Content-Type', 'application/json');
               res.end(JSON.stringify({
                 error: error instanceof Error ? error.message : 'Failed to fetch Shopify products.',
+              }));
+            }
+          });
+
+          server.middlewares.use('/api/shopify/discounts', async (_req, res) => {
+            try {
+              if (!shop) {
+                res.statusCode = 500;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ error: 'Missing SHOPIFY_SHOP.' }));
+                return;
+              }
+
+              const accessToken = await getShopifyAdminAccessToken({
+                shop,
+                clientId,
+                clientSecret,
+                staticToken: adminAccessToken,
+              });
+              const rules = await fetchAdminDiscountRules(shop, accessToken);
+
+              res.statusCode = 200;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify({ ok: true, rules }));
+            } catch (error) {
+              res.statusCode = 500;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify({
+                error: error instanceof Error ? error.message : 'Failed to fetch Shopify discounts.',
               }));
             }
           });

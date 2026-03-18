@@ -56,7 +56,7 @@ interface AutomaticDiscountNode {
 
 const AUTOMATIC_DISCOUNTS_QUERY = `#graphql
   query AutomaticDiscountsPreview($first: Int!) {
-    automaticDiscountNodes(first: $first, query: "status:active") {
+    automaticDiscountNodes(first: $first) {
       edges {
         node {
           automaticDiscount {

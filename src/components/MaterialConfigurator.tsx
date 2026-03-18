@@ -1336,7 +1336,7 @@ export function MaterialConfigurator({
     }
 
     if (discountRulesError) {
-      return 'Shopify discounts could not be loaded right now.';
+      return discountRulesError;
     }
 
     if (selectedCount > 0 && fetchedDiscountRules.length === 0 && !hasDiscount) {
