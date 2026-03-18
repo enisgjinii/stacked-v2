@@ -20,11 +20,62 @@ try {
   // Not required if env vars are set directly
 }
 
-const SHOP_RAW = process.env.SHOPIFY_SHOP || envJson.SHOPIFY_SHOP_DOMAIN || '';
-const CLIENT_ID = process.env.SHOPIFY_CLIENT_ID || envJson.SHOPIFY_CLIENT_ID || '';
-const CLIENT_SECRET = process.env.SHOPIFY_CLIENT_SECRET || envJson.SHOPIFY_CLIENT_SECRET || '';
-const STATIC_TOKEN = process.env.SHOPIFY_ADMIN_ACCESS_TOKEN || envJson.SHOPIFY_ADMIN_ACCESS_TOKEN || '';
-const API_VERSION = process.env.SHOPIFY_ADMIN_API_VERSION || '2025-01';
+// ── Load .env credentials (same convention used by the app/dev server) ─────
+function parseDotEnv(raw = '') {
+  const parsed = {};
+
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+
+    const separatorIndex = trimmed.indexOf('=');
+    if (separatorIndex <= 0) continue;
+
+    const key = trimmed.slice(0, separatorIndex).trim();
+    let value = trimmed.slice(separatorIndex + 1).trim();
+
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    }
+
+    parsed[key] = value;
+  }
+
+  return parsed;
+}
+
+let dotEnv = {};
+try {
+  const raw = await readFile(resolve(ROOT, '.env'), 'utf8');
+  dotEnv = parseDotEnv(raw);
+} catch {
+  // Optional: scripts can still rely on process.env or env.json
+}
+
+function readSetting(key) {
+  const fromProcess = process.env[key];
+  if (typeof fromProcess === 'string' && fromProcess.trim()) {
+    return fromProcess.trim();
+  }
+
+  const fromDotEnv = dotEnv[key];
+  if (typeof fromDotEnv === 'string' && fromDotEnv.trim()) {
+    return fromDotEnv.trim();
+  }
+
+  const fromEnvJson = envJson[key];
+  if (typeof fromEnvJson === 'string' && fromEnvJson.trim()) {
+    return fromEnvJson.trim();
+  }
+
+  return '';
+}
+
+const SHOP_RAW = readSetting('SHOPIFY_SHOP') || readSetting('SHOPIFY_SHOP_DOMAIN') || '';
+const CLIENT_ID = readSetting('SHOPIFY_CLIENT_ID');
+const CLIENT_SECRET = readSetting('SHOPIFY_CLIENT_SECRET');
+const STATIC_TOKEN = readSetting('SHOPIFY_ADMIN_ACCESS_TOKEN');
+const API_VERSION = readSetting('SHOPIFY_ADMIN_API_VERSION') || '2025-01';
 
 function normalizeShop(value) {
   if (!value) return '';
@@ -46,22 +97,37 @@ if (!STATIC_TOKEN && (!CLIENT_ID || !CLIENT_SECRET)) {
 
 // ── Token ─────────────────────────────────────────────────────────────────
 async function getToken() {
-  if (STATIC_TOKEN) return STATIC_TOKEN;
+  if (CLIENT_ID && CLIENT_SECRET) {
+    try {
+      const res = await fetch(`https://${SHOP}.myshopify.com/admin/oauth/access_token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'client_credentials', client_id: CLIENT_ID, client_secret: CLIENT_SECRET }),
+      });
 
-  const res = await fetch(`https://${SHOP}.myshopify.com/admin/oauth/access_token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: CLIENT_ID, client_secret: CLIENT_SECRET }),
-  });
+      if (!res.ok) {
+        const body = await res.text();
+        throw new Error(`Token request failed (${res.status}): ${body}`);
+      }
 
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`Token request failed (${res.status}): ${body}`);
+      const payload = await res.json();
+      if (!payload?.access_token) throw new Error('access_token missing from response');
+      return payload.access_token;
+    } catch (error) {
+      if (STATIC_TOKEN) {
+        console.warn('Client-credentials token request failed; falling back to SHOPIFY_ADMIN_ACCESS_TOKEN.', error);
+        return STATIC_TOKEN;
+      }
+
+      throw error;
+    }
   }
 
-  const payload = await res.json();
-  if (!payload?.access_token) throw new Error('access_token missing from response');
-  return payload.access_token;
+  if (STATIC_TOKEN) {
+    return STATIC_TOKEN;
+  }
+
+  throw new Error('No usable Shopify token source found. Provide SHOPIFY_CLIENT_ID + SHOPIFY_CLIENT_SECRET, or SHOPIFY_ADMIN_ACCESS_TOKEN.');
 }
 
 // ── GraphQL helper ────────────────────────────────────────────────────────
@@ -99,7 +165,6 @@ const AUTOMATIC_DISCOUNTS_QUERY = `#graphql
               endsAt
               minimumRequirement {
                 ... on DiscountMinimumQuantity { greaterThanOrEqualToQuantity }
-                ... on DiscountMinimumSubtotal { greaterThanOrEqualToSubtotal }
               }
               customerGets {
                 value {
@@ -176,10 +241,9 @@ const CODE_DISCOUNTS_QUERY = `#graphql
               status
               startsAt
               endsAt
-              codes(first: 5) { edges { node { code usageCount } } }
+              codes(first: 5) { edges { node { code } } }
               minimumRequirement {
                 ... on DiscountMinimumQuantity { greaterThanOrEqualToQuantity }
-                ... on DiscountMinimumSubtotal { greaterThanOrEqualToSubtotal }
               }
               customerGets {
                 value {
@@ -197,14 +261,14 @@ const CODE_DISCOUNTS_QUERY = `#graphql
               status
               startsAt
               endsAt
-              codes(first: 5) { edges { node { code usageCount } } }
+              codes(first: 5) { edges { node { code } } }
             }
             ... on DiscountCodeFreeShipping {
               title
               status
               startsAt
               endsAt
-              codes(first: 5) { edges { node { code usageCount } } }
+              codes(first: 5) { edges { node { code } } }
             }
           }
         }
@@ -223,6 +287,16 @@ async function paginateAll(token, query, dataPath) {
     page++;
     console.log(`  Fetching page ${page}${after ? ' (cursor: ' + after + ')' : ''}...`);
     const res = await graphql(token, query, { first: 50, after });
+
+    if (Array.isArray(res?.errors) && res.errors.length > 0) {
+      const message = res.errors
+        .map((error) => error?.message)
+        .filter((value) => typeof value === 'string' && value.trim().length > 0)
+        .join(' | ');
+
+      throw new Error(message || `GraphQL returned ${res.errors.length} error(s).`);
+    }
+
     const collection = dataPath.split('.').reduce((o, k) => o?.[k], res?.data);
     if (!collection) {
       console.warn('  Unexpected response shape:', JSON.stringify(res).slice(0, 400));

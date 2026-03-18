@@ -36,6 +36,19 @@ interface AutomaticDiscountsResponse {
   };
 }
 
+function hasReadDiscountsScopeError(errors: Array<Record<string, unknown>> | undefined) {
+  if (!Array.isArray(errors) || errors.length === 0) {
+    return false;
+  }
+
+  const text = errors
+    .map((error) => String((error as { message?: unknown }).message ?? ''))
+    .join(' | ')
+    .toLowerCase();
+
+  return text.includes('access denied') && text.includes('read_discounts');
+}
+
 interface QuantityDiscountRule {
   minimumQuantity: number;
   type: 'percentage' | 'fixed';
@@ -218,26 +231,53 @@ export default async function handler(request: VercelRequest, response: VercelRe
       return;
     }
 
+    const clientId = readEnv('SHOPIFY_CLIENT_ID');
+    const clientSecret = readEnv('SHOPIFY_CLIENT_SECRET');
+    const staticToken = readEnv('SHOPIFY_ADMIN_ACCESS_TOKEN');
+
     const accessToken = await getShopifyAdminAccessToken({
       shop,
-      clientId: readEnv('SHOPIFY_CLIENT_ID'),
-      clientSecret: readEnv('SHOPIFY_CLIENT_SECRET'),
-      staticToken: readEnv('SHOPIFY_ADMIN_ACCESS_TOKEN'),
+      clientId,
+      clientSecret,
+      staticToken,
     });
 
-    const shopifyResponse = await fetch(`https://${shop}.myshopify.com/admin/api/${SHOPIFY_API_VERSION}/graphql.json`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Shopify-Access-Token': accessToken,
-      },
-      body: JSON.stringify({
-        query: AUTOMATIC_DISCOUNTS_QUERY,
-        variables: { first: 100 },
-      }),
-    });
+    async function runDiscountQuery(token: string) {
+      const shopifyResponse = await fetch(`https://${shop}.myshopify.com/admin/api/${SHOPIFY_API_VERSION}/graphql.json`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Shopify-Access-Token': token,
+        },
+        body: JSON.stringify({
+          query: AUTOMATIC_DISCOUNTS_QUERY,
+          variables: { first: 100 },
+        }),
+      });
 
-    const payload = (await shopifyResponse.json().catch(() => null)) as AutomaticDiscountsResponse | null;
+      const payload = (await shopifyResponse.json().catch(() => null)) as AutomaticDiscountsResponse | null;
+      return { shopifyResponse, payload };
+    }
+
+    let { shopifyResponse, payload } = await runDiscountQuery(accessToken);
+
+    if (
+      payload?.errors?.length
+      && hasReadDiscountsScopeError(payload.errors)
+      && Boolean(clientId?.trim() && clientSecret?.trim())
+    ) {
+      const refreshedToken = await getShopifyAdminAccessToken({
+        shop,
+        clientId,
+        clientSecret,
+        staticToken,
+        forceRefresh: true,
+      });
+
+      if (refreshedToken !== accessToken) {
+        ({ shopifyResponse, payload } = await runDiscountQuery(refreshedToken));
+      }
+    }
 
     if (!shopifyResponse.ok) {
       response.status(shopifyResponse.status).json({

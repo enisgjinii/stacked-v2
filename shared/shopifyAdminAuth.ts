@@ -8,6 +8,7 @@ interface GetAccessTokenOptions {
   clientId?: string;
   clientSecret?: string;
   staticToken?: string;
+  forceRefresh?: boolean;
 }
 
 interface CachedToken {
@@ -83,15 +84,17 @@ async function fetchFreshAccessToken(shop: string, clientId: string, clientSecre
 }
 
 export async function getShopifyAdminAccessToken(options: GetAccessTokenOptions) {
-  const { shop, clientId, clientSecret, staticToken } = options;
+  const { shop, clientId, clientSecret, staticToken, forceRefresh } = options;
   const trimmedStaticToken = staticToken?.trim();
 
   if (clientId?.trim() && clientSecret?.trim()) {
     const trimmedClientId = clientId.trim();
     const trimmedClientSecret = clientSecret.trim();
-    const cached = readCachedToken(shop, trimmedClientId);
-    if (cached) {
-      return cached;
+    if (!forceRefresh) {
+      const cached = readCachedToken(shop, trimmedClientId);
+      if (cached) {
+        return cached;
+      }
     }
 
     try {

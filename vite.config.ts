@@ -107,6 +107,19 @@ interface AdminDiscountsResponse {
   };
 }
 
+function hasReadDiscountsScopeError(errors: Array<Record<string, unknown>> | undefined) {
+  if (!Array.isArray(errors) || errors.length === 0) {
+    return false;
+  }
+
+  const text = errors
+    .map((error) => String((error as { message?: unknown }).message ?? ''))
+    .join(' | ')
+    .toLowerCase();
+
+  return text.includes('access denied') && text.includes('read_discounts');
+}
+
 const PRODUCTS_QUERY = `#graphql
   query ProductsPage($first: Int!, $after: String) {
     shop {
@@ -247,6 +260,16 @@ const AUTOMATIC_DISCOUNTS_QUERY = `#graphql
   }
 `;
 
+const ACCESS_SCOPES_QUERY = `#graphql
+  query AppScopes {
+    currentAppInstallation {
+      accessScopes {
+        handle
+      }
+    }
+  }
+`;
+
 async function fetchAllAdminProducts(shop: string, accessToken: string) {
   const products: Array<Record<string, unknown>> = [];
   let currencyCode = '';
@@ -359,10 +382,10 @@ async function fetchAllAdminProducts(shop: string, accessToken: string) {
 }
 
 async function readJsonBody(request: IncomingMessage) {
-  const chunks: Buffer[] = [];
+  const chunks: Uint8Array[] = [];
 
   for await (const chunk of request) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    chunks.push(typeof chunk === 'string' ? new TextEncoder().encode(chunk) : new Uint8Array(chunk));
   }
 
   if (chunks.length === 0) {
@@ -517,7 +540,11 @@ async function fetchAdminDiscountRules(shop: string, accessToken: string) {
   }
 
   if (payload?.errors?.length) {
-    throw new Error(payload.errors.map((error) => String((error as { message?: string }).message ?? '')).filter(Boolean).join(' ') || 'Shopify discounts GraphQL returned errors.');
+    const error = new Error(payload.errors.map((entry) => String((entry as { message?: string }).message ?? '')).filter(Boolean).join(' ') || 'Shopify discounts GraphQL returned errors.') as Error & {
+      graphQLErrors?: Array<Record<string, unknown>>;
+    };
+    error.graphQLErrors = payload.errors;
+    throw error;
   }
 
   return (payload?.data?.automaticDiscountNodes?.edges ?? [])
@@ -526,6 +553,41 @@ async function fetchAdminDiscountRules(shop: string, accessToken: string) {
     .map(toPreviewDiscountRule)
     .filter((rule): rule is NonNullable<ReturnType<typeof toPreviewDiscountRule>> => Boolean(rule))
     .sort((left, right) => right.minimumQuantity - left.minimumQuantity);
+}
+
+async function fetchAdminAppScopes(shop: string, accessToken: string) {
+  const response = await fetch(`https://${shop}.myshopify.com/admin/api/${SHOPIFY_API_VERSION}/graphql.json`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Shopify-Access-Token': accessToken,
+    },
+    body: JSON.stringify({
+      query: ACCESS_SCOPES_QUERY,
+    }),
+  });
+
+  const payload = (await response.json().catch(() => null)) as {
+    errors?: Array<{ message?: string }>;
+    data?: {
+      currentAppInstallation?: {
+        accessScopes?: Array<{ handle?: string }>;
+      } | null;
+    };
+  } | null;
+
+  if (!response.ok) {
+    throw new Error(`Shopify scopes GraphQL failed (${response.status}): ${JSON.stringify(payload)}`);
+  }
+
+  if (payload?.errors?.length) {
+    throw new Error(payload.errors.map((error) => error.message).filter(Boolean).join(' ') || 'Shopify scopes GraphQL returned errors.');
+  }
+
+  return (payload?.data?.currentAppInstallation?.accessScopes ?? [])
+    .map((scope) => scope?.handle)
+    .filter((scope): scope is string => typeof scope === 'string' && scope.length > 0)
+    .sort((left, right) => left.localeCompare(right));
 }
 
 // https://vitejs.dev/config/
@@ -586,7 +648,37 @@ export default defineConfig(({ mode }) => {
                 clientSecret,
                 staticToken: adminAccessToken,
               });
-              const rules = await fetchAdminDiscountRules(shop, accessToken);
+
+              let rules;
+              try {
+                rules = await fetchAdminDiscountRules(shop, accessToken);
+              } catch (error) {
+                const errorWithGraphQL = error as Error & {
+                  graphQLErrors?: Array<Record<string, unknown>>;
+                };
+
+                if (
+                  hasReadDiscountsScopeError(errorWithGraphQL.graphQLErrors)
+                  && clientId?.trim()
+                  && clientSecret?.trim()
+                ) {
+                  const refreshedToken = await getShopifyAdminAccessToken({
+                    shop,
+                    clientId,
+                    clientSecret,
+                    staticToken: adminAccessToken,
+                    forceRefresh: true,
+                  });
+
+                  if (refreshedToken !== accessToken) {
+                    rules = await fetchAdminDiscountRules(shop, refreshedToken);
+                  } else {
+                    throw error;
+                  }
+                } else {
+                  throw error;
+                }
+              }
 
               res.statusCode = 200;
               res.setHeader('Content-Type', 'application/json');
@@ -596,6 +688,42 @@ export default defineConfig(({ mode }) => {
               res.setHeader('Content-Type', 'application/json');
               res.end(JSON.stringify({
                 error: error instanceof Error ? error.message : 'Failed to fetch Shopify discounts.',
+              }));
+            }
+          });
+
+          server.middlewares.use('/api/shopify/scopes', async (_req, res) => {
+            try {
+              if (!shop) {
+                res.statusCode = 500;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ error: 'Missing SHOPIFY_SHOP.' }));
+                return;
+              }
+
+              const accessToken = await getShopifyAdminAccessToken({
+                shop,
+                clientId,
+                clientSecret,
+                staticToken: adminAccessToken,
+                forceRefresh: true,
+              });
+
+              const scopes = await fetchAdminAppScopes(shop, accessToken);
+
+              res.statusCode = 200;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify({
+                ok: true,
+                shop: `${shop}.myshopify.com`,
+                scopes,
+                hasReadDiscounts: scopes.includes('read_discounts'),
+              }));
+            } catch (error) {
+              res.statusCode = 500;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify({
+                error: error instanceof Error ? error.message : 'Failed to fetch Shopify scopes.',
               }));
             }
           });
