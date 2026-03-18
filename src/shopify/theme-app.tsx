@@ -169,7 +169,7 @@ export function mountThemeConfigurator(rootElement: HTMLElement) {
           loadingOverride={false}
           addSelectionToCart={(slots) => addSelectionToShopifyCart(slots, config)}
           previewDiscountRules={config.previewDiscountRules}
-          previewDiscountRulesUrl={config.apiBaseUrl ? `${config.apiBaseUrl.replace(/\/$/, '')}/api/shopify/discounts` : undefined}
+          discountRulesEndpoint={config.apiBaseUrl ? `${config.apiBaseUrl.replace(/\/$/, '')}/api/shopify/discounts` : undefined}
           shopDomain={config.shopDomain ?? readShopDomainFromWindow()}
         />
       </ThemeProvider>

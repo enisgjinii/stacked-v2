@@ -687,7 +687,7 @@ function App() {
   return (
     <ThemeProvider theme={configuratorTheme}>
       <CssBaseline />
-      {adminContext ? <AdminModelsInventory /> : <MaterialConfigurator previewDiscountRulesUrl="/api/shopify/discounts" />}
+      {adminContext ? <AdminModelsInventory /> : <MaterialConfigurator discountRulesEndpoint="/api/shopify/discounts" />}
     </ThemeProvider>
   );
 }

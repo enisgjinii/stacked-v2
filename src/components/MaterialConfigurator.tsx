@@ -27,8 +27,10 @@ import FlipToBackRoundedIcon from '@mui/icons-material/FlipToBackRounded';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Charm, SlotCharm } from '../types/database';
 import { useCharms } from '../hooks/useCharms';
+import { useDiscountRules } from '../hooks/useDiscountRules';
 import { hasCharmThumbnail, IMAGE_PLACEHOLDER_SRC, sortCharmsForDisplay } from '../lib/charmCatalog';
 import { formatMoney, pickCurrencyCode } from '../lib/money';
+import type { QuantityDiscountRule } from '../lib/shopifyDiscounts';
 import { RenderErrorBoundary } from './RenderErrorBoundary';
 import { MobileMaterialConfigurator } from './MobileMaterialConfigurator';
 import { Scene3D } from './Scene3D';
@@ -89,15 +91,8 @@ interface MaterialConfiguratorProps {
   loadingOverride?: boolean;
   addSelectionToCart?: (slots: SlotCharm[]) => Promise<void>;
   previewDiscountRules?: QuantityDiscountRule[];
-  previewDiscountRulesUrl?: string;
+  discountRulesEndpoint?: string;
   shopDomain?: string;
-}
-
-interface QuantityDiscountRule {
-  minimumQuantity: number;
-  type: 'percentage' | 'fixed';
-  value: number;
-  label?: string;
 }
 
 interface ShopifyCartItemRequest {
@@ -1098,10 +1093,11 @@ export function MaterialConfigurator({
   loadingOverride,
   addSelectionToCart,
   previewDiscountRules,
-  previewDiscountRulesUrl,
+  discountRulesEndpoint,
   shopDomain,
 }: MaterialConfiguratorProps) {
   const { charms: fetchedCharms, loading: fetchedLoading } = useCharms();
+  const { rules: fetchedDiscountRules } = useDiscountRules(discountRulesEndpoint, shopDomain);
   const charms = charmsOverride ?? fetchedCharms;
   const sortedCharms = useMemo(() => sortCharmsForDisplay(charms), [charms]);
   const loading = loadingOverride ?? fetchedLoading;
@@ -1136,7 +1132,6 @@ export function MaterialConfigurator({
   const [shopifyDiscountSavings, setShopifyDiscountSavings] = useState<string | null>(null);
   const [shopifyDiscountLabels, setShopifyDiscountLabels] = useState<string[]>([]);
   const [marketPriceByVariantId, setMarketPriceByVariantId] = useState<Record<string, number>>({});
-  const [remotePreviewDiscountRules, setRemotePreviewDiscountRules] = useState<QuantityDiscountRule[]>([]);
 
   const slots = state.present.slots;
   const selectedSlot = state.present.selectedSlot;
@@ -1225,46 +1220,6 @@ export function MaterialConfigurator({
   }, []);
 
   useEffect(() => {
-    if (!previewDiscountRulesUrl || typeof window === 'undefined') {
-      setRemotePreviewDiscountRules([]);
-      return;
-    }
-
-    const controller = new AbortController();
-    const url = new URL(previewDiscountRulesUrl, window.location.href);
-
-    if (shopDomain?.trim()) {
-      url.searchParams.set('shop', shopDomain.trim());
-    }
-
-    void fetch(url.toString(), {
-      method: 'GET',
-      signal: controller.signal,
-      headers: {
-        Accept: 'application/json',
-      },
-    })
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`Discount rules request failed (${response.status}).`);
-        }
-
-        const payload = await response.json() as { rules?: QuantityDiscountRule[] };
-        setRemotePreviewDiscountRules(normalizeDiscountRules(payload.rules));
-      })
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === 'AbortError') {
-          return;
-        }
-
-        console.warn('Unable to load Shopify discount rules preview.', error);
-        setRemotePreviewDiscountRules([]);
-      });
-
-    return () => controller.abort();
-  }, [previewDiscountRulesUrl, shopDomain]);
-
-  useEffect(() => {
     if (hasHydratedConfig || charms.length === 0) {
       return;
     }
@@ -1346,8 +1301,8 @@ export function MaterialConfigurator({
     [slots, readCharmDisplayPrice]
   );
   const normalizedPreviewDiscountRules = useMemo(
-    () => normalizeDiscountRules(remotePreviewDiscountRules.length > 0 ? remotePreviewDiscountRules : previewDiscountRules),
-    [previewDiscountRules, remotePreviewDiscountRules]
+    () => normalizeDiscountRules(fetchedDiscountRules.length > 0 ? fetchedDiscountRules : previewDiscountRules),
+    [previewDiscountRules, fetchedDiscountRules]
   );
   const currencyCode = useMemo(
     () => pickCurrencyCode(
