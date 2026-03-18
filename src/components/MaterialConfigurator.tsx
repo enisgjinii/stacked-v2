@@ -88,6 +88,16 @@ interface MaterialConfiguratorProps {
   charmsOverride?: Charm[];
   loadingOverride?: boolean;
   addSelectionToCart?: (slots: SlotCharm[]) => Promise<void>;
+  previewDiscountRules?: QuantityDiscountRule[];
+  previewDiscountRulesUrl?: string;
+  shopDomain?: string;
+}
+
+interface QuantityDiscountRule {
+  minimumQuantity: number;
+  type: 'percentage' | 'fixed';
+  value: number;
+  label?: string;
 }
 
 interface ShopifyCartItemRequest {
@@ -162,6 +172,14 @@ interface ParentMarketPricesResultMessage {
   error?: string;
 }
 
+interface DiscountPreview {
+  subtotal: number;
+  total: number;
+  hasDiscount: boolean;
+  savings: string | null;
+  labels: string[];
+}
+
 function readMarketCurrencyFromUrl(): string | null {
   if (typeof window === 'undefined') {
     return null;
@@ -185,6 +203,60 @@ function requestStorefrontContextFromParent() {
     type: 'stacked:request-storefront-context',
     source: 'stacked-configurator',
   }, '*');
+}
+
+function normalizeDiscountRules(rules: QuantityDiscountRule[] | undefined): QuantityDiscountRule[] {
+  if (!rules || rules.length === 0) {
+    return [];
+  }
+
+  return rules
+    .filter((rule) => Number.isFinite(rule.minimumQuantity) && rule.minimumQuantity > 0 && Number.isFinite(rule.value) && rule.value > 0)
+    .map((rule) => ({
+      minimumQuantity: Math.max(1, Math.floor(rule.minimumQuantity)),
+      type: rule.type === 'fixed' ? 'fixed' : 'percentage',
+      value: rule.value,
+      label: rule.label?.trim() || undefined,
+    }))
+    .sort((left, right) => right.minimumQuantity - left.minimumQuantity);
+}
+
+function resolveDiscountPreview(
+  subtotal: number,
+  selectedCount: number,
+  rules: QuantityDiscountRule[],
+): DiscountPreview | null {
+  if (!Number.isFinite(subtotal) || subtotal <= 0 || selectedCount <= 0 || rules.length === 0) {
+    return null;
+  }
+
+  const matchingRule = rules.find((rule) => selectedCount >= rule.minimumQuantity);
+
+  if (!matchingRule) {
+    return null;
+  }
+
+  const rawSavings = matchingRule.type === 'percentage'
+    ? subtotal * (matchingRule.value / 100)
+    : matchingRule.value;
+  const roundedSavings = Math.min(subtotal, Math.max(0, Number(rawSavings.toFixed(2))));
+  const roundedTotal = Math.max(0, Number((subtotal - roundedSavings).toFixed(2)));
+
+  if (roundedSavings <= 0 || roundedTotal >= subtotal) {
+    return null;
+  }
+
+  const fallbackLabel = matchingRule.type === 'percentage'
+    ? `${matchingRule.value}% off ${matchingRule.minimumQuantity}+ items`
+    : `${matchingRule.minimumQuantity}+ items discount`;
+
+  return {
+    subtotal,
+    total: roundedTotal,
+    hasDiscount: true,
+    savings: roundedSavings.toFixed(2),
+    labels: [matchingRule.label ?? fallbackLabel],
+  };
 }
 
 function createEmptySlots(): SlotCharm[] {
@@ -1025,6 +1097,9 @@ export function MaterialConfigurator({
   charmsOverride,
   loadingOverride,
   addSelectionToCart,
+  previewDiscountRules,
+  previewDiscountRulesUrl,
+  shopDomain,
 }: MaterialConfiguratorProps) {
   const { charms: fetchedCharms, loading: fetchedLoading } = useCharms();
   const charms = charmsOverride ?? fetchedCharms;
@@ -1061,6 +1136,7 @@ export function MaterialConfigurator({
   const [shopifyDiscountSavings, setShopifyDiscountSavings] = useState<string | null>(null);
   const [shopifyDiscountLabels, setShopifyDiscountLabels] = useState<string[]>([]);
   const [marketPriceByVariantId, setMarketPriceByVariantId] = useState<Record<string, number>>({});
+  const [remotePreviewDiscountRules, setRemotePreviewDiscountRules] = useState<QuantityDiscountRule[]>([]);
 
   const slots = state.present.slots;
   const selectedSlot = state.present.selectedSlot;
@@ -1149,6 +1225,46 @@ export function MaterialConfigurator({
   }, []);
 
   useEffect(() => {
+    if (!previewDiscountRulesUrl || typeof window === 'undefined') {
+      setRemotePreviewDiscountRules([]);
+      return;
+    }
+
+    const controller = new AbortController();
+    const url = new URL(previewDiscountRulesUrl, window.location.href);
+
+    if (shopDomain?.trim()) {
+      url.searchParams.set('shop', shopDomain.trim());
+    }
+
+    void fetch(url.toString(), {
+      method: 'GET',
+      signal: controller.signal,
+      headers: {
+        Accept: 'application/json',
+      },
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`Discount rules request failed (${response.status}).`);
+        }
+
+        const payload = await response.json() as { rules?: QuantityDiscountRule[] };
+        setRemotePreviewDiscountRules(normalizeDiscountRules(payload.rules));
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          return;
+        }
+
+        console.warn('Unable to load Shopify discount rules preview.', error);
+        setRemotePreviewDiscountRules([]);
+      });
+
+    return () => controller.abort();
+  }, [previewDiscountRulesUrl, shopDomain]);
+
+  useEffect(() => {
     if (hasHydratedConfig || charms.length === 0) {
       return;
     }
@@ -1229,6 +1345,10 @@ export function MaterialConfigurator({
     () => slots.reduce((sum, slot) => sum + readCharmDisplayPrice(slot.charm), 0),
     [slots, readCharmDisplayPrice]
   );
+  const normalizedPreviewDiscountRules = useMemo(
+    () => normalizeDiscountRules(remotePreviewDiscountRules.length > 0 ? remotePreviewDiscountRules : previewDiscountRules),
+    [previewDiscountRules, remotePreviewDiscountRules]
+  );
   const currencyCode = useMemo(
     () => pickCurrencyCode(
       storefrontCurrencyCode,
@@ -1237,9 +1357,24 @@ export function MaterialConfigurator({
     ),
     [storefrontCurrencyCode, slots, pricedCharms]
   );
-  const displaySubtotal = shopifySubtotalPreview ?? total;
-  const displayTotal = shopifyTotalPreview ?? total;
-  const hasDiscount = shopifyHasDiscountPreview && displayTotal < (displaySubtotal - 0.0001);
+  const localDiscountPreview = useMemo(
+    () => resolveDiscountPreview(total, selectedCount, normalizedPreviewDiscountRules),
+    [normalizedPreviewDiscountRules, selectedCount, total]
+  );
+  const effectiveDiscountPreview = shopifySubtotalPreview !== null && shopifyTotalPreview !== null
+    ? {
+      subtotal: shopifySubtotalPreview,
+      total: shopifyTotalPreview,
+      hasDiscount: shopifyHasDiscountPreview && shopifyTotalPreview < (shopifySubtotalPreview - 0.0001),
+      savings: shopifyHasDiscountPreview ? shopifyDiscountSavings : null,
+      labels: shopifyHasDiscountPreview ? shopifyDiscountLabels : [],
+    }
+    : localDiscountPreview;
+  const displaySubtotal = effectiveDiscountPreview?.subtotal ?? total;
+  const displayTotal = effectiveDiscountPreview?.total ?? total;
+  const hasDiscount = effectiveDiscountPreview?.hasDiscount ?? false;
+  const displayDiscountSavings = effectiveDiscountPreview?.savings ?? null;
+  const displayDiscountLabels = effectiveDiscountPreview?.labels ?? [];
 
   const canUndo = state.past.length > 0;
   const canRedo = state.future.length > 0;
@@ -1485,8 +1620,8 @@ export function MaterialConfigurator({
           discountSubtotal={displaySubtotal}
           discountedTotal={displayTotal}
           hasDiscount={hasDiscount}
-          discountSavings={shopifyDiscountSavings}
-          discountLabels={shopifyDiscountLabels}
+          discountSavings={displayDiscountSavings}
+          discountLabels={displayDiscountLabels}
           currencyCode={currencyCode}
           loading={loading}
           charms={pricedCharms}
@@ -2037,7 +2172,7 @@ export function MaterialConfigurator({
                           {formatMoney(displayTotal, currencyCode)}
                         </Typography>
                       </Stack>
-                      {hasDiscount && shopifyDiscountSavings ? (
+                      {hasDiscount && displayDiscountSavings ? (
                         <Box
                           sx={{
                             display: 'inline-flex',
@@ -2059,7 +2194,7 @@ export function MaterialConfigurator({
                               lineHeight: 1.4,
                             }}
                           >
-                            {'Save '}{formatMoney(Number(shopifyDiscountSavings), currencyCode, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}{shopifyDiscountLabels.length > 0 ? ` · ${shopifyDiscountLabels[0]}` : ''}
+                            {'Save '}{formatMoney(Number(displayDiscountSavings), currencyCode, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}{displayDiscountLabels.length > 0 ? ` · ${displayDiscountLabels[0]}` : ''}
                           </Typography>
                         </Box>
                       ) : null}

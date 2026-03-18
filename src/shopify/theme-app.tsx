@@ -6,12 +6,26 @@ import { configuratorTheme } from '../configuratorTheme';
 import type { Charm, SlotCharm } from '../types/database';
 import '../index.css';
 
+interface ThemePreviewDiscountRule {
+  minimumQuantity: number;
+  type: 'percentage' | 'fixed';
+  value: number;
+  label?: string;
+}
+
+interface ShopifyWindowShape {
+  shop?: string;
+}
+
 export interface ThemeMountConfig {
   charms: Charm[];
   bandModelUrl?: string;
   mobileOptimized?: boolean;
   cartUrl?: string;
   redirectToCart?: boolean;
+  previewDiscountRules?: ThemePreviewDiscountRule[];
+  apiBaseUrl?: string;
+  shopDomain?: string;
 }
 
 /**
@@ -50,6 +64,11 @@ function readConfig(rootElement: HTMLElement): ThemeMountConfig | null {
   } catch {
     return null;
   }
+}
+
+function readShopDomainFromWindow() {
+  const shopifyWindow = window as typeof window & { Shopify?: ShopifyWindowShape };
+  return shopifyWindow.Shopify?.shop?.trim() || undefined;
 }
 
 async function addSelectionToShopifyCart(slots: SlotCharm[], config: ThemeMountConfig) {
@@ -149,6 +168,9 @@ export function mountThemeConfigurator(rootElement: HTMLElement) {
         <MaterialConfigurator
           loadingOverride={false}
           addSelectionToCart={(slots) => addSelectionToShopifyCart(slots, config)}
+          previewDiscountRules={config.previewDiscountRules}
+          previewDiscountRulesUrl={config.apiBaseUrl ? `${config.apiBaseUrl.replace(/\/$/, '')}/api/shopify/discounts` : undefined}
+          shopDomain={config.shopDomain ?? readShopDomainFromWindow()}
         />
       </ThemeProvider>
     </StrictMode>
