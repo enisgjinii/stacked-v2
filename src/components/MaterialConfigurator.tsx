@@ -1097,7 +1097,7 @@ export function MaterialConfigurator({
   shopDomain,
 }: MaterialConfiguratorProps) {
   const { charms: fetchedCharms, loading: fetchedLoading } = useCharms();
-  const { rules: fetchedDiscountRules } = useDiscountRules(discountRulesEndpoint, shopDomain);
+  const { rules: fetchedDiscountRules, error: discountRulesError } = useDiscountRules(discountRulesEndpoint, shopDomain);
   const charms = charmsOverride ?? fetchedCharms;
   const sortedCharms = useMemo(() => sortCharmsForDisplay(charms), [charms]);
   const loading = loadingOverride ?? fetchedLoading;
@@ -1330,6 +1330,21 @@ export function MaterialConfigurator({
   const hasDiscount = effectiveDiscountPreview?.hasDiscount ?? false;
   const displayDiscountSavings = effectiveDiscountPreview?.savings ?? null;
   const displayDiscountLabels = effectiveDiscountPreview?.labels ?? [];
+  const discountStatusNotice = useMemo(() => {
+    if (!discountRulesEndpoint) {
+      return null;
+    }
+
+    if (discountRulesError) {
+      return 'Shopify discounts could not be loaded right now.';
+    }
+
+    if (selectedCount > 0 && fetchedDiscountRules.length === 0 && !hasDiscount) {
+      return 'No active Shopify automatic quantity discount matched this selection.';
+    }
+
+    return null;
+  }, [discountRulesEndpoint, discountRulesError, selectedCount, fetchedDiscountRules.length, hasDiscount]);
 
   const canUndo = state.past.length > 0;
   const canRedo = state.future.length > 0;
@@ -1577,6 +1592,7 @@ export function MaterialConfigurator({
           hasDiscount={hasDiscount}
           discountSavings={displayDiscountSavings}
           discountLabels={displayDiscountLabels}
+          discountStatusNotice={discountStatusNotice}
           currencyCode={currencyCode}
           loading={loading}
           charms={pricedCharms}
@@ -2177,6 +2193,18 @@ export function MaterialConfigurator({
                         }}
                       >
                         {cartError}
+                      </Typography>
+                    ) : discountStatusNotice ? (
+                      <Typography
+                        sx={{
+                          fontFamily: '"SpaceMono", monospace',
+                          fontSize: '0.6rem',
+                          color: '#9a6700',
+                          mt: 0.35,
+                          textAlign: { xs: 'center', md: 'left' },
+                        }}
+                      >
+                        {discountStatusNotice}
                       </Typography>
                     ) : null}
                   </Box>

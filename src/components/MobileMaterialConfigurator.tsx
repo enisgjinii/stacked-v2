@@ -60,6 +60,7 @@ interface MobileMaterialConfiguratorProps {
   hasDiscount?: boolean;
   discountSavings?: string | null;
   discountLabels?: string[];
+  discountStatusNotice?: string | null;
   currencyCode?: string | null;
   loading: boolean;
   charms: Charm[];
@@ -258,6 +259,7 @@ export function MobileMaterialConfigurator({
   hasDiscount = false,
   discountSavings,
   discountLabels = [],
+  discountStatusNotice,
   currencyCode,
   loading,
   charms,
@@ -907,6 +909,10 @@ export function MobileMaterialConfigurator({
             {cartError ? (
               <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.65rem', color: '#ffb4a7', mt: 0.3 }}>
                 {cartError}
+              </Typography>
+            ) : discountStatusNotice ? (
+              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.62rem', color: '#ffd08a', mt: 0.3, lineHeight: 1.45 }}>
+                {discountStatusNotice}
               </Typography>
             ) : null}
           </Box>
