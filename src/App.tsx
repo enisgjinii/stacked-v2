@@ -39,6 +39,10 @@ interface ShopifyAdminProductsPayload {
   products?: ShopifyAdminProduct[];
 }
 
+interface ShopifyWindowShape {
+  shop?: string;
+}
+
 function isShopifyAdminContext() {
   if (typeof window === 'undefined') {
     return false;
@@ -53,6 +57,26 @@ function isShopifyAdminContext() {
   const fromShopifyAdmin = referrer.includes('admin.shopify.com');
 
   return (hasHost && hasShop) || isEmbedded || fromShopifyAdmin;
+}
+
+function readShopDomainFromContext() {
+  if (typeof window === 'undefined') {
+    return undefined;
+  }
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const queryShop = (params.get('shop') ?? '').trim();
+    if (queryShop) {
+      return queryShop;
+    }
+  } catch {
+    // Ignore malformed search params.
+  }
+
+  const shopifyWindow = window as typeof window & { Shopify?: ShopifyWindowShape };
+  const windowShop = shopifyWindow.Shopify?.shop?.trim();
+  return windowShop || undefined;
 }
 
 function readPreferredModelInfo(product: ShopifyAdminProduct) {
@@ -683,11 +707,19 @@ function AdminModelsInventory() {
 
 function App() {
   const [adminContext] = useState(() => isShopifyAdminContext());
+  const [shopDomain] = useState(() => readShopDomainFromContext());
 
   return (
     <ThemeProvider theme={configuratorTheme}>
       <CssBaseline />
-      {adminContext ? <AdminModelsInventory /> : <MaterialConfigurator discountRulesEndpoint="/api/shopify/discounts" />}
+      {adminContext ? (
+        <AdminModelsInventory />
+      ) : (
+        <MaterialConfigurator
+          discountRulesEndpoint="/api/shopify/discounts"
+          shopDomain={shopDomain}
+        />
+      )}
     </ThemeProvider>
   );
 }

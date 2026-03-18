@@ -11,6 +11,20 @@ interface ShopifyDiscountsPayload {
   details?: unknown;
 }
 
+function inferShopDomainFromUrl(): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const shop = (params.get('shop') ?? '').trim();
+    return shop || null;
+  } catch {
+    return null;
+  }
+}
+
 function extractErrorMessage(value: unknown): string | null {
   if (typeof value === 'string') {
     const trimmed = value.trim();
@@ -58,9 +72,10 @@ export async function fetchDiscountRulesFromShopifyStore(
   shopDomain?: string,
 ): Promise<QuantityDiscountRule[]> {
   const url = new URL(endpoint, window.location.href);
+  const resolvedShopDomain = shopDomain?.trim() || inferShopDomainFromUrl();
 
-  if (shopDomain?.trim()) {
-    url.searchParams.set('shop', shopDomain.trim());
+  if (resolvedShopDomain) {
+    url.searchParams.set('shop', resolvedShopDomain);
   }
 
   const response = await fetch(url.toString(), {

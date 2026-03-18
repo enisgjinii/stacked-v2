@@ -9,6 +9,20 @@ function readEnv(name: string): string | undefined {
   return (globalThis as { process?: { env?: RuntimeEnv } }).process?.env?.[name];
 }
 
+function formatErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    const cause = error.cause as { code?: string; hostname?: string } | undefined;
+
+    if (cause?.code === 'ENOTFOUND' && cause.hostname) {
+      return `Could not reach Shopify store ${cause.hostname}. Check the shop domain and pass ?shop=your-store.myshopify.com if needed.`;
+    }
+
+    return error.message;
+  }
+
+  return 'Unknown error while fetching Shopify discounts.';
+}
+
 interface AutomaticDiscountsResponse {
   errors?: Array<Record<string, unknown>>;
   data?: {
@@ -255,7 +269,7 @@ export default async function handler(request: VercelRequest, response: VercelRe
     });
   } catch (error) {
     response.status(500).json({
-      error: error instanceof Error ? error.message : 'Unknown error while fetching Shopify discounts.',
+      error: formatErrorMessage(error),
     });
   }
 }
