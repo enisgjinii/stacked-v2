@@ -1330,21 +1330,22 @@ export function MaterialConfigurator({
   const hasDiscount = effectiveDiscountPreview?.hasDiscount ?? false;
   const displayDiscountSavings = effectiveDiscountPreview?.savings ?? null;
   const displayDiscountLabels = effectiveDiscountPreview?.labels ?? [];
+  const hasKnownDiscountRules = normalizedPreviewDiscountRules.length > 0;
   const discountStatusNotice = useMemo(() => {
     if (!discountRulesEndpoint) {
       return null;
     }
 
     if (discountRulesError) {
-      return discountRulesError;
+      return hasKnownDiscountRules || hasDiscount ? null : discountRulesError;
     }
 
-    if (selectedCount > 0 && fetchedDiscountRules.length === 0 && !hasDiscount) {
+    if (selectedCount > 0 && hasKnownDiscountRules && !hasDiscount) {
       return 'No active Shopify automatic quantity discount matched this selection.';
     }
 
     return null;
-  }, [discountRulesEndpoint, discountRulesError, selectedCount, fetchedDiscountRules.length, hasDiscount]);
+  }, [discountRulesEndpoint, discountRulesError, selectedCount, hasKnownDiscountRules, hasDiscount]);
 
   const canUndo = state.past.length > 0;
   const canRedo = state.future.length > 0;

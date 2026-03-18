@@ -7,8 +7,50 @@ export interface QuantityDiscountRule {
 
 interface ShopifyDiscountsPayload {
   rules?: QuantityDiscountRule[];
-  error?: string;
+  error?: unknown;
   details?: unknown;
+}
+
+function extractErrorMessage(value: unknown): string | null {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed && trimmed !== '[object Object]' ? trimmed : null;
+  }
+
+  if (value instanceof Error) {
+    return extractErrorMessage(value.message);
+  }
+
+  if (Array.isArray(value)) {
+    const combined = value
+      .map((entry) => extractErrorMessage(entry))
+      .filter((entry): entry is string => Boolean(entry))
+      .join(' ');
+
+    return combined || null;
+  }
+
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
+
+  const record = value as Record<string, unknown>;
+
+  for (const key of ['message', 'description', 'detail', 'title']) {
+    const message = extractErrorMessage(record[key]);
+    if (message) {
+      return message;
+    }
+  }
+
+  for (const key of ['error', 'details']) {
+    const message = extractErrorMessage(record[key]);
+    if (message) {
+      return message;
+    }
+  }
+
+  return null;
 }
 
 export async function fetchDiscountRulesFromShopifyStore(
@@ -34,8 +76,9 @@ export async function fetchDiscountRulesFromShopifyStore(
 
     try {
       const payload = (await response.json()) as ShopifyDiscountsPayload;
-      if (payload?.error) {
-        message = payload.error;
+      const extractedMessage = extractErrorMessage(payload);
+      if (extractedMessage) {
+        message = extractedMessage;
       }
     } catch {
       // Keep the default fallback message.
