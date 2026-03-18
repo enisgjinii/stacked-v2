@@ -124,6 +124,15 @@ interface ParentStorefrontContextMessage {
   currencyCode?: string;
 }
 
+interface ShopifyWindowShape {
+  currency?: {
+    active?: string;
+  };
+  routes?: {
+    root?: string;
+  };
+}
+
 interface ShopifyPricingPreviewLine {
   id: string;
   quantity: number;
@@ -175,6 +184,17 @@ interface DiscountPreview {
   labels: string[];
 }
 
+interface StorefrontCartPayload {
+  currency?: string;
+}
+
+interface StorefrontProductPayload {
+  variants?: Array<{
+    id?: number | string;
+    price?: number | string;
+  }>;
+}
+
 function readMarketCurrencyFromUrl(): string | null {
   if (typeof window === 'undefined') {
     return null;
@@ -187,6 +207,103 @@ function readMarketCurrencyFromUrl(): string | null {
   } catch {
     return null;
   }
+}
+
+function readStorefrontCurrencyFromWindow(): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const shopifyWindow = window as typeof window & { Shopify?: ShopifyWindowShape };
+  const currencyCode = shopifyWindow.Shopify?.currency?.active?.trim().toUpperCase();
+  return currencyCode || null;
+}
+
+function readStorefrontRootPath() {
+  if (typeof window === 'undefined') {
+    return '/';
+  }
+
+  const shopifyWindow = window as typeof window & { Shopify?: ShopifyWindowShape };
+  const root = shopifyWindow.Shopify?.routes?.root?.trim();
+  return root || '/';
+}
+
+async function fetchStorefrontCurrencyFromCart(): Promise<string | null> {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const response = await fetch(`${readStorefrontRootPath()}cart.js`, {
+    cache: 'no-store',
+    credentials: 'same-origin',
+    headers: {
+      Accept: 'application/json',
+    },
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const payload = (await response.json().catch(() => null)) as StorefrontCartPayload | null;
+  const currencyCode = (payload?.currency ?? '').trim().toUpperCase();
+  return currencyCode || null;
+}
+
+async function fetchStorefrontMarketPrices(items: Array<{ variantId: string; productHandle: string }>) {
+  if (typeof window === 'undefined' || items.length === 0) {
+    return { currencyCode: null, prices: {} as Record<string, number> };
+  }
+
+  const rootPath = readStorefrontRootPath();
+  const [currencyCode, products] = await Promise.all([
+    fetchStorefrontCurrencyFromCart().catch(() => null),
+    Promise.all(items.map(async ({ productHandle }) => {
+      const handle = productHandle.trim();
+      if (!handle) {
+        return null;
+      }
+
+      const response = await fetch(`${rootPath}products/${encodeURIComponent(handle)}.js`, {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        headers: {
+          Accept: 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        return null;
+      }
+
+      const payload = (await response.json().catch(() => null)) as StorefrontProductPayload | null;
+      return {
+        productHandle: handle,
+        payload,
+      };
+    })),
+  ]);
+
+  const priceByVariantId: Record<string, number> = {};
+
+  products.forEach((entry) => {
+    entry?.payload?.variants?.forEach((variant) => {
+      const variantId = normalizeVariantId(variant.id);
+      const cents = Number(variant.price);
+
+      if (!variantId || !Number.isFinite(cents)) {
+        return;
+      }
+
+      priceByVariantId[variantId] = cents / 100;
+    });
+  });
+
+  return {
+    currencyCode,
+    prices: priceByVariantId,
+  };
 }
 
 function requestStorefrontContextFromParent() {
@@ -1208,6 +1325,17 @@ export function MaterialConfigurator({
     const urlCurrencyCode = readMarketCurrencyFromUrl();
     if (urlCurrencyCode) {
       setStorefrontCurrencyCode(urlCurrencyCode);
+    } else {
+      const windowCurrencyCode = readStorefrontCurrencyFromWindow();
+      if (windowCurrencyCode) {
+        setStorefrontCurrencyCode(windowCurrencyCode);
+      } else if (typeof window !== 'undefined' && window.parent === window) {
+        void fetchStorefrontCurrencyFromCart().then((currencyCode) => {
+          if (currencyCode) {
+            setStorefrontCurrencyCode(currencyCode);
+          }
+        });
+      }
     }
 
     const onStorefrontContext = (event: MessageEvent) => {
@@ -1421,28 +1549,42 @@ export function MaterialConfigurator({
       return;
     }
 
-    if (typeof window === 'undefined' || window.parent === window) {
+    if (typeof window === 'undefined') {
       setMarketPriceByVariantId({});
       return;
     }
 
     let active = true;
-    void requestParentMarketPrices(items).then((result) => {
-      if (!active || !result || !result.ok || !result.prices) {
-        return;
-      }
-
-      const normalized: Record<string, number> = {};
-      Object.entries(result.prices).forEach(([variantId, price]) => {
-        const normalizedVariantId = normalizeVariantId(variantId);
-        const numericPrice = Number(price);
-        if (normalizedVariantId && Number.isFinite(numericPrice)) {
-          normalized[normalizedVariantId] = numericPrice;
+    if (window.parent === window) {
+      void fetchStorefrontMarketPrices(items).then((result) => {
+        if (!active) {
+          return;
         }
-      });
 
-      setMarketPriceByVariantId(normalized);
-    });
+        if (result.currencyCode) {
+          setStorefrontCurrencyCode(result.currencyCode);
+        }
+
+        setMarketPriceByVariantId(result.prices);
+      });
+    } else {
+      void requestParentMarketPrices(items).then((result) => {
+        if (!active || !result || !result.ok || !result.prices) {
+          return;
+        }
+
+        const normalized: Record<string, number> = {};
+        Object.entries(result.prices).forEach(([variantId, price]) => {
+          const normalizedVariantId = normalizeVariantId(variantId);
+          const numericPrice = Number(price);
+          if (normalizedVariantId && Number.isFinite(numericPrice)) {
+            normalized[normalizedVariantId] = numericPrice;
+          }
+        });
+
+        setMarketPriceByVariantId(normalized);
+      });
+    }
 
     return () => {
       active = false;
