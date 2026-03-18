@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getShopifyAdminAccessToken, normalizeShop } from './lib/shopifyAdminAuth';
+import { getShopifyAdminAccessToken, normalizeShop } from './lib/shopifyAdminAuth.js';
 
 const SHOPIFY_API_VERSION = '2025-01';
 

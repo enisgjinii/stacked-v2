@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getShopifyAdminAccessToken, normalizeShop } from './lib/shopifyAdminAuth';
+import { getShopifyAdminAccessToken, normalizeShop } from './lib/shopifyAdminAuth.js';
 
 const SHOPIFY_API_VERSION = '2025-01';
 
@@ -11,7 +11,7 @@ function readEnv(name: string): string | undefined {
 
 function formatErrorMessage(error: unknown): string {
   if (error instanceof Error) {
-    const cause = error.cause as { code?: string; hostname?: string } | undefined;
+    const cause = (error as Error & { cause?: { code?: string; hostname?: string } }).cause;
 
     if (cause?.code === 'ENOTFOUND' && cause.hostname) {
       return `Could not reach Shopify store ${cause.hostname}. Check the shop domain and pass ?shop=your-store.myshopify.com if needed.`;

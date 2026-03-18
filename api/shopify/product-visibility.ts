@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { CONFIGURATOR_HIDDEN_TAG } from '../../shared/configuratorVisibility';
+import { CONFIGURATOR_HIDDEN_TAG } from '../../shared/configuratorVisibility.js';
 
 const SHOPIFY_API_VERSION = '2025-01';
 const TOKEN_EXPIRY_SAFETY_WINDOW_MS = 60_000;
