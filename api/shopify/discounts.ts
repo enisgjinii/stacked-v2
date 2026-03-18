@@ -196,11 +196,11 @@ export default async function handler(request: VercelRequest, response: VercelRe
     const shop = normalizeShop(
       typeof request.query.shop === 'string'
         ? request.query.shop
-        : readEnv('SHOPIFY_SHOP_DOMAIN'),
+        : readEnv('SHOPIFY_SHOP') ?? readEnv('SHOPIFY_SHOP_DOMAIN'),
     );
 
     if (!shop) {
-      response.status(400).json({ error: 'Missing shop. Provide ?shop=your-store.myshopify.com or set SHOPIFY_SHOP_DOMAIN.' });
+      response.status(400).json({ error: 'Missing shop. Provide ?shop=your-store.myshopify.com or set SHOPIFY_SHOP / SHOPIFY_SHOP_DOMAIN.' });
       return;
     }
 

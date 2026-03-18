@@ -27,13 +27,13 @@ export function useDiscountRules(endpoint?: string, shopDomain?: string) {
         }
 
         setRules(nextRules);
-      } catch {
+      } catch (error) {
         if (!active) {
           return;
         }
 
         setRules([]);
-        setError('Could not load discounts from Shopify Admin API.');
+        setError(error instanceof Error ? error.message : 'Could not load discounts from Shopify Admin API.');
       } finally {
         if (active) {
           setLoading(false);

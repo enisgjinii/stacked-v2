@@ -7,6 +7,8 @@ export interface QuantityDiscountRule {
 
 interface ShopifyDiscountsPayload {
   rules?: QuantityDiscountRule[];
+  error?: string;
+  details?: unknown;
 }
 
 export async function fetchDiscountRulesFromShopifyStore(
@@ -28,7 +30,18 @@ export async function fetchDiscountRulesFromShopifyStore(
   });
 
   if (!response.ok) {
-    throw new Error(`Shopify admin discounts request failed (${response.status}).`);
+    let message = `Shopify admin discounts request failed (${response.status}).`;
+
+    try {
+      const payload = (await response.json()) as ShopifyDiscountsPayload;
+      if (payload?.error) {
+        message = payload.error;
+      }
+    } catch {
+      // Keep the default fallback message.
+    }
+
+    throw new Error(message);
   }
 
   const payload = (await response.json()) as ShopifyDiscountsPayload;
