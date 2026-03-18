@@ -207,7 +207,7 @@ function normalizeDiscountRules(rules: QuantityDiscountRule[] | undefined): Quan
 
   return rules
     .filter((rule) => Number.isFinite(rule.minimumQuantity) && rule.minimumQuantity > 0 && Number.isFinite(rule.value) && rule.value > 0)
-    .map((rule) => ({
+    .map<QuantityDiscountRule>((rule) => ({
       minimumQuantity: Math.max(1, Math.floor(rule.minimumQuantity)),
       type: rule.type === 'fixed' ? 'fixed' : 'percentage',
       value: rule.value,
