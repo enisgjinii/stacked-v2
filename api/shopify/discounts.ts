@@ -152,6 +152,12 @@ function isDiscountActive(discount: AutomaticDiscountNode) {
   return true;
 }
 
+function normalizeDiscountPercentage(value: number) {
+  // Shopify Admin GraphQL returns percentage values as fractions:
+  // 0.1 => 10%, 1 => 100%.
+  return Number((value * 100).toFixed(4));
+}
+
 function toDiscountRule(discount: AutomaticDiscountNode): QuantityDiscountRule | null {
   if (!isDiscountActive(discount)) {
     return null;
@@ -184,7 +190,7 @@ function toDiscountRule(discount: AutomaticDiscountNode): QuantityDiscountRule |
     return {
       minimumQuantity: Math.floor(minimumQuantity),
       type: 'percentage',
-      value: percentage,
+      value: normalizeDiscountPercentage(percentage),
       label: discount.title?.trim() || undefined,
     };
   }
