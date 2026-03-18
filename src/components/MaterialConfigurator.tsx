@@ -225,32 +225,47 @@ function resolveDiscountPreview(
     return null;
   }
 
-  const matchingRule = rules.find((rule) => selectedCount >= rule.minimumQuantity);
-
-  if (!matchingRule) {
+  const matchingRules = rules.filter((rule) => selectedCount >= rule.minimumQuantity);
+  if (matchingRules.length === 0) {
     return null;
   }
 
-  const rawSavings = matchingRule.type === 'percentage'
-    ? subtotal * (matchingRule.value / 100)
-    : matchingRule.value;
-  const roundedSavings = Math.min(subtotal, Math.max(0, Number(rawSavings.toFixed(2))));
-  const roundedTotal = Math.max(0, Number((subtotal - roundedSavings).toFixed(2)));
+  let best: { rule: QuantityDiscountRule; savings: number; total: number } | null = null;
 
-  if (roundedSavings <= 0 || roundedTotal >= subtotal) {
+  for (const rule of matchingRules) {
+    const rawSavings = rule.type === 'percentage'
+      ? subtotal * (rule.value / 100)
+      : rule.value;
+    const roundedSavings = Math.min(subtotal, Math.max(0, Number(rawSavings.toFixed(2))));
+    const roundedTotal = Math.max(0, Number((subtotal - roundedSavings).toFixed(2)));
+
+    if (roundedSavings <= 0 || roundedTotal >= subtotal) {
+      continue;
+    }
+
+    if (!best || roundedSavings > best.savings + 0.0001 || (Math.abs(roundedSavings - best.savings) <= 0.0001 && roundedTotal < best.total - 0.0001)) {
+      best = {
+        rule,
+        savings: roundedSavings,
+        total: roundedTotal,
+      };
+    }
+  }
+
+  if (!best) {
     return null;
   }
 
-  const fallbackLabel = matchingRule.type === 'percentage'
-    ? `${matchingRule.value}% off ${matchingRule.minimumQuantity}+ items`
-    : `${matchingRule.minimumQuantity}+ items discount`;
+  const fallbackLabel = best.rule.type === 'percentage'
+    ? `${best.rule.value}% off ${best.rule.minimumQuantity}+ items`
+    : `${best.rule.minimumQuantity}+ items discount`;
 
   return {
     subtotal,
-    total: roundedTotal,
+    total: best.total,
     hasDiscount: true,
-    savings: roundedSavings.toFixed(2),
-    labels: [matchingRule.label ?? fallbackLabel],
+    savings: best.savings.toFixed(2),
+    labels: [best.rule.label ?? fallbackLabel],
   };
 }
 
@@ -1316,15 +1331,30 @@ export function MaterialConfigurator({
     () => resolveDiscountPreview(total, selectedCount, normalizedPreviewDiscountRules),
     [normalizedPreviewDiscountRules, selectedCount, total]
   );
-  const effectiveDiscountPreview = shopifySubtotalPreview !== null && shopifyTotalPreview !== null
-    ? {
+  const shopifyDiscountPreview = useMemo<DiscountPreview | null>(() => {
+    if (shopifySubtotalPreview === null || shopifyTotalPreview === null) {
+      return null;
+    }
+
+    const hasDiscountValue = shopifyHasDiscountPreview && shopifyTotalPreview < (shopifySubtotalPreview - 0.0001);
+
+    return {
       subtotal: shopifySubtotalPreview,
       total: shopifyTotalPreview,
-      hasDiscount: shopifyHasDiscountPreview && shopifyTotalPreview < (shopifySubtotalPreview - 0.0001),
-      savings: shopifyHasDiscountPreview ? shopifyDiscountSavings : null,
-      labels: shopifyHasDiscountPreview ? shopifyDiscountLabels : [],
+      hasDiscount: hasDiscountValue,
+      savings: hasDiscountValue ? shopifyDiscountSavings : null,
+      labels: hasDiscountValue ? shopifyDiscountLabels : [],
+    };
+  }, [shopifyDiscountLabels, shopifyDiscountSavings, shopifyHasDiscountPreview, shopifySubtotalPreview, shopifyTotalPreview]);
+  const effectiveDiscountPreview = useMemo<DiscountPreview | null>(() => {
+    if (shopifyDiscountPreview && localDiscountPreview) {
+      return localDiscountPreview.total < (shopifyDiscountPreview.total - 0.0001)
+        ? localDiscountPreview
+        : shopifyDiscountPreview;
     }
-    : localDiscountPreview;
+
+    return shopifyDiscountPreview ?? localDiscountPreview;
+  }, [localDiscountPreview, shopifyDiscountPreview]);
   const displaySubtotal = effectiveDiscountPreview?.subtotal ?? total;
   const displayTotal = effectiveDiscountPreview?.total ?? total;
   const hasDiscount = effectiveDiscountPreview?.hasDiscount ?? false;
