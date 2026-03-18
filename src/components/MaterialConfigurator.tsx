@@ -1340,10 +1340,6 @@ export function MaterialConfigurator({
       return hasKnownDiscountRules || hasDiscount ? null : discountRulesError;
     }
 
-    if (selectedCount > 0 && hasKnownDiscountRules && !hasDiscount) {
-      return 'No active Shopify automatic quantity discount matched this selection.';
-    }
-
     return null;
   }, [discountRulesEndpoint, discountRulesError, selectedCount, hasKnownDiscountRules, hasDiscount]);
 
