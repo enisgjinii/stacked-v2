@@ -461,7 +461,7 @@ export function MobileMaterialConfigurator({
             />
           </Stack>
 
-          <Stack direction="row" alignItems="center" spacing={0.65} sx={{ minWidth: 0 }}>
+          <Stack direction="row" alignItems="center" spacing={0.65} sx={{ minWidth: 0, mr: '96px' }}>
             <Button
               size="small"
               onClick={onShare}
