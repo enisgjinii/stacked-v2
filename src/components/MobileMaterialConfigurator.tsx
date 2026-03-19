@@ -156,7 +156,8 @@ function ViewerFallback({ charm }: { charm: Charm | null }) {
 function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: MobileCharmTileProps) {
   const [imageErrored, setImageErrored] = useState(false);
   const showThumbnail = hasCharmThumbnail(charm.thumbnail_url) && !imageErrored;
-  const imageZoom = Math.min(1.8, Math.max(1, imageZoomScale));
+  const imageZoom = 2.15;
+  void imageZoomScale;
 
   return (
     <motion.div layout transition={MOBILE_SPRING}>
@@ -166,9 +167,13 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
           borderRadius: '16px',
           overflow: 'hidden',
           bgcolor: '#ffffff',
-          boxShadow: '0 2px 10px rgba(0,0,0,0.04)',
+          boxShadow: '0 10px 24px rgba(0,0,0,0.14)',
           display: 'flex',
           flexDirection: 'column',
+          transition: 'box-shadow 180ms ease',
+          '&:active': {
+            boxShadow: '0 6px 16px rgba(0,0,0,0.12)',
+          },
         }}
       >
         {/* Image area */}
@@ -921,7 +926,7 @@ export function MobileMaterialConfigurator({
                     <Box
                       sx={{
                         display: 'grid',
-                        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' },
+                        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
                         gap: { xs: 0.9, sm: 0.78 },
                         alignItems: 'start',
                       }}

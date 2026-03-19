@@ -1262,30 +1262,6 @@ function CharmCard({ charm, compact = false, onAdd, currencyCode, imageZoomScale
               </Stack>
             )}
           </Box>
-          {/* + button — top right */}
-          <motion.div
-            style={{ position: 'absolute', top: compact ? -10 : -12, right: compact ? -10 : -12, zIndex: 3 }}
-            whileHover={compact ? undefined : { scale: 1.18 }}
-            whileTap={{ scale: 0.9 }}
-          >
-            <IconButton
-              onClick={() => onAdd(charm)}
-              size="small"
-              aria-label={`Add ${charm.name}`}
-              sx={{
-                width: compact ? 30 : 34,
-                height: compact ? 30 : 34,
-                bgcolor: '#1A73E8',
-                color: '#ffffff',
-                borderRadius: '50%',
-                '&:hover': { bgcolor: '#1A73E8' },
-                boxShadow: '0 4px 10px rgba(26, 115, 232, 0.35)',
-              }}
-            >
-              <AddRoundedIcon sx={{ fontSize: compact ? 17 : 19 }} />
-            </IconButton>
-          </motion.div>
-
         </Box>
 
         {/* name + price */}
@@ -1318,6 +1294,33 @@ function CharmCard({ charm, compact = false, onAdd, currencyCode, imageZoomScale
           </Typography>
         </Stack>
       </CardContent>
+
+      {/* + button — anchored to card top-right (inside) */}
+      <motion.div
+        style={{ position: 'absolute', top: 0, right: 0, zIndex: 5, transform: 'none' }}
+      >
+        <IconButton
+          onClick={() => onAdd(charm)}
+          size="small"
+          aria-label={`Add ${charm.name}`}
+          sx={{
+            width: compact ? 30 : 34,
+            height: compact ? 30 : 34,
+            p: 0,
+            bgcolor: '#1A73E8',
+            color: '#ffffff',
+            borderRadius: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            lineHeight: 0,
+            '&:hover': { bgcolor: '#1A73E8' },
+            boxShadow: '0 4px 10px rgba(26, 115, 232, 0.35)',
+          }}
+        >
+          <AddRoundedIcon sx={{ fontSize: compact ? 17 : 19, display: 'block', m: 0 }} />
+        </IconButton>
+      </motion.div>
     </Card>
   );
 }
