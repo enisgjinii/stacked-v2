@@ -1651,6 +1651,7 @@ export function MaterialConfigurator({
     : isBandUploadEnabled
       ? 'Upload an edited copy of the original .glb and keep the same export orientation.'
       : '';
+  const showBandPanel = Boolean(bandSummary || bandUploadFeedback || bandUsageNotice || isBandUploadEnabled);
 
   const canUndo = state.past.length > 0;
   const canRedo = state.future.length > 0;
@@ -2157,94 +2158,96 @@ export function MaterialConfigurator({
                 {initialConfigNotice}
               </Typography>
             ) : null}
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              spacing={0.8}
-              alignItems={{ xs: 'stretch', sm: 'center' }}
-              justifyContent="space-between"
-              sx={{
-                mb: 0.9,
-                px: 1,
-                py: 0.9,
-                borderRadius: '12px',
-                border: '1px solid #e3e3e3',
-                bgcolor: '#fbfbfb',
-              }}
-            >
-              <Box sx={{ minWidth: 0 }}>
-                {bandSummary ? (
-                  <Typography
-                    sx={{
-                      fontFamily: '"SpaceMono", monospace',
-                      fontSize: '0.62rem',
-                      color: '#1f2937',
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.8,
-                    }}
-                  >
-                    {bandSummary}
-                  </Typography>
+            {showBandPanel ? (
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={0.8}
+                alignItems={{ xs: 'stretch', sm: 'center' }}
+                justifyContent="space-between"
+                sx={{
+                  mb: 0.9,
+                  px: 1,
+                  py: 0.9,
+                  borderRadius: '12px',
+                  border: '1px solid #e3e3e3',
+                  bgcolor: '#fbfbfb',
+                }}
+              >
+                <Box sx={{ minWidth: 0 }}>
+                  {bandSummary ? (
+                    <Typography
+                      sx={{
+                        fontFamily: '"SpaceMono", monospace',
+                        fontSize: '0.62rem',
+                        color: '#1f2937',
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.8,
+                      }}
+                    >
+                      {bandSummary}
+                    </Typography>
+                  ) : null}
+                  {bandUploadFeedback || bandUsageNotice ? (
+                    <Typography
+                      sx={{
+                        fontFamily: '"SpaceMono", monospace',
+                        fontSize: '0.58rem',
+                        color: bandUploadFeedbackIsError ? '#b42318' : '#6b7280',
+                        mt: bandSummary ? 0.35 : 0,
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      {bandUploadFeedback ?? bandUsageNotice}
+                    </Typography>
+                  ) : null}
+                </Box>
+                {isBandUploadEnabled ? (
+                  <Stack direction="row" spacing={0.7} sx={{ flexShrink: 0 }}>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={openBandFilePicker}
+                      disabled={isBandUploadPending}
+                      startIcon={<UploadFileRoundedIcon sx={{ fontSize: 14 }} />}
+                      sx={{
+                        borderRadius: '999px',
+                        fontSize: '0.62rem',
+                        px: 1.1,
+                        py: 0.35,
+                        minHeight: 32,
+                        borderColor: '#d2d6db',
+                        color: '#2f2f2f',
+                        fontFamily: '"SpaceMono", monospace',
+                        whiteSpace: 'nowrap',
+                        '&:hover': { borderColor: '#9ca3af', bgcolor: 'transparent' },
+                      }}
+                    >
+                      {isBandUploadPending ? 'Checking...' : 'Upload band'}
+                    </Button>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={resetBandModel}
+                      disabled={!isUsingCustomBand}
+                      sx={{
+                        borderRadius: '999px',
+                        fontSize: '0.62rem',
+                        px: 1.1,
+                        py: 0.35,
+                        minHeight: 32,
+                        borderColor: '#d2d6db',
+                        color: '#2f2f2f',
+                        fontFamily: '"SpaceMono", monospace',
+                        whiteSpace: 'nowrap',
+                        '&:hover': { borderColor: '#9ca3af', bgcolor: 'transparent' },
+                      }}
+                    >
+                      Use original
+                    </Button>
+                  </Stack>
                 ) : null}
-                {bandUploadFeedback || bandUsageNotice ? (
-                  <Typography
-                    sx={{
-                      fontFamily: '"SpaceMono", monospace',
-                      fontSize: '0.58rem',
-                      color: bandUploadFeedbackIsError ? '#b42318' : '#6b7280',
-                      mt: bandSummary ? 0.35 : 0,
-                      lineHeight: 1.5,
-                    }}
-                  >
-                    {bandUploadFeedback ?? bandUsageNotice}
-                  </Typography>
-                ) : null}
-              </Box>
-              {isBandUploadEnabled ? (
-                <Stack direction="row" spacing={0.7} sx={{ flexShrink: 0 }}>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    onClick={openBandFilePicker}
-                    disabled={isBandUploadPending}
-                    startIcon={<UploadFileRoundedIcon sx={{ fontSize: 14 }} />}
-                    sx={{
-                      borderRadius: '999px',
-                      fontSize: '0.62rem',
-                      px: 1.1,
-                      py: 0.35,
-                      minHeight: 32,
-                      borderColor: '#d2d6db',
-                      color: '#2f2f2f',
-                      fontFamily: '"SpaceMono", monospace',
-                      whiteSpace: 'nowrap',
-                      '&:hover': { borderColor: '#9ca3af', bgcolor: 'transparent' },
-                    }}
-                  >
-                    {isBandUploadPending ? 'Checking...' : 'Upload band'}
-                  </Button>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    onClick={resetBandModel}
-                    disabled={!isUsingCustomBand}
-                    sx={{
-                      borderRadius: '999px',
-                      fontSize: '0.62rem',
-                      px: 1.1,
-                      py: 0.35,
-                      minHeight: 32,
-                      borderColor: '#d2d6db',
-                      color: '#2f2f2f',
-                      fontFamily: '"SpaceMono", monospace',
-                      whiteSpace: 'nowrap',
-                      '&:hover': { borderColor: '#9ca3af', bgcolor: 'transparent' },
-                    }}
-                  >
-                    Use original
-                  </Button>
-                </Stack>
-              ) : null}
-            </Stack>
+              </Stack>
+            ) : null}
 
             <motion.div
               layout
