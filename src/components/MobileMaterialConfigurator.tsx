@@ -648,12 +648,16 @@ export function MobileMaterialConfigurator({
                 mb: 0.9,
               }}
             >
-              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.68rem', color: '#2c2c2c', textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                {bandSummary}
-              </Typography>
-              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.62rem', color: bandUploadFeedbackIsError ? '#8f2d2d' : '#6b7280', mt: 0.4, lineHeight: 1.5 }}>
-                {bandUploadFeedback ?? bandUsageNotice}
-              </Typography>
+              {bandSummary ? (
+                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.68rem', color: '#2c2c2c', textTransform: 'uppercase', letterSpacing: 0.8 }}>
+                  {bandSummary}
+                </Typography>
+              ) : null}
+              {bandUploadFeedback || bandUsageNotice ? (
+                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.62rem', color: bandUploadFeedbackIsError ? '#8f2d2d' : '#6b7280', mt: bandSummary ? 0.4 : 0, lineHeight: 1.5 }}>
+                  {bandUploadFeedback ?? bandUsageNotice}
+                </Typography>
+              ) : null}
               {isBandUploadEnabled ? (
                 <Stack direction="row" spacing={0.7} sx={{ mt: 0.9 }}>
                   <Button

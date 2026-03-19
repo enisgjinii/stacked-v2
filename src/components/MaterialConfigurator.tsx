@@ -1645,12 +1645,12 @@ export function MaterialConfigurator({
     ? `Custom band: ${customBandLabel}`
     : isAdminBandOverride
       ? 'Band model from Shopify admin'
-      : 'Original Whoop band';
+      : '';
   const bandUsageNotice = isUsingCustomBand
     ? 'Custom band previews stay on this device only and are not included in shared links or cart metadata.'
     : isBandUploadEnabled
       ? 'Upload an edited copy of the original .glb and keep the same export orientation.'
-      : 'Band changes are managed in Shopify Admin (Configurator Iframe section settings).';
+      : '';
 
   const canUndo = state.past.length > 0;
   const canRedo = state.future.length > 0;
@@ -2172,28 +2172,32 @@ export function MaterialConfigurator({
               }}
             >
               <Box sx={{ minWidth: 0 }}>
-                <Typography
-                  sx={{
-                    fontFamily: '"SpaceMono", monospace',
-                    fontSize: '0.62rem',
-                    color: '#1f2937',
-                    textTransform: 'uppercase',
-                    letterSpacing: 0.8,
-                  }}
-                >
-                  {bandSummary}
-                </Typography>
-                <Typography
-                  sx={{
-                    fontFamily: '"SpaceMono", monospace',
-                    fontSize: '0.58rem',
-                    color: bandUploadFeedbackIsError ? '#b42318' : '#6b7280',
-                    mt: 0.35,
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {bandUploadFeedback ?? bandUsageNotice}
-                </Typography>
+                {bandSummary ? (
+                  <Typography
+                    sx={{
+                      fontFamily: '"SpaceMono", monospace',
+                      fontSize: '0.62rem',
+                      color: '#1f2937',
+                      textTransform: 'uppercase',
+                      letterSpacing: 0.8,
+                    }}
+                  >
+                    {bandSummary}
+                  </Typography>
+                ) : null}
+                {bandUploadFeedback || bandUsageNotice ? (
+                  <Typography
+                    sx={{
+                      fontFamily: '"SpaceMono", monospace',
+                      fontSize: '0.58rem',
+                      color: bandUploadFeedbackIsError ? '#b42318' : '#6b7280',
+                      mt: bandSummary ? 0.35 : 0,
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    {bandUploadFeedback ?? bandUsageNotice}
+                  </Typography>
+                ) : null}
               </Box>
               {isBandUploadEnabled ? (
                 <Stack direction="row" spacing={0.7} sx={{ flexShrink: 0 }}>

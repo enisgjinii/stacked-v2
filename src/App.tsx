@@ -10,6 +10,12 @@ import {
   Link,
   Paper,
   Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   Typography,
 } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
@@ -470,108 +476,146 @@ function AdminModelsInventory() {
                       {actionNotice}
                     </Typography>
                   ) : null}
-                  {filteredRows.map((row) => (
-                    <Paper
-                      key={row.id}
-                      variant="outlined"
-                      sx={{ p: 1, borderRadius: '8px', borderColor: '#e3e3e3' }}
-                    >
-                      <Stack spacing={0.5}>
-                        <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
-                          <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '0.95rem', color: '#202223' }}>
-                            {row.title}
-                          </Typography>
-                          <Stack direction="row" spacing={0.6} useFlexGap flexWrap="wrap" justifyContent="flex-end">
-                            <Chip
-                              size="small"
-                              label={row.hasModel ? 'Model Found' : 'No Model'}
-                              sx={{
-                                height: 20,
-                                fontFamily: '"SpaceMono", monospace',
-                                fontSize: '0.52rem',
-                                bgcolor: row.hasModel ? 'rgba(33, 114, 229, 0.12)' : 'rgba(180, 35, 24, 0.12)',
-                                color: row.hasModel ? '#1f69be' : '#b42318',
-                              }}
-                            />
-                            <Chip
-                              size="small"
-                              label={row.isHiddenFromConfigurator ? 'Hidden in Configurator' : 'Visible in Configurator'}
-                              sx={{
-                                height: 20,
-                                fontFamily: '"SpaceMono", monospace',
-                                fontSize: '0.52rem',
-                                bgcolor: row.isHiddenFromConfigurator ? 'rgba(180, 35, 24, 0.12)' : 'rgba(2, 122, 72, 0.12)',
-                                color: row.isHiddenFromConfigurator ? '#b42318' : '#027a48',
-                              }}
-                            />
-                          </Stack>
-                        </Stack>
-
-                        <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.58rem', color: '#6d7175' }}>
-                          Handle: {row.handle}
-                        </Typography>
-
-                        {row.modelInfo ? (
-                          <Stack direction="row" spacing={0.8} alignItems="center" sx={{ minWidth: 0, flexWrap: 'wrap' }}>
-                            <Chip
-                              size="small"
-                              label={row.modelInfo.format}
-                              sx={{ height: 18, fontFamily: '"SpaceMono", monospace', fontSize: '0.5rem', bgcolor: '#f1f5f9', color: '#334155' }}
-                            />
-                            <Link
-                              href={row.modelInfo.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              underline="hover"
-                              sx={{
-                                fontFamily: '"SpaceMono", monospace',
-                                fontSize: '0.56rem',
-                                color: '#1f69be',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                                minWidth: 0,
-                                flex: 1,
-                              }}
-                            >
-                              {row.modelInfo.url}
-                            </Link>
-                          </Stack>
-                        ) : null}
-
-                        <Stack direction="row" justifyContent="flex-end" sx={{ pt: 0.3 }}>
-                          <Button
-                            size="small"
-                            variant={row.isHiddenFromConfigurator ? 'contained' : 'outlined'}
-                            disabled={!row.productId || savingProductIds.includes(row.productId)}
-                            onClick={() => {
-                              void handleVisibilityToggle(row.productId, !row.isHiddenFromConfigurator);
-                            }}
-                            sx={{
-                              textTransform: 'none',
-                              fontFamily: '"SpaceMono", monospace',
-                              fontSize: '0.62rem',
-                              minHeight: 30,
-                              borderRadius: '8px',
-                              px: 1.1,
-                              bgcolor: row.isHiddenFromConfigurator ? '#202223' : undefined,
-                              '&:hover': {
-                                bgcolor: row.isHiddenFromConfigurator ? '#111213' : undefined,
-                              },
-                            }}
+                  <TableContainer
+                    sx={{
+                      border: '1px solid #e3e3e3',
+                      borderRadius: '10px',
+                      maxHeight: { xs: 540, md: 640 },
+                    }}
+                  >
+                    <Table stickyHeader size="small" aria-label="Shopify product coverage table">
+                      <TableHead>
+                        <TableRow>
+                          <TableCell sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.58rem', color: '#4b5563', bgcolor: '#f8fafc', letterSpacing: 0.6, textTransform: 'uppercase' }}>
+                            Product
+                          </TableCell>
+                          <TableCell sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.58rem', color: '#4b5563', bgcolor: '#f8fafc', letterSpacing: 0.6, textTransform: 'uppercase' }}>
+                            Handle
+                          </TableCell>
+                          <TableCell sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.58rem', color: '#4b5563', bgcolor: '#f8fafc', letterSpacing: 0.6, textTransform: 'uppercase' }}>
+                            Model URL
+                          </TableCell>
+                          <TableCell sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.58rem', color: '#4b5563', bgcolor: '#f8fafc', letterSpacing: 0.6, textTransform: 'uppercase' }}>
+                            Model
+                          </TableCell>
+                          <TableCell sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.58rem', color: '#4b5563', bgcolor: '#f8fafc', letterSpacing: 0.6, textTransform: 'uppercase' }}>
+                            Visibility
+                          </TableCell>
+                          <TableCell align="right" sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.58rem', color: '#4b5563', bgcolor: '#f8fafc', letterSpacing: 0.6, textTransform: 'uppercase' }}>
+                            Action
+                          </TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {filteredRows.map((row) => (
+                          <TableRow
+                            key={row.id}
+                            hover
+                            sx={{ '& td': { borderBottomColor: '#eef0f2' } }}
                           >
-                            {!row.productId
-                              ? 'Unavailable'
-                              : savingProductIds.includes(row.productId)
-                                ? 'Saving...'
-                                : row.isHiddenFromConfigurator
-                                  ? 'Show in configurator'
-                                  : 'Hide from configurator'}
-                          </Button>
-                        </Stack>
-                      </Stack>
-                    </Paper>
-                  ))}
+                            <TableCell sx={{ maxWidth: 260 }}>
+                              <Typography sx={{ fontFamily: '"Title", sans-serif', fontSize: '0.9rem', color: '#202223', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {row.title}
+                              </Typography>
+                            </TableCell>
+                            <TableCell sx={{ maxWidth: 180 }}>
+                              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.6rem', color: '#6d7175', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {row.handle}
+                              </Typography>
+                            </TableCell>
+                            <TableCell sx={{ maxWidth: 360 }}>
+                              {row.modelInfo ? (
+                                <Stack direction="row" spacing={0.6} alignItems="center" sx={{ minWidth: 0 }}>
+                                  <Chip
+                                    size="small"
+                                    label={row.modelInfo.format}
+                                    sx={{ height: 18, fontFamily: '"SpaceMono", monospace', fontSize: '0.5rem', bgcolor: '#f1f5f9', color: '#334155', flexShrink: 0 }}
+                                  />
+                                  <Link
+                                    href={row.modelInfo.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    underline="hover"
+                                    sx={{
+                                      fontFamily: '"SpaceMono", monospace',
+                                      fontSize: '0.56rem',
+                                      color: '#1f69be',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      whiteSpace: 'nowrap',
+                                      minWidth: 0,
+                                    }}
+                                  >
+                                    {row.modelInfo.url}
+                                  </Link>
+                                </Stack>
+                              ) : (
+                                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.58rem', color: '#9ca3af' }}>
+                                  —
+                                </Typography>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Chip
+                                size="small"
+                                label={row.hasModel ? 'Model Found' : 'No Model'}
+                                sx={{
+                                  height: 20,
+                                  fontFamily: '"SpaceMono", monospace',
+                                  fontSize: '0.52rem',
+                                  bgcolor: row.hasModel ? 'rgba(33, 114, 229, 0.12)' : 'rgba(180, 35, 24, 0.12)',
+                                  color: row.hasModel ? '#1f69be' : '#b42318',
+                                }}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Chip
+                                size="small"
+                                label={row.isHiddenFromConfigurator ? 'Hidden' : 'Visible'}
+                                sx={{
+                                  height: 20,
+                                  fontFamily: '"SpaceMono", monospace',
+                                  fontSize: '0.52rem',
+                                  bgcolor: row.isHiddenFromConfigurator ? 'rgba(180, 35, 24, 0.12)' : 'rgba(2, 122, 72, 0.12)',
+                                  color: row.isHiddenFromConfigurator ? '#b42318' : '#027a48',
+                                }}
+                              />
+                            </TableCell>
+                            <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                              <Button
+                                size="small"
+                                variant={row.isHiddenFromConfigurator ? 'contained' : 'outlined'}
+                                disabled={!row.productId || savingProductIds.includes(row.productId)}
+                                onClick={() => {
+                                  void handleVisibilityToggle(row.productId, !row.isHiddenFromConfigurator);
+                                }}
+                                sx={{
+                                  textTransform: 'none',
+                                  fontFamily: '"SpaceMono", monospace',
+                                  fontSize: '0.62rem',
+                                  minHeight: 30,
+                                  borderRadius: '8px',
+                                  px: 1.1,
+                                  bgcolor: row.isHiddenFromConfigurator ? '#202223' : undefined,
+                                  '&:hover': {
+                                    bgcolor: row.isHiddenFromConfigurator ? '#111213' : undefined,
+                                  },
+                                }}
+                              >
+                                {!row.productId
+                                  ? 'Unavailable'
+                                  : savingProductIds.includes(row.productId)
+                                    ? 'Saving...'
+                                    : row.isHiddenFromConfigurator
+                                      ? 'Show'
+                                      : 'Hide'}
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
                 </Stack>
               )}
             </Paper>
