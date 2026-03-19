@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, type ChangeEvent } from 'react';
 import {
   Box,
   Button,
@@ -18,6 +18,7 @@ import ClearRoundedIcon from '@mui/icons-material/ClearRounded';
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
+import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import ZoomInRoundedIcon from '@mui/icons-material/ZoomInRounded';
 import ZoomOutRoundedIcon from '@mui/icons-material/ZoomOutRounded';
@@ -28,6 +29,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { Charm, SlotCharm } from '../types/database';
 import { useCharms } from '../hooks/useCharms';
 import { useDiscountRules } from '../hooks/useDiscountRules';
+import {
+  BAND_MODEL_DIMENSION_TOLERANCE,
+  BAND_MODEL_FILE_ACCEPT,
+  DEFAULT_BAND_MODEL_URL,
+  validateBandModelAgainstReference,
+} from '../lib/bandModel';
 import { hasCharmThumbnail, IMAGE_PLACEHOLDER_SRC, sortCharmsForDisplay } from '../lib/charmCatalog';
 import { formatMoney, pickCurrencyCode } from '../lib/money';
 import type { QuantityDiscountRule } from '../lib/shopifyDiscounts';
@@ -41,7 +48,12 @@ const CONFIG_STORAGE_KEY = 'stacked-configurator-config';
 const CONFIG_QUERY_PARAM = 'stack';
 const CONFIG_QUERY_V2_PREFIX = 'v2.';
 const SHARE_BASE_QUERY_PARAM = 'stack_share_base';
+const BAND_MODEL_QUERY_PARAM = 'band_model_url';
+const BAND_UPLOAD_ENABLED_QUERY_PARAM = 'band_upload_enabled';
+const CARD_IMAGE_ZOOM_QUERY_PARAM = 'card_image_zoom';
+const DEFAULT_CARD_IMAGE_ZOOM_SCALE = 1.36;
 const SPRING = { type: 'spring', stiffness: 240, damping: 32, mass: 0.8 } as const;
+const BAND_UPLOAD_FEEDBACK_DURATION_MS = 5000;
 
 const LEGACY_PLACEMENTS_STORAGE_KEY = 'stacked-configurator-placements';
 
@@ -84,6 +96,7 @@ interface CharmCardProps {
   compact?: boolean;
   onAdd: (charm: Charm) => void;
   currencyCode?: string | null;
+  imageZoomScale?: number;
 }
 
 interface MaterialConfiguratorProps {
@@ -93,6 +106,7 @@ interface MaterialConfiguratorProps {
   previewDiscountRules?: QuantityDiscountRule[];
   discountRulesEndpoint?: string;
   shopDomain?: string;
+  bandModelUrl?: string;
 }
 
 interface ShopifyCartItemRequest {
@@ -209,6 +223,79 @@ function readMarketCurrencyFromUrl(): string | null {
   }
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function readCardImageZoomScaleFromUrl(): number {
+  if (typeof window === 'undefined') {
+    return DEFAULT_CARD_IMAGE_ZOOM_SCALE;
+  }
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const rawValue = Number(params.get(CARD_IMAGE_ZOOM_QUERY_PARAM));
+
+    if (!Number.isFinite(rawValue)) {
+      return DEFAULT_CARD_IMAGE_ZOOM_SCALE;
+    }
+
+    if (rawValue >= 10) {
+      return clamp(rawValue / 10, 1, 1.8);
+    }
+
+    return clamp(rawValue, 1, 1.8);
+  } catch {
+    return DEFAULT_CARD_IMAGE_ZOOM_SCALE;
+  }
+}
+
+function readBandModelUrlFromUrl(): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw = (params.get(BAND_MODEL_QUERY_PARAM) ?? '').trim();
+
+    if (!raw) {
+      return null;
+    }
+
+    if (raw.startsWith('/')) {
+      return raw;
+    }
+
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      return raw;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function readBandUploadEnabledFromUrl(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw = (params.get(BAND_UPLOAD_ENABLED_QUERY_PARAM) ?? '').trim().toLowerCase();
+
+    if (!raw) {
+      return false;
+    }
+
+    return raw === '1' || raw === 'true' || raw === 'yes' || raw === 'on';
+  } catch {
+    return false;
+  }
+}
+
 function readStorefrontCurrencyFromWindow(): string | null {
   if (typeof window === 'undefined') {
     return null;
@@ -289,7 +376,7 @@ async function fetchStorefrontMarketPrices(items: Array<{ variantId: string; pro
 
   products.forEach((entry) => {
     entry?.payload?.variants?.forEach((variant) => {
-      const variantId = normalizeVariantId(variant.id);
+      const variantId = normalizeVariantId(typeof variant.id === 'number' ? String(variant.id) : variant.id);
       const cents = Number(variant.price);
 
       if (!variantId || !Number.isFinite(cents)) {
@@ -956,6 +1043,15 @@ function applyImageFallback(image: HTMLImageElement) {
   image.src = IMAGE_FALLBACK_SRC;
 }
 
+function isGlbFile(file: File) {
+  const lowerName = file.name.trim().toLowerCase();
+  return lowerName.endsWith('.glb') || file.type === 'model/gltf-binary';
+}
+
+function formatBandDimensions(size: [number, number, number]) {
+  return size.map((value) => value.toFixed(4)).join(' x ');
+}
+
 function configuratorReducer(state: ConfiguratorHistoryState, action: ConfiguratorAction): ConfiguratorHistoryState {
   switch (action.type) {
     case 'hydrate':
@@ -1058,9 +1154,11 @@ function configuratorReducer(state: ConfiguratorHistoryState, action: Configurat
   }
 }
 
-function CharmCard({ charm, compact = false, onAdd, currencyCode }: CharmCardProps) {
+function CharmCard({ charm, compact = false, onAdd, currencyCode, imageZoomScale = DEFAULT_CARD_IMAGE_ZOOM_SCALE }: CharmCardProps) {
   const [imageErrored, setImageErrored] = useState(false);
   const showThumbnail = hasCharmThumbnail(charm.thumbnail_url) && !imageErrored;
+  const imageBaseZoom = clamp(imageZoomScale, 1, 1.8);
+  const imageHoverZoom = clamp(imageBaseZoom * 1.06, 1, 2);
   return (
     <Card
       sx={{
@@ -1100,10 +1198,10 @@ function CharmCard({ charm, compact = false, onAdd, currencyCode }: CharmCardPro
                   display: 'block',
                   bgcolor: '#f3f3f3',
                   p: 0,
-                  transform: compact ? 'scale(1.34)' : 'scale(1.28)',
+                  transform: `scale(${imageBaseZoom})`,
                   transition: 'transform .25s ease',
                   '.MuiCard-root:hover &': {
-                    transform: compact ? 'scale(1.4)' : 'scale(1.34)',
+                    transform: `scale(${imageHoverZoom})`,
                   },
                 }}
               />
@@ -1227,12 +1325,14 @@ export function MaterialConfigurator({
   previewDiscountRules,
   discountRulesEndpoint,
   shopDomain,
+  bandModelUrl,
 }: MaterialConfiguratorProps) {
   const { charms: fetchedCharms, loading: fetchedLoading } = useCharms();
   const { rules: fetchedDiscountRules, error: discountRulesError } = useDiscountRules(discountRulesEndpoint, shopDomain);
   const charms = charmsOverride ?? fetchedCharms;
   const sortedCharms = useMemo(() => sortCharmsForDisplay(charms), [charms]);
   const loading = loadingOverride ?? fetchedLoading;
+  const baseBandModelUrl = bandModelUrl ?? readBandModelUrlFromUrl() ?? DEFAULT_BAND_MODEL_URL;
   const [storefrontCurrencyCode, setStorefrontCurrencyCode] = useState<string | null>(null);
 
   const [state, dispatch] = useReducer(configuratorReducer, undefined, () => ({
@@ -1264,6 +1364,15 @@ export function MaterialConfigurator({
   const [shopifyDiscountSavings, setShopifyDiscountSavings] = useState<string | null>(null);
   const [shopifyDiscountLabels, setShopifyDiscountLabels] = useState<string[]>([]);
   const [marketPriceByVariantId, setMarketPriceByVariantId] = useState<Record<string, number>>({});
+  const [activeBandModelUrl, setActiveBandModelUrl] = useState(baseBandModelUrl);
+  const [customBandLabel, setCustomBandLabel] = useState<string | null>(null);
+  const [bandUploadFeedback, setBandUploadFeedback] = useState<string | null>(null);
+  const [bandUploadFeedbackIsError, setBandUploadFeedbackIsError] = useState(false);
+  const [isBandUploadPending, setIsBandUploadPending] = useState(false);
+  const bandUploadInputRef = useRef<HTMLInputElement | null>(null);
+  const customBandObjectUrlRef = useRef<string | null>(null);
+  const [catalogImageZoomScale] = useState<number>(() => readCardImageZoomScaleFromUrl());
+  const [isBandUploadEnabled] = useState<boolean>(() => readBandUploadEnabledFromUrl());
 
   const slots = state.present.slots;
   const selectedSlot = state.present.selectedSlot;
@@ -1319,6 +1428,23 @@ export function MaterialConfigurator({
 
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
+  }, []);
+
+  useEffect(() => {
+    if (customBandObjectUrlRef.current) {
+      return;
+    }
+
+    setActiveBandModelUrl(baseBandModelUrl);
+  }, [baseBandModelUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (customBandObjectUrlRef.current) {
+        URL.revokeObjectURL(customBandObjectUrlRef.current);
+        customBandObjectUrlRef.current = null;
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -1426,6 +1552,19 @@ export function MaterialConfigurator({
   }, [shareFeedback]);
 
   useEffect(() => {
+    if (!bandUploadFeedback) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setBandUploadFeedback(null);
+      setBandUploadFeedbackIsError(false);
+    }, BAND_UPLOAD_FEEDBACK_DURATION_MS);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [bandUploadFeedback]);
+
+  useEffect(() => {
     postViewerFullViewStateToParent(isFullView);
   }, [isFullView]);
 
@@ -1499,7 +1638,19 @@ export function MaterialConfigurator({
     }
 
     return null;
-  }, [discountRulesEndpoint, discountRulesError, selectedCount, hasKnownDiscountRules, hasDiscount]);
+  }, [discountRulesEndpoint, discountRulesError, hasKnownDiscountRules, hasDiscount]);
+  const isUsingCustomBand = customBandObjectUrlRef.current !== null;
+  const isAdminBandOverride = baseBandModelUrl !== DEFAULT_BAND_MODEL_URL;
+  const bandSummary = customBandLabel
+    ? `Custom band: ${customBandLabel}`
+    : isAdminBandOverride
+      ? 'Band model from Shopify admin'
+      : 'Original Whoop band';
+  const bandUsageNotice = isUsingCustomBand
+    ? 'Custom band previews stay on this device only and are not included in shared links or cart metadata.'
+    : isBandUploadEnabled
+      ? 'Upload an edited copy of the original .glb and keep the same export orientation.'
+      : 'Band changes are managed in Shopify Admin (Configurator Iframe section settings).';
 
   const canUndo = state.past.length > 0;
   const canRedo = state.future.length > 0;
@@ -1664,6 +1815,84 @@ export function MaterialConfigurator({
     dispatch({ type: 'reset' });
   };
 
+  const openBandFilePicker = () => {
+    if (!isBandUploadEnabled || isBandUploadPending) {
+      return;
+    }
+
+    bandUploadInputRef.current?.click();
+  };
+
+  const resetBandModel = () => {
+    if (customBandObjectUrlRef.current) {
+      URL.revokeObjectURL(customBandObjectUrlRef.current);
+      customBandObjectUrlRef.current = null;
+    }
+
+    setActiveBandModelUrl(baseBandModelUrl);
+    setCustomBandLabel(null);
+    setBandUploadFeedback('Original band restored.');
+    setBandUploadFeedbackIsError(false);
+
+    if (bandUploadInputRef.current) {
+      bandUploadInputRef.current.value = '';
+    }
+  };
+
+  const handleBandFileSelection = async (event: ChangeEvent<HTMLInputElement>) => {
+    if (!isBandUploadEnabled) {
+      event.target.value = '';
+      return;
+    }
+
+    const file = event.target.files?.[0];
+    event.target.value = '';
+
+    if (!file) {
+      return;
+    }
+
+    if (!isGlbFile(file)) {
+      setBandUploadFeedback('Please upload a .glb file exported from the original band.');
+      setBandUploadFeedbackIsError(true);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    setIsBandUploadPending(true);
+
+    try {
+      const validation = await validateBandModelAgainstReference(objectUrl, baseBandModelUrl);
+
+      if (validation.maxDimensionDelta > BAND_MODEL_DIMENSION_TOLERANCE) {
+        throw new Error(
+          `Size mismatch. Uploaded: ${formatBandDimensions(validation.candidate.size)}. ` +
+          `Original: ${formatBandDimensions(validation.reference.size)}.`
+        );
+      }
+
+      if (customBandObjectUrlRef.current) {
+        URL.revokeObjectURL(customBandObjectUrlRef.current);
+      }
+
+      customBandObjectUrlRef.current = objectUrl;
+      setActiveBandModelUrl(objectUrl);
+      setCustomBandLabel(file.name);
+      setBandUploadFeedback(`${file.name} is ready.`);
+      setBandUploadFeedbackIsError(false);
+    } catch (error) {
+      URL.revokeObjectURL(objectUrl);
+      setBandUploadFeedback(
+        error instanceof Error
+          ? `${error.message} Keep the same size and export orientation as the original band.`
+          : 'That band file could not be loaded.'
+      );
+      setBandUploadFeedbackIsError(true);
+    } finally {
+      setIsBandUploadPending(false);
+    }
+  };
+
   const shareCurrentConfiguration = async () => {
     const shareUrl = buildShareUrl(state.present);
     if (!shareUrl) {
@@ -1749,10 +1978,29 @@ export function MaterialConfigurator({
     return (
       <>
         <CssBaseline />
+        {isBandUploadEnabled ? (
+          <input
+            ref={bandUploadInputRef}
+            type="file"
+            accept={BAND_MODEL_FILE_ACCEPT}
+            onChange={handleBandFileSelection}
+            hidden
+            aria-label="Upload custom Whoop band model"
+            title="Upload custom Whoop band model"
+          />
+        ) : null}
         <MobileMaterialConfigurator
           slots={slots}
           selectedSlot={selectedSlot}
           cameraFocusSlot={cameraFocusSlot}
+          bandModelUrl={activeBandModelUrl}
+          bandSummary={bandSummary}
+          bandUsageNotice={bandUsageNotice}
+          bandUploadFeedback={bandUploadFeedback}
+          bandUploadFeedbackIsError={bandUploadFeedbackIsError}
+          isBandUploadPending={isBandUploadPending}
+          isUsingCustomBand={isUsingCustomBand}
+          isBandUploadEnabled={isBandUploadEnabled}
           selectedSlotCharm={selectedSlotCharm}
           selectedCount={selectedCount}
           total={total}
@@ -1763,6 +2011,7 @@ export function MaterialConfigurator({
           discountLabels={displayDiscountLabels}
           discountStatusNotice={discountStatusNotice}
           currencyCode={currencyCode}
+          imageZoomScale={catalogImageZoomScale}
           loading={loading}
           charms={pricedCharms}
           initialConfigNotice={initialConfigNotice}
@@ -1781,6 +2030,8 @@ export function MaterialConfigurator({
           onSelectSlot={(position) => dispatch({ type: 'select_slot', position })}
           onAssignCharm={assignCharmToSlot}
           onRemoveSlot={removeFromSlot}
+          onChooseBandFile={isBandUploadEnabled ? openBandFilePicker : undefined}
+          onResetBand={isBandUploadEnabled ? resetBandModel : undefined}
           onShare={() => {
             void shareCurrentConfiguration();
           }}
@@ -1802,6 +2053,17 @@ export function MaterialConfigurator({
   return (
     <>
       <CssBaseline />
+      {isBandUploadEnabled ? (
+        <input
+          ref={bandUploadInputRef}
+          type="file"
+          accept={BAND_MODEL_FILE_ACCEPT}
+          onChange={handleBandFileSelection}
+          hidden
+          aria-label="Upload custom Whoop band model"
+          title="Upload custom Whoop band model"
+        />
+      ) : null}
 
       <Box sx={{ p: { xs: 0, sm: 1, md: 1.5 }, bgcolor: '#f2f2f2', height: '100dvh', overflow: 'hidden' }}>
         <Paper
@@ -1895,6 +2157,90 @@ export function MaterialConfigurator({
                 {initialConfigNotice}
               </Typography>
             ) : null}
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={0.8}
+              alignItems={{ xs: 'stretch', sm: 'center' }}
+              justifyContent="space-between"
+              sx={{
+                mb: 0.9,
+                px: 1,
+                py: 0.9,
+                borderRadius: '12px',
+                border: '1px solid #e3e3e3',
+                bgcolor: '#fbfbfb',
+              }}
+            >
+              <Box sx={{ minWidth: 0 }}>
+                <Typography
+                  sx={{
+                    fontFamily: '"SpaceMono", monospace',
+                    fontSize: '0.62rem',
+                    color: '#1f2937',
+                    textTransform: 'uppercase',
+                    letterSpacing: 0.8,
+                  }}
+                >
+                  {bandSummary}
+                </Typography>
+                <Typography
+                  sx={{
+                    fontFamily: '"SpaceMono", monospace',
+                    fontSize: '0.58rem',
+                    color: bandUploadFeedbackIsError ? '#b42318' : '#6b7280',
+                    mt: 0.35,
+                    lineHeight: 1.5,
+                  }}
+                >
+                  {bandUploadFeedback ?? bandUsageNotice}
+                </Typography>
+              </Box>
+              {isBandUploadEnabled ? (
+                <Stack direction="row" spacing={0.7} sx={{ flexShrink: 0 }}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    onClick={openBandFilePicker}
+                    disabled={isBandUploadPending}
+                    startIcon={<UploadFileRoundedIcon sx={{ fontSize: 14 }} />}
+                    sx={{
+                      borderRadius: '999px',
+                      fontSize: '0.62rem',
+                      px: 1.1,
+                      py: 0.35,
+                      minHeight: 32,
+                      borderColor: '#d2d6db',
+                      color: '#2f2f2f',
+                      fontFamily: '"SpaceMono", monospace',
+                      whiteSpace: 'nowrap',
+                      '&:hover': { borderColor: '#9ca3af', bgcolor: 'transparent' },
+                    }}
+                  >
+                    {isBandUploadPending ? 'Checking...' : 'Upload band'}
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    onClick={resetBandModel}
+                    disabled={!isUsingCustomBand}
+                    sx={{
+                      borderRadius: '999px',
+                      fontSize: '0.62rem',
+                      px: 1.1,
+                      py: 0.35,
+                      minHeight: 32,
+                      borderColor: '#d2d6db',
+                      color: '#2f2f2f',
+                      fontFamily: '"SpaceMono", monospace',
+                      whiteSpace: 'nowrap',
+                      '&:hover': { borderColor: '#9ca3af', bgcolor: 'transparent' },
+                    }}
+                  >
+                    Use original
+                  </Button>
+                </Stack>
+              ) : null}
+            </Stack>
 
             <motion.div
               layout
@@ -1957,6 +2303,7 @@ export function MaterialConfigurator({
                       slots={slots}
                       selectedSlot={selectedSlot}
                       cameraFocusSlot={cameraFocusSlot}
+                      bandModelUrl={activeBandModelUrl}
                       onSlotClick={(position) => dispatch({ type: 'select_slot', position })}
                       autoRotate={false}
                       autoRotateDirection={1}
@@ -2472,7 +2819,13 @@ export function MaterialConfigurator({
                           scrollSnapAlign: 'start',
                         }}
                       >
-                        <CharmCard charm={charm} compact onAdd={assignCharmToSlot} currencyCode={currencyCode} />
+                        <CharmCard
+                          charm={charm}
+                          compact
+                          onAdd={assignCharmToSlot}
+                          currencyCode={currencyCode}
+                          imageZoomScale={catalogImageZoomScale}
+                        />
                       </Box>
                     ))}
                   </Box>
@@ -2627,15 +2980,20 @@ export function MaterialConfigurator({
                           </Typography>
                         </Box>
                       ) : (
-                        <Grid container spacing={1.2} sx={{ width: '100%', m: 0 }}>
+                        <Grid container spacing={1} sx={{ width: '100%', m: 0 }}>
                           {filteredCharms.map((charm, index) => (
-                            <Grid key={charm.id} size={{ xs: 6, sm: 6, md: 6, lg: 4 }}>
+                            <Grid key={charm.id} size={{ xs: 6, sm: 6, md: 4, lg: 4 }}>
                               <motion.div
                                 initial={{ opacity: 0, y: 12 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ ...SPRING, delay: index * 0.025 }}
                               >
-                                <CharmCard charm={charm} onAdd={assignCharmToSlot} currencyCode={currencyCode} />
+                                <CharmCard
+                                  charm={charm}
+                                  onAdd={assignCharmToSlot}
+                                  currencyCode={currencyCode}
+                                  imageZoomScale={catalogImageZoomScale}
+                                />
                               </motion.div>
                             </Grid>
                           ))}

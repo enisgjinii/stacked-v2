@@ -13,6 +13,7 @@ import {
 } from 'three';
 import type { SlotCharm } from '../types/database';
 import { buildQuaternion, prepareCharmModel } from './charmModelUtils';
+import { DEFAULT_BAND_MODEL_URL } from '../lib/bandModel';
 
 interface Scene3DProps {
   slots: SlotCharm[];
@@ -41,7 +42,6 @@ interface BraceletSlotConfig {
   quaternion: Quaternion;
 }
 
-const DEFAULT_MODEL_URL = '/models/Whoop%20With%20Clasps%202.glb';
 const DEFAULT_MODEL_ROTATION: [number, number, number] = [0.0, -0.3, 0.0];
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [0, 0.05, 4.4];
 const MOBILE_FULL_VIEW_CAMERA_POSITION: [number, number, number] = [0, 0.06, 3.9];
@@ -541,7 +541,7 @@ export function Scene3D({
   onSlotClick,
   selectedSlot,
   cameraFocusSlot,
-  bandModelUrl = DEFAULT_MODEL_URL,
+  bandModelUrl = DEFAULT_BAND_MODEL_URL,
   mobileOptimized = false,
   fullView = false,
   autoRotate = false,

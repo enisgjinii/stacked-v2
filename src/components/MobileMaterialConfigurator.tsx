@@ -19,6 +19,7 @@ import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import ReplyRoundedIcon from '@mui/icons-material/ReplyRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
+import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Charm, SlotCharm } from '../types/database';
@@ -52,6 +53,14 @@ interface MobileMaterialConfiguratorProps {
   slots: SlotCharm[];
   selectedSlot: number;
   cameraFocusSlot: number;
+  bandModelUrl?: string;
+  bandSummary?: string;
+  bandUsageNotice?: string;
+  bandUploadFeedback?: string | null;
+  bandUploadFeedbackIsError?: boolean;
+  isBandUploadPending?: boolean;
+  isUsingCustomBand?: boolean;
+  isBandUploadEnabled?: boolean;
   selectedSlotCharm: Charm | null;
   selectedCount: number;
   total: number;
@@ -62,6 +71,7 @@ interface MobileMaterialConfiguratorProps {
   discountLabels?: string[];
   discountStatusNotice?: string | null;
   currencyCode?: string | null;
+  imageZoomScale?: number;
   loading: boolean;
   charms: Charm[];
   initialConfigNotice: string | null;
@@ -80,6 +90,8 @@ interface MobileMaterialConfiguratorProps {
   onSelectSlot: (position: number) => void;
   onAssignCharm: (charm: Charm) => void;
   onRemoveSlot: (position: number) => void;
+  onChooseBandFile?: () => void;
+  onResetBand?: () => void;
   onShare: () => void;
   onReset: () => void;
   onUndo: () => void;
@@ -97,6 +109,7 @@ interface MobileCharmTileProps {
   charm: Charm;
   onAdd: (charm: Charm) => void;
   currencyCode?: string | null;
+  imageZoomScale?: number;
 }
 
 function applyImageFallback(image: HTMLImageElement) {
@@ -141,16 +154,17 @@ function ViewerFallback({ charm }: { charm: Charm | null }) {
   );
 }
 
-function MobileCharmTile({ charm, onAdd, currencyCode }: MobileCharmTileProps) {
+function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: MobileCharmTileProps) {
   const [imageErrored, setImageErrored] = useState(false);
   const showThumbnail = hasCharmThumbnail(charm.thumbnail_url) && !imageErrored;
+  const imageZoom = Math.min(1.8, Math.max(1, imageZoomScale));
 
   return (
     <motion.div layout transition={MOBILE_SPRING}>
       <Box
         sx={{
           position: 'relative',
-          borderRadius: '18px',
+          borderRadius: '16px',
           overflow: 'hidden',
           bgcolor: '#F7F7F7',
           boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
@@ -162,7 +176,7 @@ function MobileCharmTile({ charm, onAdd, currencyCode }: MobileCharmTileProps) {
         <Box
           sx={{
             position: 'relative',
-            aspectRatio: '1 / 1',
+            aspectRatio: '1 / 0.72',
             overflow: 'hidden',
             bgcolor: '#F7F7F7',
             flexShrink: 0,
@@ -179,7 +193,7 @@ function MobileCharmTile({ charm, onAdd, currencyCode }: MobileCharmTileProps) {
                 height: '100%',
                 objectFit: 'contain',
                 objectPosition: 'center',
-                transform: 'scale(1.5)',
+                transform: `scale(${imageZoom})`,
                 transformOrigin: 'center',
                 transition: 'transform 350ms ease',
               }}
@@ -198,13 +212,13 @@ function MobileCharmTile({ charm, onAdd, currencyCode }: MobileCharmTileProps) {
         </Box>
 
         {/* Info area */}
-        <Box sx={{ px: 1.2, pt: 0.8, pb: 1 }}>
+        <Box sx={{ px: 1, pt: 0.55, pb: 0.7 }}>
           <Typography
             sx={{
               fontFamily: '"SpaceMono", monospace',
-              fontSize: '0.7rem',
+              fontSize: '0.64rem',
               color: '#121212',
-              lineHeight: 1.3,
+              lineHeight: 1.2,
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
@@ -215,9 +229,9 @@ function MobileCharmTile({ charm, onAdd, currencyCode }: MobileCharmTileProps) {
           <Typography
             sx={{
               fontFamily: '"SpaceMono", monospace',
-              fontSize: '0.68rem',
+              fontSize: '0.62rem',
               color: '#121212',
-              mt: 0.3,
+              mt: 0.18,
             }}
           >
             {formatMoney(charm.price, currencyCode ?? charm.currency_code, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
@@ -229,10 +243,10 @@ function MobileCharmTile({ charm, onAdd, currencyCode }: MobileCharmTileProps) {
           onClick={() => onAdd(charm)}
           sx={{
             position: 'absolute',
-            top: 6,
-            right: 6,
-            width: 32,
-            height: 32,
+            top: 5,
+            right: 5,
+            width: 30,
+            height: 30,
             bgcolor: '#1A73E8',
             color: '#ffffff',
             '&:hover': { bgcolor: '#1A73E8', transform: 'scale(1.08)' },
@@ -240,7 +254,7 @@ function MobileCharmTile({ charm, onAdd, currencyCode }: MobileCharmTileProps) {
             zIndex: 4,
           }}
         >
-          <AddRoundedIcon sx={{ fontSize: 16 }} />
+          <AddRoundedIcon sx={{ fontSize: 15 }} />
         </IconButton>
       </Box>
     </motion.div>
@@ -251,6 +265,14 @@ export function MobileMaterialConfigurator({
   slots,
   selectedSlot,
   cameraFocusSlot,
+  bandModelUrl,
+  bandSummary = 'Original Whoop band',
+  bandUsageNotice = 'Upload an edited copy of the original .glb and keep the same export orientation.',
+  bandUploadFeedback = null,
+  bandUploadFeedbackIsError = false,
+  isBandUploadPending = false,
+  isUsingCustomBand = false,
+  isBandUploadEnabled = false,
   selectedSlotCharm,
   selectedCount,
   total,
@@ -261,6 +283,7 @@ export function MobileMaterialConfigurator({
   discountLabels = [],
   discountStatusNotice,
   currencyCode,
+  imageZoomScale = 1.5,
   loading,
   charms,
   initialConfigNotice,
@@ -279,6 +302,8 @@ export function MobileMaterialConfigurator({
   onSelectSlot,
   onAssignCharm,
   onRemoveSlot,
+  onChooseBandFile,
+  onResetBand,
   onShare,
   onReset,
   onUndo,
@@ -383,6 +408,7 @@ export function MobileMaterialConfigurator({
                     slots={slots}
                     selectedSlot={selectedSlot}
                     cameraFocusSlot={cameraFocusSlot}
+                    bandModelUrl={bandModelUrl}
                     onSlotClick={onSelectSlot}
                     mobileOptimized
                     fullView
@@ -513,6 +539,7 @@ export function MobileMaterialConfigurator({
                 slots={slots}
                 selectedSlot={selectedSlot}
                 cameraFocusSlot={cameraFocusSlot}
+                bandModelUrl={bandModelUrl}
                 onSlotClick={onSelectSlot}
                 mobileOptimized
                 autoRotate={false}
@@ -611,6 +638,53 @@ export function MobileMaterialConfigurator({
         >
           {/* ── YOUR SELECTION (collapsible) ── */}
           <Box sx={{ px: 1.5, pt: 0.85, pb: 0.8 }}>
+            <Paper
+              elevation={0}
+              sx={{
+                borderRadius: '14px',
+                bgcolor: '#ffffff',
+                border: '1px solid #e9e9e9',
+                p: 1.2,
+                mb: 0.9,
+              }}
+            >
+              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.68rem', color: '#2c2c2c', textTransform: 'uppercase', letterSpacing: 0.8 }}>
+                {bandSummary}
+              </Typography>
+              <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.62rem', color: bandUploadFeedbackIsError ? '#8f2d2d' : '#6b7280', mt: 0.4, lineHeight: 1.5 }}>
+                {bandUploadFeedback ?? bandUsageNotice}
+              </Typography>
+              {isBandUploadEnabled ? (
+                <Stack direction="row" spacing={0.7} sx={{ mt: 0.9 }}>
+                  <Button
+                    size="small"
+                    onClick={onChooseBandFile}
+                    disabled={isBandUploadPending || !onChooseBandFile}
+                    startIcon={<UploadFileRoundedIcon sx={{ fontSize: 14 }} />}
+                    sx={{
+                      ...MOBILE_ACTION_PILL_SX,
+                      minHeight: 30,
+                      px: 1.05,
+                    }}
+                  >
+                    {isBandUploadPending ? 'Checking...' : 'Upload band'}
+                  </Button>
+                  <Button
+                    size="small"
+                    onClick={onResetBand}
+                    disabled={!onResetBand || !isUsingCustomBand}
+                    sx={{
+                      ...MOBILE_ACTION_PILL_SX,
+                      minHeight: 30,
+                      px: 1.05,
+                    }}
+                  >
+                    Use original
+                  </Button>
+                </Stack>
+              ) : null}
+            </Paper>
+
             <Paper
               elevation={0}
               sx={{
@@ -834,7 +908,7 @@ export function MobileMaterialConfigurator({
                       sx={{
                         display: 'grid',
                         gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                        gap: 0.9,
+                        gap: 0.72,
                       }}
                     >
                       {filteredCharms.map((charm, index) => (
@@ -844,7 +918,12 @@ export function MobileMaterialConfigurator({
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ ...MOBILE_SPRING, delay: Math.min(index * 0.02, 0.18) }}
                         >
-                          <MobileCharmTile charm={charm} onAdd={onAssignCharm} currencyCode={currencyCode} />
+                          <MobileCharmTile
+                            charm={charm}
+                            onAdd={onAssignCharm}
+                            currencyCode={currencyCode}
+                            imageZoomScale={imageZoomScale}
+                          />
                         </motion.div>
                       ))}
                     </Box>
