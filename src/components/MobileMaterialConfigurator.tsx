@@ -163,21 +163,21 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
       <Box
         sx={{
           position: 'relative',
-          borderRadius: '16px',
+          borderRadius: '18px',
           overflow: 'hidden',
-          bgcolor: '#F7F7F7',
-          boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
+          bgcolor: '#ffffff',
+          boxShadow: '0 4px 15px rgba(0,0,0,0.10)',
           display: 'flex',
           flexDirection: 'column',
         }}
       >
-        {/* Image area — full bleed, 1:1 */}
+        {/* Image area */}
         <Box
           sx={{
             position: 'relative',
-            aspectRatio: '1 / 0.72',
+            aspectRatio: '1 / 1',
             overflow: 'hidden',
-            bgcolor: '#F7F7F7',
+            bgcolor: '#ffffff',
             flexShrink: 0,
           }}
         >
@@ -190,7 +190,7 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
               sx={{
                 width: '100%',
                 height: '100%',
-                objectFit: 'contain',
+                objectFit: 'cover',
                 objectPosition: 'center',
                 transform: `scale(${imageZoom})`,
                 transformOrigin: 'center',
@@ -211,16 +211,20 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
         </Box>
 
         {/* Info area */}
-        <Box sx={{ px: 1, pt: 0.55, pb: 0.7 }}>
+        <Box sx={{ px: 1.5, pt: 0, pb: 0.75 }}>
           <Typography
             sx={{
               fontFamily: '"SpaceMono", monospace',
-              fontSize: '0.64rem',
+              fontSize: '0.75rem',
               color: '#121212',
-              lineHeight: 1.2,
+              lineHeight: 1,
               overflow: 'hidden',
               textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
+              display: '-webkit-box',
+              WebkitBoxOrient: 'vertical',
+              WebkitLineClamp: 2,
+              minHeight: '2em',
+              wordBreak: 'break-word',
             }}
           >
             {charm.name}
@@ -228,9 +232,10 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
           <Typography
             sx={{
               fontFamily: '"SpaceMono", monospace',
-              fontSize: '0.62rem',
+              fontSize: '0.75rem',
               color: '#121212',
-              mt: 0.18,
+              lineHeight: 1.2,
+              mt: 0.25,
             }}
           >
             {formatMoney(charm.price, currencyCode ?? charm.currency_code, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
@@ -242,10 +247,10 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
           onClick={() => onAdd(charm)}
           sx={{
             position: 'absolute',
-            top: 5,
-            right: 5,
-            width: 30,
-            height: 30,
+            top: 6,
+            right: 6,
+            width: 34,
+            height: 34,
             bgcolor: '#1A73E8',
             color: '#ffffff',
             '&:hover': { bgcolor: '#1A73E8', transform: 'scale(1.08)' },
@@ -253,7 +258,7 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
             zIndex: 4,
           }}
         >
-          <AddRoundedIcon sx={{ fontSize: 15 }} />
+          <AddRoundedIcon sx={{ fontSize: 18 }} />
         </IconButton>
       </Box>
     </motion.div>
@@ -919,6 +924,7 @@ export function MobileMaterialConfigurator({
                         display: 'grid',
                         gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
                         gap: 0.72,
+                        alignItems: 'start',
                       }}
                     >
                       {filteredCharms.map((charm, index) => (
