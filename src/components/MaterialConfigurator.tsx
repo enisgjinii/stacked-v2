@@ -51,7 +51,7 @@ const SHARE_BASE_QUERY_PARAM = 'stack_share_base';
 const BAND_MODEL_QUERY_PARAM = 'band_model_url';
 const BAND_UPLOAD_ENABLED_QUERY_PARAM = 'band_upload_enabled';
 const CARD_IMAGE_ZOOM_QUERY_PARAM = 'card_image_zoom';
-const DEFAULT_CARD_IMAGE_ZOOM_SCALE = 1.36;
+const DEFAULT_CARD_IMAGE_ZOOM_SCALE = 1.12;
 const SPRING = { type: 'spring', stiffness: 240, damping: 32, mass: 0.8 } as const;
 const BAND_UPLOAD_FEEDBACK_DURATION_MS = 5000;
 
@@ -1157,8 +1157,8 @@ function configuratorReducer(state: ConfiguratorHistoryState, action: Configurat
 function CharmCard({ charm, compact = false, onAdd, currencyCode, imageZoomScale = DEFAULT_CARD_IMAGE_ZOOM_SCALE }: CharmCardProps) {
   const [imageErrored, setImageErrored] = useState(false);
   const showThumbnail = hasCharmThumbnail(charm.thumbnail_url) && !imageErrored;
-  const imageBaseZoom = clamp(imageZoomScale, 1, 1.8);
-  const imageHoverZoom = clamp(imageBaseZoom * 1.06, 1, 2);
+  void imageZoomScale;
+
   return (
     <Card
       sx={{
@@ -1166,21 +1166,26 @@ function CharmCard({ charm, compact = false, onAdd, currencyCode, imageZoomScale
         borderRadius: '16px',
         position: 'relative',
         bgcolor: '#ffffff',
-        boxShadow: '0 2px 10px rgba(0,0,0,0.04)',
-        overflow: 'hidden',
-        border: '1px solid #efefef',
+        boxShadow: '0 3px 10px rgba(16, 24, 40, 0.08)',
+        overflow: 'visible',
+        border: 'none',
+        transition: 'box-shadow .22s ease, transform .22s ease',
+        '&:hover': {
+          boxShadow: '0 8px 20px rgba(16, 24, 40, 0.14)',
+        },
       }}
     >
-      <CardContent sx={{ p: compact ? 0.6 : 0.85, pb: compact ? '7px !important' : '8px !important' }}>
+      <CardContent sx={{ p: compact ? 0.7 : 0.95, pb: compact ? '8px !important' : '9px !important' }}>
         <Box sx={{ position: 'relative' }}>
           <Box
             sx={{
               width: '100%',
-              aspectRatio: '1 / 0.72',
+              aspectRatio: '1 / 0.78',
               display: 'block',
-              bgcolor: '#f3f3f3',
+              bgcolor: '#ffffff',
               borderRadius: '14px',
-              mb: compact ? 0.4 : 0.5,
+              border: 'none',
+              mb: compact ? 0.7 : 0.85,
               overflow: 'hidden',
             }}
           >
@@ -1193,15 +1198,15 @@ function CharmCard({ charm, compact = false, onAdd, currencyCode, imageZoomScale
                 sx={{
                   width: '100%',
                   height: '100%',
-                  objectFit: 'cover',
+                  objectFit: 'contain',
                   objectPosition: 'center',
                   display: 'block',
-                  bgcolor: '#f3f3f3',
-                  p: 0,
-                  transform: `scale(${imageBaseZoom})`,
+                  bgcolor: '#ffffff',
+                  p: compact ? 0.25 : 0.32,
+                  transform: 'scale(2)',
                   transition: 'transform .25s ease',
                   '.MuiCard-root:hover &': {
-                    transform: `scale(${imageHoverZoom})`,
+                    transform: 'scale(2.3)',
                   },
                 }}
               />
@@ -1214,7 +1219,7 @@ function CharmCard({ charm, compact = false, onAdd, currencyCode, imageZoomScale
                   width: '100%',
                   height: '100%',
                   px: 1.2,
-                  background: '#f6f6f6',
+                  background: 'transparent',
                   color: '#8c8c8c',
                 }}
               >
@@ -1259,7 +1264,7 @@ function CharmCard({ charm, compact = false, onAdd, currencyCode, imageZoomScale
           </Box>
           {/* + button — top right */}
           <motion.div
-            style={{ position: 'absolute', top: compact ? 4 : 6, right: compact ? 4 : 6, zIndex: 2 }}
+            style={{ position: 'absolute', top: compact ? -10 : -12, right: compact ? -10 : -12, zIndex: 3 }}
             whileHover={compact ? undefined : { scale: 1.18 }}
             whileTap={{ scale: 0.9 }}
           >
@@ -1268,35 +1273,34 @@ function CharmCard({ charm, compact = false, onAdd, currencyCode, imageZoomScale
               size="small"
               aria-label={`Add ${charm.name}`}
               sx={{
-                width: 32,
-                height: 32,
+                width: compact ? 30 : 34,
+                height: compact ? 30 : 34,
                 bgcolor: '#1A73E8',
                 color: '#ffffff',
                 borderRadius: '50%',
                 '&:hover': { bgcolor: '#1A73E8' },
-                boxShadow: '0 3px 8px rgba(26, 115, 232, 0.35)',
+                boxShadow: '0 4px 10px rgba(26, 115, 232, 0.35)',
               }}
             >
-              <AddRoundedIcon sx={{ fontSize: 18 }} />
+              <AddRoundedIcon sx={{ fontSize: compact ? 17 : 19 }} />
             </IconButton>
           </motion.div>
 
         </Box>
 
-        {/* name + price row */}
-        <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={0.5} sx={{ mt: compact ? 0.5 : 0.6 }}>
+        {/* name + price */}
+        <Stack spacing={0.08} sx={{ mt: compact ? 0.1 : 0.16 }}>
           <Typography
             sx={{
               fontFamily: '"SpaceMono", monospace',
               fontWeight: 400,
-              lineHeight: 1.3,
-              fontSize: compact ? '0.62rem' : '0.72rem',
+              lineHeight: 1.25,
+              fontSize: compact ? '0.68rem' : '0.75rem',
               color: '#2d2d2d',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
-              minWidth: 0,
-              flex: 1,
+              maxWidth: '100%',
             }}
           >
             {charm.name}
@@ -1305,9 +1309,9 @@ function CharmCard({ charm, compact = false, onAdd, currencyCode, imageZoomScale
             sx={{
               fontFamily: '"SpaceMono", monospace',
               fontWeight: 400,
-              fontSize: compact ? '0.68rem' : '0.72rem',
+              fontSize: compact ? '0.95rem' : '1rem',
+              lineHeight: 1.05,
               color: '#2d2d2d',
-              flexShrink: 0,
             }}
           >
             {formatMoney(charm.price, currencyCode ?? charm.currency_code, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
@@ -2804,7 +2808,7 @@ export function MaterialConfigurator({
                       display: 'grid',
                       gridAutoFlow: 'column',
                       gridAutoColumns: '142px',
-                      gap: 1.2,
+                      gap: { xs: 0.85, sm: 1.05 },
                       overflowX: 'auto',
                       overflowY: 'hidden',
                       WebkitOverflowScrolling: 'touch',
@@ -2987,7 +2991,16 @@ export function MaterialConfigurator({
                           </Typography>
                         </Box>
                       ) : (
-                        <Grid container spacing={1} sx={{ width: '100%', m: 0, alignItems: 'flex-start' }}>
+                        <Grid
+                          container
+                          spacing={{ xs: 0.8, sm: 1, md: 1.2, lg: 1.35 }}
+                          sx={{
+                            width: '100%',
+                            m: 0,
+                            p: { xs: 0.45, sm: 0.6, md: 0.8, lg: 0.95 },
+                            alignItems: 'flex-start',
+                          }}
+                        >
                           {filteredCharms.map((charm, index) => (
                             <Grid key={charm.id} size={{ xs: 6, sm: 6, md: 4, lg: 4 }}>
                               <motion.div

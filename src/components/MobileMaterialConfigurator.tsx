@@ -175,7 +175,7 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
         <Box
           sx={{
             position: 'relative',
-            aspectRatio: '1 / 0.72',
+            aspectRatio: '1 / 0.82',
             overflow: 'hidden',
             bgcolor: '#ffffff',
             flexShrink: 0,
@@ -216,7 +216,7 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
             <Typography
               sx={{
                 fontFamily: '"SpaceMono", monospace',
-                fontSize: '0.64rem',
+                fontSize: '0.72rem',
                 color: '#121212',
                 lineHeight: 1.2,
                 overflow: 'hidden',
@@ -231,7 +231,7 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
             <Typography
               sx={{
                 fontFamily: '"SpaceMono", monospace',
-                fontSize: '0.62rem',
+                fontSize: '0.72rem',
                 color: '#121212',
                 flexShrink: 0,
               }}
@@ -246,10 +246,10 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
           onClick={() => onAdd(charm)}
           sx={{
             position: 'absolute',
-            top: 5,
-            right: 5,
-            width: 30,
-            height: 30,
+            top: 6,
+            right: 6,
+            width: 32,
+            height: 32,
             bgcolor: '#1A73E8',
             color: '#ffffff',
             '&:hover': { bgcolor: '#1A73E8', transform: 'scale(1.08)' },
@@ -257,7 +257,7 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
             zIndex: 4,
           }}
         >
-          <AddRoundedIcon sx={{ fontSize: 15 }} />
+          <AddRoundedIcon sx={{ fontSize: 17 }} />
         </IconButton>
       </Box>
     </motion.div>
@@ -921,8 +921,8 @@ export function MobileMaterialConfigurator({
                     <Box
                       sx={{
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                        gap: 0.72,
+                        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' },
+                        gap: { xs: 0.9, sm: 0.78 },
                         alignItems: 'start',
                       }}
                     >
