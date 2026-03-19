@@ -1171,12 +1171,12 @@ function CharmCard({ charm, compact = false, onAdd, currencyCode, imageZoomScale
         border: '1px solid #efefef',
       }}
     >
-      <CardContent sx={{ p: compact ? 0.65 : 1, pb: compact ? '7px !important' : '9px !important' }}>
+      <CardContent sx={{ p: compact ? 0.6 : 0.85, pb: compact ? '7px !important' : '8px !important' }}>
         <Box sx={{ position: 'relative' }}>
           <Box
             sx={{
               width: '100%',
-              aspectRatio: compact ? '1 / 1' : '1 / 1',
+              aspectRatio: '1 / 0.72',
               display: 'block',
               bgcolor: '#f3f3f3',
               borderRadius: '14px',
@@ -2987,7 +2987,7 @@ export function MaterialConfigurator({
                           </Typography>
                         </Box>
                       ) : (
-                        <Grid container spacing={1} sx={{ width: '100%', m: 0 }}>
+                        <Grid container spacing={1} sx={{ width: '100%', m: 0, alignItems: 'flex-start' }}>
                           {filteredCharms.map((charm, index) => (
                             <Grid key={charm.id} size={{ xs: 6, sm: 6, md: 4, lg: 4 }}>
                               <motion.div

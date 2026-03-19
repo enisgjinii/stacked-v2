@@ -163,10 +163,10 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
       <Box
         sx={{
           position: 'relative',
-          borderRadius: '18px',
+          borderRadius: '16px',
           overflow: 'hidden',
           bgcolor: '#ffffff',
-          boxShadow: '0 4px 15px rgba(0,0,0,0.10)',
+          boxShadow: '0 2px 10px rgba(0,0,0,0.04)',
           display: 'flex',
           flexDirection: 'column',
         }}
@@ -175,7 +175,7 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
         <Box
           sx={{
             position: 'relative',
-            aspectRatio: '1 / 1',
+            aspectRatio: '1 / 0.72',
             overflow: 'hidden',
             bgcolor: '#ffffff',
             flexShrink: 0,
@@ -190,7 +190,7 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
               sx={{
                 width: '100%',
                 height: '100%',
-                objectFit: 'cover',
+                objectFit: 'contain',
                 objectPosition: 'center',
                 transform: `scale(${imageZoom})`,
                 transformOrigin: 'center',
@@ -211,35 +211,34 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
         </Box>
 
         {/* Info area */}
-        <Box sx={{ px: 1.5, pt: 0, pb: 0.75 }}>
-          <Typography
-            sx={{
-              fontFamily: '"SpaceMono", monospace',
-              fontSize: '0.75rem',
-              color: '#121212',
-              lineHeight: 1,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              display: '-webkit-box',
-              WebkitBoxOrient: 'vertical',
-              WebkitLineClamp: 2,
-              minHeight: '2em',
-              wordBreak: 'break-word',
-            }}
-          >
-            {charm.name}
-          </Typography>
-          <Typography
-            sx={{
-              fontFamily: '"SpaceMono", monospace',
-              fontSize: '0.75rem',
-              color: '#121212',
-              lineHeight: 1.2,
-              mt: 0.25,
-            }}
-          >
-            {formatMoney(charm.price, currencyCode ?? charm.currency_code, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-          </Typography>
+        <Box sx={{ px: 1, pt: 0.55, pb: 0.7 }}>
+          <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={0.5}>
+            <Typography
+              sx={{
+                fontFamily: '"SpaceMono", monospace',
+                fontSize: '0.64rem',
+                color: '#121212',
+                lineHeight: 1.2,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                minWidth: 0,
+                flex: 1,
+              }}
+            >
+              {charm.name}
+            </Typography>
+            <Typography
+              sx={{
+                fontFamily: '"SpaceMono", monospace',
+                fontSize: '0.62rem',
+                color: '#121212',
+                flexShrink: 0,
+              }}
+            >
+              {formatMoney(charm.price, currencyCode ?? charm.currency_code, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+            </Typography>
+          </Stack>
         </Box>
 
         {/* Floating + button */}
@@ -247,10 +246,10 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
           onClick={() => onAdd(charm)}
           sx={{
             position: 'absolute',
-            top: 6,
-            right: 6,
-            width: 34,
-            height: 34,
+            top: 5,
+            right: 5,
+            width: 30,
+            height: 30,
             bgcolor: '#1A73E8',
             color: '#ffffff',
             '&:hover': { bgcolor: '#1A73E8', transform: 'scale(1.08)' },
@@ -258,7 +257,7 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
             zIndex: 4,
           }}
         >
-          <AddRoundedIcon sx={{ fontSize: 18 }} />
+          <AddRoundedIcon sx={{ fontSize: 15 }} />
         </IconButton>
       </Box>
     </motion.div>
