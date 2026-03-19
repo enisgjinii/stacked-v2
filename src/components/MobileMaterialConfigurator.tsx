@@ -266,8 +266,8 @@ export function MobileMaterialConfigurator({
   selectedSlot,
   cameraFocusSlot,
   bandModelUrl,
-  bandSummary = 'Original Whoop band',
-  bandUsageNotice = 'Upload an edited copy of the original .glb and keep the same export orientation.',
+  bandSummary = '',
+  bandUsageNotice = '',
   bandUploadFeedback = null,
   bandUploadFeedbackIsError = false,
   isBandUploadPending = false,
@@ -336,6 +336,7 @@ export function MobileMaterialConfigurator({
 
   const displaySubtotal = discountSubtotal ?? total;
   const displayTotal = discountedTotal ?? total;
+  const showBandCard = Boolean(bandSummary || bandUploadFeedback || bandUsageNotice || isBandUploadEnabled);
 
   return (
     <>
@@ -638,56 +639,58 @@ export function MobileMaterialConfigurator({
         >
           {/* ── YOUR SELECTION (collapsible) ── */}
           <Box sx={{ px: 1.5, pt: 0.85, pb: 0.8 }}>
-            <Paper
-              elevation={0}
-              sx={{
-                borderRadius: '14px',
-                bgcolor: '#ffffff',
-                border: '1px solid #e9e9e9',
-                p: 1.2,
-                mb: 0.9,
-              }}
-            >
-              {bandSummary ? (
-                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.68rem', color: '#2c2c2c', textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                  {bandSummary}
-                </Typography>
-              ) : null}
-              {bandUploadFeedback || bandUsageNotice ? (
-                <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.62rem', color: bandUploadFeedbackIsError ? '#8f2d2d' : '#6b7280', mt: bandSummary ? 0.4 : 0, lineHeight: 1.5 }}>
-                  {bandUploadFeedback ?? bandUsageNotice}
-                </Typography>
-              ) : null}
-              {isBandUploadEnabled ? (
-                <Stack direction="row" spacing={0.7} sx={{ mt: 0.9 }}>
-                  <Button
-                    size="small"
-                    onClick={onChooseBandFile}
-                    disabled={isBandUploadPending || !onChooseBandFile}
-                    startIcon={<UploadFileRoundedIcon sx={{ fontSize: 14 }} />}
-                    sx={{
-                      ...MOBILE_ACTION_PILL_SX,
-                      minHeight: 30,
-                      px: 1.05,
-                    }}
-                  >
-                    {isBandUploadPending ? 'Checking...' : 'Upload band'}
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={onResetBand}
-                    disabled={!onResetBand || !isUsingCustomBand}
-                    sx={{
-                      ...MOBILE_ACTION_PILL_SX,
-                      minHeight: 30,
-                      px: 1.05,
-                    }}
-                  >
-                    Use original
-                  </Button>
-                </Stack>
-              ) : null}
-            </Paper>
+            {showBandCard ? (
+              <Paper
+                elevation={0}
+                sx={{
+                  borderRadius: '14px',
+                  bgcolor: '#ffffff',
+                  border: '1px solid #e9e9e9',
+                  p: 1.2,
+                  mb: 0.9,
+                }}
+              >
+                {bandSummary ? (
+                  <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.68rem', color: '#2c2c2c', textTransform: 'uppercase', letterSpacing: 0.8 }}>
+                    {bandSummary}
+                  </Typography>
+                ) : null}
+                {bandUploadFeedback || bandUsageNotice ? (
+                  <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.62rem', color: bandUploadFeedbackIsError ? '#8f2d2d' : '#6b7280', mt: bandSummary ? 0.4 : 0, lineHeight: 1.5 }}>
+                    {bandUploadFeedback ?? bandUsageNotice}
+                  </Typography>
+                ) : null}
+                {isBandUploadEnabled ? (
+                  <Stack direction="row" spacing={0.7} sx={{ mt: 0.9 }}>
+                    <Button
+                      size="small"
+                      onClick={onChooseBandFile}
+                      disabled={isBandUploadPending || !onChooseBandFile}
+                      startIcon={<UploadFileRoundedIcon sx={{ fontSize: 14 }} />}
+                      sx={{
+                        ...MOBILE_ACTION_PILL_SX,
+                        minHeight: 30,
+                        px: 1.05,
+                      }}
+                    >
+                      {isBandUploadPending ? 'Checking...' : 'Upload band'}
+                    </Button>
+                    <Button
+                      size="small"
+                      onClick={onResetBand}
+                      disabled={!onResetBand || !isUsingCustomBand}
+                      sx={{
+                        ...MOBILE_ACTION_PILL_SX,
+                        minHeight: 30,
+                        px: 1.05,
+                      }}
+                    >
+                      Use original
+                    </Button>
+                  </Stack>
+                ) : null}
+              </Paper>
+            ) : null}
 
             <Paper
               elevation={0}
