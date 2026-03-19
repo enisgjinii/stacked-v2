@@ -10,7 +10,6 @@ import {
   Typography,
 } from '@mui/material';
 import ClearRoundedIcon from '@mui/icons-material/ClearRounded';
-import CloseFullscreenRoundedIcon from '@mui/icons-material/CloseFullscreenRounded';
 import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded';
@@ -482,30 +481,34 @@ export function MobileMaterialConfigurator({
             >
               {shareFeedback ?? 'Share your stack'}
             </Button>
-
-            <IconButton
-              aria-label={isFullView ? 'Exit full screen' : 'Open full screen'}
-              onClick={onToggleFullView}
-              sx={{
-                width: 32,
-                height: 32,
-                color: '#2f2f2f',
-                bgcolor: 'rgba(255,255,255,0.94)',
-                border: '1px solid rgba(0,0,0,0.08)',
-                boxShadow: '0 8px 18px rgba(0,0,0,0.08)',
-                backdropFilter: 'blur(10px)',
-                WebkitBackdropFilter: 'blur(10px)',
-                '&:hover': {
-                  bgcolor: 'rgba(255,255,255,0.98)',
-                },
-              }}
-            >
-              {isFullView
-                ? <CloseFullscreenRoundedIcon sx={{ fontSize: 17 }} />
-                : <OpenInFullRoundedIcon sx={{ fontSize: 17 }} />}
-            </IconButton>
           </Stack>
         </Stack>
+
+        {!isFullView ? (
+          <IconButton
+            aria-label="Open full screen"
+            onClick={onToggleFullView}
+            sx={{
+              position: 'fixed',
+              top: 'calc(56px + env(safe-area-inset-top))',
+              right: 12,
+              width: 32,
+              height: 32,
+              color: '#2f2f2f',
+              bgcolor: 'rgba(255,255,255,0.94)',
+              border: '1px solid rgba(0,0,0,0.08)',
+              boxShadow: '0 8px 18px rgba(0,0,0,0.08)',
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
+              zIndex: 1250,
+              '&:hover': {
+                bgcolor: 'rgba(255,255,255,0.98)',
+              },
+            }}
+          >
+            <OpenInFullRoundedIcon sx={{ fontSize: 17 }} />
+          </IconButton>
+        ) : null}
 
         {shareFeedback && shareFeedback !== 'Share your stack' ? (
           <Typography sx={{ fontFamily: '"SpaceMono", monospace', fontSize: '0.7rem', color: shareFeedbackIsError ? '#8f2d2d' : '#4c4c4c', px: 1.25, pb: 0.2, textAlign: 'center' }}>
