@@ -251,8 +251,8 @@ function MobileCharmTile({ charm, onAdd, currencyCode, imageZoomScale = 1.5 }: M
           onClick={() => onAdd(charm)}
           sx={{
             position: 'absolute',
-            top: 6,
-            right: 6,
+            top: 0,
+            right: 0,
             width: 32,
             height: 32,
             bgcolor: '#1A73E8',
