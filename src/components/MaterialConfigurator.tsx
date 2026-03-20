@@ -1297,7 +1297,7 @@ function CharmCard({ charm, compact = false, onAdd, currencyCode, imageZoomScale
 
       {/* + button — anchored to card top-right (inside) */}
       <motion.div
-        style={{ position: 'absolute', top: 0, right: 0, zIndex: 5, transform: 'none' }}
+        style={{ position: 'absolute', top: 6, right: 6, zIndex: 5, transform: 'none' }}
       >
         <IconButton
           onClick={() => onAdd(charm)}
